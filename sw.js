@@ -1,4 +1,5 @@
-/* ==================== Service Worker v221 ==================== */
+/* ==================== Service Worker v222 ==================== */
+// v222：统计页「个人数据」表头改清晰两行命名（玩家/名称、蓝方/胜率、掩护/梅林等），各百分比列下方括号显示分子/分母，手机竖屏重新分配列宽并强化小屏字号。
 // v221：统计页「个人数据」表格掩护/关键票/梅林三列由 n/m 分数改为百分比（四舍五入取整，分母为 0 显示 —），
 //       梅林列排序改按「梅林局 > 0」判断分母，避免无梅林局玩家混入；纯展示层改造，口径与存储不变
 // v220：统计页「个人数据」过滤场次 < 10 场的低样本玩家，底部附「已隐藏 N 名」说明；沿用 v219 表格结构与排序
@@ -69,15 +70,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v221';
+var CACHE_NAME = 'avalon-pwa-v222';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v221',
-  './app-v221.min.js',
+  './style.css?v=v222',
+  './app-v222.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'

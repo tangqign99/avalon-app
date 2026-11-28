@@ -2001,3 +2001,56 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 .pd-more + .pd-filter-note{border-top:0}
 @media (min-width:768px){.pd-filter-note{font-size:12px;padding:8px 12px}}
 /* ==================== v220 end ==================== */
+
+/* ==================== v222 start ==================== */
+/* 个人数据表格：表头两行易懂命名 + 单元格「百分比 / (分子/分母)」两行，手机竖屏重新分配列宽 */
+.pd-thead,.pd-tr{
+  grid-template-columns:1.7fr repeat(7,1fr);
+}
+.pd-th{
+  position:relative;flex-direction:column;justify-content:center;gap:0;
+  white-space:normal;text-align:center;padding:6px 1px;min-height:38px;
+  font-size:10.5px;line-height:1.16;
+}
+.pd-th:first-child{justify-content:center;align-items:flex-start;padding-left:8px;text-align:left}
+.pd-th-lb{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0}
+.pd-th:first-child .pd-th-lb{align-items:flex-start}
+.pd-th-ln{display:block;white-space:nowrap}
+.pd-sort{position:absolute;top:2px;right:1px;font-size:8px;opacity:.45;line-height:1}
+.pd-th-active .pd-sort{opacity:1}
+.pd-tr{min-height:44px}
+.pd-td.pd-num{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  padding:5px 1px;line-height:1.15;
+}
+.pd-val{font-size:11.5px;font-weight:600;white-space:nowrap}
+.pd-frac{font-size:9px;color:var(--text-dim);opacity:.85;white-space:nowrap;margin-top:1px;letter-spacing:-.1px}
+@media (max-width:374px){
+  .pd-frac{font-size:8.5px;letter-spacing:-.2px}
+  .pd-val{font-size:11px}
+}
+@media (max-width:359px){
+  .pd-thead,.pd-tr{grid-template-columns:1.55fr repeat(7,1fr)}
+  .pd-th{font-size:9.5px;min-height:36px}
+  .pd-val{font-size:10.5px}
+  .pd-frac{font-size:8px;letter-spacing:-.3px}
+  .pd-td-name{font-size:11.5px;padding-left:6px;gap:4px}
+  .pd-td-name .pd-avatar{width:18px;height:18px;flex:0 0 18px;font-size:9.5px}
+}
+@media (min-width:768px){
+  .pd-thead,.pd-tr{grid-template-columns:1.9fr repeat(7,1fr)}
+  .pd-th{font-size:12px;min-height:40px;padding:7px 4px}
+  .pd-th-lb{flex-direction:row;gap:0}
+  .pd-sort{position:static;margin-left:2px;font-size:9px}
+  .pd-th{flex-direction:row;gap:1px}
+  .pd-th:first-child{padding-left:12px}
+  .pd-val{font-size:13px}
+  .pd-frac{font-size:10.5px}
+  .pd-td.pd-num{padding:7px 2px}
+}
+@media (min-width:1024px){
+  .pd-th{font-size:12.5px}
+  .pd-val{font-size:13.5px}
+  .pd-frac{font-size:11px}
+}
+/* ==================== v222 end ==================== */
