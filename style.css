@@ -1915,3 +1915,78 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .pd-row{min-height:52px}
 }
 /* ==================== v218 end ==================== */
+
+/* ==================== v219 start ==================== */
+/* 个人数据：清单式 → Excel 式表格（表头可点击排序，默认显示 8 行），沿用 v216/v218 配色与字体 */
+.personal-data-list{
+  border:1px solid rgba(201,168,76,.18);border-radius:var(--radius-sm);
+  background:rgba(0,0,0,.12);overflow:hidden;
+}
+.pd-table{display:block;min-width:0}
+.pd-thead,.pd-tr{
+  display:grid;
+  grid-template-columns:1.55fr .62fr .74fr .66fr .66fr .78fr .84fr .72fr;
+  align-items:center;min-width:0;
+}
+.pd-thead{
+  background:rgba(201,168,76,.10);
+  border-bottom:1px solid rgba(201,168,76,.24);
+}
+.pd-th{
+  display:flex;align-items:center;justify-content:center;gap:1px;
+  padding:8px 1px;min-height:30px;cursor:pointer;user-select:none;
+  font-size:10.5px;line-height:1.15;color:var(--text-dim);white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;transition:color .15s var(--ease),background .15s var(--ease);
+}
+.pd-th:first-child{justify-content:flex-start;padding-left:9px}
+.pd-th:active{background:rgba(201,168,76,.10)}
+.pd-th-active{color:var(--gold-light);font-weight:700}
+.pd-sort{font-size:9px;line-height:1;opacity:.5}
+.pd-th-active .pd-sort{opacity:1;color:var(--gold)}
+.pd-tr{
+  border-bottom:1px solid rgba(201,168,76,.12);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:background .16s var(--ease);
+}
+.pd-tr:last-child{border-bottom:0}
+.pd-tr:active{background:rgba(201,168,76,.10)}
+@media (hover:hover){.pd-tr:hover{background:rgba(201,168,76,.06)}}
+.pd-td{
+  min-width:0;padding:7px 1px;font-size:11.5px;line-height:1.25;text-align:center;
+  color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
+}
+.pd-td-name{
+  display:flex;align-items:center;gap:5px;text-align:left;padding-left:9px;
+  font-size:12.5px;color:var(--gold-light);font-weight:700;
+}
+.pd-td-name .pd-avatar{width:22px;height:22px;flex:0 0 22px;font-size:11px;width:22px}
+.pd-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-more{
+  padding:9px 10px;text-align:center;font-size:12px;color:var(--gold-light);
+  border-top:1px solid rgba(201,168,76,.18);background:rgba(201,168,76,.05);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .16s var(--ease);
+}
+.pd-more:active{background:rgba(201,168,76,.12)}
+@media (hover:hover){.pd-more:hover{background:rgba(201,168,76,.09)}}
+@media (max-width:374px){
+  .pd-thead,.pd-tr{grid-template-columns:1.45fr .58fr .70fr .62fr .62fr .74fr .80fr .68fr}
+  .pd-th{font-size:10px}
+  .pd-td{font-size:11px;padding:6px 0}
+  .pd-td-name{font-size:12px;padding-left:7px}
+  .pd-td-name .pd-avatar{width:20px;height:20px;flex:0 0 20px;font-size:10px}
+}
+@media (min-width:768px){
+  .pd-thead,.pd-tr{grid-template-columns:1.7fr .66fr .78fr .70fr .70fr .82fr .88fr .76fr}
+  .pd-th{font-size:12px;min-height:34px}
+  .pd-td{font-size:13px;padding:9px 2px}
+  .pd-td-name{font-size:14px;padding-left:12px}
+  .pd-td-name .pd-avatar{width:26px;height:26px;flex:0 0 26px;font-size:12px}
+  .pd-more{font-size:13px;padding:10px}
+}
+@media (min-width:1024px){
+  .pd-th{font-size:12.5px}
+  .pd-td{font-size:13.5px}
+  .pd-td-name{font-size:14.5px}
+  .pd-td-name .pd-avatar{width:28px;height:28px;flex:0 0 28px;font-size:13px}
+}
+/* ==================== v219 end ==================== */
