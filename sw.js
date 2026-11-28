@@ -1,4 +1,5 @@
-/* ==================== Service Worker v219 ==================== */
+/* ==================== Service Worker v220 ==================== */
+// v220：统计页「个人数据」过滤场次 < 10 场的低样本玩家，底部附「已隐藏 N 名」说明；沿用 v219 表格结构与排序
 // v219：统计页「个人数据」由清单式改为 Excel 式表格 —— 表头 8 列（玩家/场次/胜率/蓝方/红方/掩护/关键票/梅林），
 //       点击任意列头排序（再次点击切换升/降序，排序状态记在 state._pdSortKey/_pdSortDir），默认按场次降序；
 //       默认只显示前 8 行，底部「展开全部／收起」切换；行内仍保留头像、胜率配色、点击钻取完整主页；
@@ -66,15 +67,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v219';
+var CACHE_NAME = 'avalon-pwa-v220';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v219',
-  './app-v219.min.js',
+  './style.css?v=v220',
+  './app-v220.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'

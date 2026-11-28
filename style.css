@@ -1990,3 +1990,14 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .pd-td-name .pd-avatar{width:28px;height:28px;flex:0 0 28px;font-size:13px}
 }
 /* ==================== v219 end ==================== */
+
+/* ==================== v220 start ==================== */
+/* 个人数据：过滤场次 < 10 场的低样本玩家，底部附说明行 */
+.pd-filter-note{
+  padding:7px 10px;text-align:center;font-size:10.5px;line-height:1.4;
+  color:var(--text-dim);border-top:1px solid rgba(201,168,76,.12);
+  background:rgba(0,0,0,.10);
+}
+.pd-more + .pd-filter-note{border-top:0}
+@media (min-width:768px){.pd-filter-note{font-size:12px;padding:8px 12px}}
+/* ==================== v220 end ==================== */
