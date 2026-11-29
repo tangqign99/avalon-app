@@ -1,4 +1,6 @@
-/* ==================== Service Worker v223 ==================== */
+/* ==================== Service Worker v224 ==================== */
+// v224：统计页「个人数据」表格首列去掉头像，玩家名称直接左对齐显示（个人主页头像 pp-avatar 不受影响）；
+//       释放的头像宽度分给 8 个数据列，各断点重新分配列宽并小幅放大主值/副值字号；纯展示层改造
 // v223：统计页「个人数据」新增第 9 列「队长成队」（本人担任队长提出的队伍通过率，副值显示 通过数/提案数，分母 0 显示 —）；
 //       同时把「关键投票」与「梅林被刺」两列互换位置，最终列序：玩家/场次/胜率/蓝方/红方/掩护/梅林被刺/关键投票/队长成队；
 //       队长成队率由历史 missions[].launchAttempts 读取（leader 命中本人、票数 approve > reject 计通过），与阵营胜负无关；
@@ -74,15 +76,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v223';
+var CACHE_NAME = 'avalon-pwa-v224';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v223',
-  './app-v223.min.js',
+  './style.css?v=v224',
+  './app-v224.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
