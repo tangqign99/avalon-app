@@ -1,4 +1,5 @@
-﻿/* ==================== Service Worker v226 ==================== */
+﻿/* ==================== Service Worker v227 ==================== */
+// v227：修复夜间播报台词重复（天亮段重复、天黑/梅林/派西维尔段错位）；「开始语音播报」改为只进面板不自动开口
 // v226：参赛记录弹窗布局修复（列表项不被压缩、列表占满剩余高度、关闭按钮常驻底部）；
 // v225：统计页个人数据表取消胜率绿色重点色、玩家名称完整显示（不省略）；删除个人主页弹窗与入口；删除历史对局日期/胜负/玩家查询筛选；
 //       释放的头像宽度分给 8 个数据列，各断点重新分配列宽并小幅放大主值/副值字号；纯展示层改造
@@ -77,15 +78,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v226';
+var CACHE_NAME = 'avalon-pwa-v227';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v226',
-  './app-v226.min.js',
+  './style.css?v=v227',
+  './app-v227.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
