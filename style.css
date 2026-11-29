@@ -2054,3 +2054,35 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .pd-frac{font-size:11px}
 }
 /* ==================== v222 end ==================== */
+
+/* ==================== v223 start ==================== */
+/* 个人数据表格新增「队长·成队」列（第 9 列），列顺序：玩家/场次/胜率/蓝方/红方/掩护/梅林被刺/关键投票/队长成队 */
+.pd-thead,.pd-tr{
+  grid-template-columns:1.46fr repeat(8,1fr);
+}
+.pd-th{padding:6px 0;font-size:10px}
+.pd-td.pd-num{padding:5px 0}
+@media (max-width:374px){
+  .pd-thead,.pd-tr{grid-template-columns:1.32fr repeat(8,1fr)}
+  .pd-th{font-size:9.5px}
+  .pd-val{font-size:10.5px}
+  .pd-frac{font-size:7.8px;letter-spacing:-.25px}
+  .pd-td-name{gap:3px;padding-left:5px;font-size:11.5px}
+  .pd-td-name .pd-avatar{width:17px;height:17px;flex:0 0 17px;font-size:9px}
+}
+@media (max-width:359px){
+  .pd-thead,.pd-tr{grid-template-columns:1.22fr repeat(8,1fr)}
+  .pd-th{font-size:9px;min-height:36px}
+  .pd-val{font-size:10px}
+  .pd-frac{font-size:7.4px;letter-spacing:-.35px}
+  .pd-td-name{font-size:11px;padding-left:4px;gap:3px}
+  .pd-td-name .pd-avatar{width:16px;height:16px;flex:0 0 16px;font-size:8.5px}
+}
+@media (min-width:768px){
+  .pd-thead,.pd-tr{grid-template-columns:1.62fr repeat(8,1fr)}
+  .pd-th{font-size:11.5px;padding:7px 3px}
+}
+@media (min-width:1024px){
+  .pd-th{font-size:12px}
+}
+/* ==================== v223 end ==================== */
