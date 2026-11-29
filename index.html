@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v224">
+<link rel="stylesheet" href="./style.css?v=v225">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,13 +28,11 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script defer src="./app-v224.min.js"></script>
+<script defer src="./app-v225.min.js"></script>
 
 </head>
 
 <body>
-
-
 
 <header>
 
@@ -54,11 +52,7 @@
 
 </header>
 
-
-
 <main id="main-content">
-
-
 
 <section class="page active" id="page-setup">
 
@@ -188,8 +182,6 @@
 
 </section>
 
-
-
 <section class="page" id="page-game">
 
   <div style="text-align:center;margin-bottom:12px" id="game-title">
@@ -282,8 +274,6 @@
 
 </section>
 
-
-
 <section class="page" id="page-end">
 
   <div class="card" id="end-assassin-card" style="display:none">
@@ -310,8 +300,6 @@
 
   </div>
 
-
-
   <div class="card" id="end-review-card">
 
     <h2>对局复盘</h2>
@@ -319,8 +307,6 @@
     <div id="end-review-content"></div>
 
   </div>
-
-
 
   <div class="card">
 
@@ -358,8 +344,6 @@
 
 </section>
 
-
-
 <section class="page" id="page-stats">
 
   <div class="card">
@@ -374,47 +358,7 @@
 
     <h2>历史对局 <span style="font-size:12px;color:var(--text-dim)">（点击展开详情）</span></h2>
 
-    <div class="history-filter-bar" id="history-filter-bar">
-
-      <div class="filter-row">
-
-        <label class="filter-label">日期</label>
-
-        <input type="date" class="filter-input" id="filter-date-from" onchange="applyHistoryFilter()" title="起始日期">
-
-        <span class="filter-sep">至</span>
-
-        <input type="date" class="filter-input" id="filter-date-to" onchange="applyHistoryFilter()" title="结束日期">
-
-      </div>
-
-      <div class="filter-row">
-
-        <label class="filter-label">胜负</label>
-
-        <select class="filter-select" id="filter-winner" onchange="applyHistoryFilter()">
-
-          <option value="">全部</option>
-
-          <option value="good">好人胜</option>
-
-          <option value="evil">反方胜</option>
-
-        </select>
-
-        <label class="filter-label">玩家</label>
-
-        <select class="filter-select" id="filter-player" onchange="applyHistoryFilter()">
-
-          <option value="">全部</option>
-
-        </select>
-
-        <button class="filter-clear-btn" onclick="clearHistoryFilter()" title="清除筛选">清除</button>
-
-      </div>
-
-    </div>
+    
 
     <div id="history-compact-list" class="history-compact-list"></div>
 
@@ -440,7 +384,7 @@
 
 <div class="card" id="personal-data-card">
 
-    <h2>个人数据 <span class="card-h2-sub">（点任意玩家查看完整主页）</span></h2>
+    <h2>个人数据 <span class="card-h2-sub">（场次满 10 场入榜，点列头排序）</span></h2>
 
     <div id="personal-data-list" class="personal-data-list"></div>
 
@@ -453,21 +397,7 @@
     <div id="win-rate-leaderboard" class="win-rate-cards"></div>
 
   </div>
-  <div class="card">
-
-    <h2>个人主页</h2>
-
-    <div id="player-profile-row"></div>
-
-  </div>
-
-
-
-
-
 </section>
-
-
 
 <!-- 复盘弹窗（全局） -->
 
@@ -495,19 +425,13 @@
 
 </div>
 
-
-
 </main>
-
-
 
 <div class="toast" id="toast"></div>
 
 <!-- 夜间模式切换按钮 -->
 
 <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleNightMode()" title="切换夜间模式">&#9790;</button>
-
-
 
 <div class="modal-overlay" id="name-pool-modal-overlay" onclick="closeNamePoolModal(event)">
 
@@ -527,8 +451,6 @@
 
 </div>
 
-
-
 <!-- 补录对局弹窗 -->
 
 <div class="modal-overlay" id="supplement-modal-overlay" style="display:none" onclick="closeSupplementModal(event)">
@@ -536,8 +458,6 @@
   <div class="modal" style="max-width:620px;max-height:85vh;overflow-y:auto" onclick="event.stopPropagation()">
 
     <h2>补录对局</h2>
-
-
 
     <!-- 基本信息 -->
 
@@ -581,8 +501,6 @@
 
     </div>
 
-
-
     <!-- 身份配置 -->
 
     <div style="margin-top:14px">
@@ -592,8 +510,6 @@
       <div id="supplement-identities" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
 
     </div>
-
-
 
     <!-- 任务回顾 -->
 
@@ -605,15 +521,11 @@
 
     </div>
 
-
-
     <!-- 扩展规则 -->
 
     <div style="margin-top:14px">
 
       <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px">扩展规则 <span style="font-size:11px;color:#888">（可选）</span></label>
-
-
 
       <!-- 兰斯洛特 -->
 
@@ -631,8 +543,6 @@
 
       </div>
 
-
-
       <!-- 湖中仙女 -->
 
       <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px">
@@ -648,8 +558,6 @@
         <div id="supplement-lady" style="margin-top:6px;display:none"></div>
 
       </div>
-
-
 
       <!-- 王者之剑 -->
 
@@ -668,8 +576,6 @@
       </div>
 
     </div>
-
-
 
     <!-- 刺杀 -->
 
@@ -691,8 +597,6 @@
 
     </div>
 
-
-
     <!-- 备注 -->
 
     <div style="margin-top:10px">
@@ -702,8 +606,6 @@
       <input type="text" id="supplement-note" class="filter-input" style="width:100%;box-sizing:border-box" placeholder="例如：线下局、网杀补录">
 
     </div>
-
-
 
     <div class="modal-actions" style="margin-top:16px">
 
@@ -717,15 +619,13 @@
 
 </div>
 
-
-
 <script>
 
 // PWA Service Worker 注册 - v220
 if('serviceWorker' in navigator){
 
   // v186：SW_VERSION 提到外层作用域，避免 then 回调链中引用未定义
-  var SW_VERSION = 'v224';
+  var SW_VERSION = 'v225';
 
   // v202：根因修复 —— 删除「每次加载先全量 unregister 再 register」的旧逻辑
   // （旧逻辑导致每次访问都重装 SW、缓存整体重建、全量资源重下，配合慢网直接白屏几十秒）
@@ -769,12 +669,4 @@ if('serviceWorker' in navigator){
 </body>
 
 </html>
-
-
-
-
-
-
-
-
 

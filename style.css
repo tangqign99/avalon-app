@@ -2107,3 +2107,20 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .pd-thead,.pd-tr{grid-template-columns:1.42fr repeat(8,1fr)}
 }
 /* ==================== v224 end ==================== */
+
+/* ==================== v225 start ==================== */
+/* 1) 个人数据胜率列取消阈值配色（JS 已移除内联 color），与其它数值列统一 */
+/* 2) 玩家名称必须完整显示：名称列给足最小宽度，不再省略号截断 */
+.pd-td-name{justify-content:flex-start}
+.pd-nm{overflow:visible;text-overflow:clip;white-space:nowrap}
+.pd-thead,.pd-tr{grid-template-columns:minmax(46px,1.4fr) repeat(8,1fr)}
+@media (max-width:374px){
+  .pd-thead,.pd-tr{grid-template-columns:minmax(42px,1.26fr) repeat(8,1fr)}
+}
+@media (max-width:359px){
+  .pd-thead,.pd-tr{grid-template-columns:minmax(40px,1.18fr) repeat(8,1fr)}
+}
+@media (min-width:768px){
+  .pd-thead,.pd-tr{grid-template-columns:minmax(56px,1.5fr) repeat(8,1fr)}
+}
+/* ==================== v225 end ==================== */
