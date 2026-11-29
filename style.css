@@ -2124,3 +2124,15 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .pd-thead,.pd-tr{grid-template-columns:minmax(56px,1.5fr) repeat(8,1fr)}
 }
 /* ==================== v225 end ==================== */
+
+/* ==================== v226：参赛记录弹窗显示不完整修复 ==================== */
+/* ① 列表项不被 flex 容器压缩，行高随任务标签自适应，避免内容溢出压行 */
+.rec-list>.rec-item,.rec-list>.rec-list-empty{flex-shrink:0}
+/* ② 参赛记录弹窗弹性列布局：列表占满剩余高度，标题/摘要/关闭按钮固定不压缩 */
+#temp-modal.rec-modal{display:flex;flex-direction:column;overflow:hidden}
+#temp-modal.rec-modal>h2,
+#temp-modal.rec-modal>.rec-list-sub,
+#temp-modal.rec-modal>.rec-list-summary,
+#temp-modal.rec-modal>.modal-actions{flex-shrink:0}
+#temp-modal.rec-modal>.rec-list{flex:1 1 auto;min-height:0;max-height:none}
+#temp-modal.rec-modal>.rec-list-empty{flex:1 1 auto;display:flex;align-items:center;justify-content:center}

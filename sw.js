@@ -1,4 +1,5 @@
-/* ==================== Service Worker v225 ==================== */
+﻿/* ==================== Service Worker v226 ==================== */
+// v226：参赛记录弹窗布局修复（列表项不被压缩、列表占满剩余高度、关闭按钮常驻底部）；
 // v225：统计页个人数据表取消胜率绿色重点色、玩家名称完整显示（不省略）；删除个人主页弹窗与入口；删除历史对局日期/胜负/玩家查询筛选；
 //       释放的头像宽度分给 8 个数据列，各断点重新分配列宽并小幅放大主值/副值字号；纯展示层改造
 // v223：统计页「个人数据」新增第 9 列「队长成队」（本人担任队长提出的队伍通过率，副值显示 通过数/提案数，分母 0 显示 —）；
@@ -76,15 +77,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v225';
+var CACHE_NAME = 'avalon-pwa-v226';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v225',
-  './app-v225.min.js',
+  './style.css?v=v226',
+  './app-v226.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
