@@ -1,4 +1,5 @@
-﻿/* ==================== Service Worker v235 ==================== */
+﻿/* ==================== Service Worker v236 ==================== */
+// v236：修复发言计时最后 10 秒没有语音倒数——v234/v235 每秒 new Audio(url).play() 发生在 setInterval 回调里，已脱离用户手势栈被自动播放策略拦截（catch 静默吞掉）；改为共享单一 Audio 元素，首次点击用手势解锁静音 wav，之后切 src 播放 10..1，play() 被拒时回退浏览器 TTS，且 TTS 也不可用时退化为短提示音。
 // v235：①修复开局夜间语音两个预设音色没动静、系统语音把「、」「。」读出来的问题——v234 每音色音频段 129→139，
 //       老缓存永远差段导致整场播报被降级成浏览器 TTS；现改为在线按句走音频、缺片段才逐句回退，补下结束即解除降级；
 //       ②系统语音兜底文本统一去掉顿号句号等标点，纯标点片段只留停顿不出声；③缺片段不计入连续失败计数（阈值 3→5）
@@ -110,15 +111,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v235';
+var CACHE_NAME = 'avalon-pwa-v236';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v235',
-  './app-v235.min.js',
+  './style.css?v=v236',
+  './app-v236.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
