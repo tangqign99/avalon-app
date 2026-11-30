@@ -1,4 +1,12 @@
-﻿/* ==================== Service Worker v232 ==================== */
+﻿/* ==================== Service Worker v233 ==================== */
+// v233：修复历史记录「编辑记录」弹窗整片空白打不开——hceRenderBody 渲染胜负下拉框时误用了未定义变量 mm.res
+//       （mm 仅在任务循环内声明，函数作用域提升后为 undefined，抛 TypeError 中断整个渲染），
+//       改为按 E.w === 'evil' 判断并修正选项值（原 value="fail" 与写回的 good/evil 不一致，选「失败」会被存成好人方胜）；
+//       纯渲染层修复，不改历史存储结构、统计口径与其它字段
+//       同时修复保存写回：旧版直接深拷贝原始记录再追加 v2 字段，编辑 v1 老记录（date/winner/missions/identities）后，
+//       同一条记录同时带 date/winner 与 d/w，isRecordV2 判为 v2，fromRecordV2 只读映射字段，
+//       导致 activeRoles/roundTendencies/identityMarks/currentRound 等未映射数据在下次读取时被丢弃；
+//       现改为写回前统一转纯 v2（v1 走 toRecordV2 迁移并保留 _uuid），v2 记录则清掉历史遗留的 v1 冗余键
 // v231：截图与战报文案去掉「第几局」——canvas 对局图标题只留「阿瓦隆」、导出文件名不再带局号、战报日期行不再带「本日第N局」；
 // v230：补齐 v229 遗留——canvas 截图（局内截图/对局结束复盘图）内的投票记录也改为「先赞成、后反对」两行；
 //       删除 style.css 中旧左右两列（.vote-result-split/.vote-col-*/.replay-event-votes/.replay-vote-col）全部死规则；
@@ -88,15 +96,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v232';
+var CACHE_NAME = 'avalon-pwa-v233';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v232',
-  './app-v232.min.js',
+  './style.css?v=v233',
+  './app-v233.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
