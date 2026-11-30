@@ -2173,3 +2173,38 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .pd-frac{font-size:10px}
 }
 /* ==================== v228 end ==================== */
+/* ==================== v229 start ==================== */
+/* 投票记录展示：先赞成、后反对，纵向两块，便于截图一眼看清（仅展示层） */
+.vote-seq{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.vote-seq.compact{gap:2px;margin-top:2px}
+.vote-seq-row{display:flex;align-items:flex-start;flex-wrap:wrap;gap:2px 5px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:rgba(255,255,255,.02);font-size:12.5px;line-height:1.6}
+.vote-seq-row.approve{border-color:rgba(74,201,74,.45);background:rgba(74,201,74,.08)}
+.vote-seq-row.reject{border-color:rgba(196,74,74,.45);background:rgba(196,74,74,.08)}
+.vote-seq-row.pending{border-color:var(--border);background:rgba(255,255,255,.03)}
+.vote-seq-tag{flex:0 0 auto;font-weight:700;font-size:12px;white-space:nowrap}
+.vote-seq-row.approve .vote-seq-tag{color:var(--green-bright)}
+.vote-seq-row.reject .vote-seq-tag{color:var(--red-bright)}
+.vote-seq-row.pending .vote-seq-tag{color:var(--text-dim)}
+.vote-seq-names{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:2px 5px;overflow-wrap:anywhere}
+.vote-seq-row.pending .vote-seq-names{opacity:.8}
+.vote-seq-empty{color:var(--text-dim);opacity:.75}
+/* review 卡：旧左右两列容器若残留，强制改为上下堆叠 */
+.vote-result-split{flex-direction:column!important;gap:4px!important}
+.vote-result-split .vote-col-approve,.vote-result-split .vote-col-reject{flex:1 1 auto;width:100%}
+/* 复盘时间线：旧两列投票容器强制纵向 */
+.replay-event-votes{flex-direction:column!important;gap:4px!important}
+.replay-event-votes .replay-vote-col{flex:1 1 auto;width:100%;min-width:0}
+/* 局内实时票型看板 */
+.nv-vb-votes{margin-top:2px}
+.nv-vb-votes .vote-seq-row{padding:3px 6px}
+/* 名单 chip 配色：与所在行的赞成/反对色一致，便于截图辨认（旧两列结构同样生效） */
+.vote-seq-row.approve .vote-player-name{color:var(--green-bright);background:rgba(153,255,153,.08)}
+.vote-seq-row.reject .vote-player-name{color:var(--red-bright);background:rgba(255,153,153,.08)}
+.vote-seq-row.approve .replay-vote-name{background:rgba(80,200,80,0.1);color:#99ff99}
+.vote-seq-row.reject .replay-vote-name{background:rgba(200,80,80,0.1);color:#ff9999}
+.vote-seq-row.pending .vote-player-name{color:var(--text-dim)}
+@media (max-width:480px){
+  .vote-seq-row{font-size:12px;padding:4px 6px}
+  .vote-seq-tag{font-size:11.5px}
+}
+/* ==================== v229 end ==================== */
