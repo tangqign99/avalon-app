@@ -1,5 +1,6 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
+color-scheme:dark;
 --bg-dark:#0d0b08;--bg-panel:#1a1610;--bg-card:#231e15;
 --gold:#c9a84c;--gold-light:#e8d48b;--gold-dark:#8b7320;
 --text:#d4cfc0;--text-dim:#8a8070;--text-bright:#f5efe0;
@@ -14,6 +15,7 @@
 --royal:#3a1f5c;--royal-light:#5b2d8e;
 }
 html,body{height:100%;overflow:hidden}
+html{background:#0d0b08;color-scheme:dark}
 body{
 font-family:var(--font);background:var(--bg-dark);color:var(--text);
 display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;
@@ -531,22 +533,13 @@ text-shadow:0 0 8px rgba(232,212,139,0.5);
 .review-card .rc-header .rc-toggle.open{transform:rotate(90deg)}
 .review-card .rc-body{display:none;padding:12px 14px;background:rgba(0,0,0,0.2);font-size:15px}
 .review-card .rc-body.open{display:block}
-.vote-result-split{display:flex;flex-direction:row;gap:6px;margin-top:6px}
-.vote-col-approve,.vote-col-reject{flex:1;border-radius:var(--radius-sm);padding:8px 10px;background:rgba(0,0,0,0.15);min-width:0}
-.vote-col-approve .vote-col-title{color:var(--green-bright)}
-.vote-col-reject .vote-col-title{color:var(--red-bright)}
-.vote-col-title{font-size:11px;font-weight:700;margin-bottom:4px;text-align:center;display:block}
 .vote-player-name{display:inline-block;font-size:11px;padding:2px 6px;margin:1px 2px;border-radius:3px;background:rgba(0,0,0,0.2)}
-.vote-col-approve .vote-player-name{color:var(--green)}
-.vote-col-reject .vote-player-name{color:var(--red)}
-.vote-col-empty{font-size:11px;color:var(--text-dim);text-align:center;font-style:italic;display:block}
 .launch-item strong{font-size:16px}
 .launch-leader{color:var(--gold-light);font-weight:700;font-size:16px}
 .launch-member{display:inline-block;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.08);color:var(--text);font-size:14px;margin:0 1px}
 .launch-first{border-color:var(--gold-light)!important;box-shadow:0 0 14px rgba(201,168,76,0.45),inset 0 0 20px rgba(201,168,76,0.06);animation:launch-glow 2s ease-in-out infinite}
 @keyframes launch-glow{0%,100%{box-shadow:0 0 14px rgba(201,168,76,0.45),inset 0 0 20px rgba(201,168,76,0.06)}50%{box-shadow:0 0 28px rgba(201,168,76,0.7),inset 0 0 30px rgba(201,168,76,0.12)}}
 @media(max-width:480px){
-.vote-result-split{flex-direction:column}
 .vote-row{width:100%!important}
 .vote-row .voter-name{min-width:auto;font-size:13px}
 }
@@ -1104,8 +1097,6 @@ main{will-change:scroll-position;transform:translateZ(0);-webkit-overflow-scroll
 [data-theme="night"] .modal{background:linear-gradient(175deg,#1a1a2e 0%,#151525 100%);border-color:var(--gold)}
 [data-theme="night"] .toast{box-shadow:0 4px 16px rgba(0,0,0,0.8)}
 [data-theme="night"] .leader-badge{box-shadow:0 0 20px rgba(180,130,10,0.4),0 0 40px rgba(180,130,10,0.15)}
-[data-theme="night"] .vote-col-approve{background:rgba(40,80,40,0.3)}
-[data-theme="night"] .vote-col-reject{background:rgba(80,40,40,0.3)}
 [data-theme="night"] .round-dot{background:#1a1a22}
 .theme-toggle-btn{
 position:fixed;bottom:10px;left:12px;z-index:200;
@@ -1140,16 +1131,7 @@ border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);
 .replay-event-title{font-size:15px;font-weight:700;color:var(--text-bright)}
 .replay-event-time{font-size:11px;color:var(--text-dim)}
 .replay-event-body{font-size:13px;color:var(--text);line-height:1.6}
-.replay-event-votes{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
-.replay-vote-col{padding:8px 12px;border-radius:var(--radius-sm);min-width:120px;flex:1}
-.replay-vote-col.approve-col{background:rgba(40,120,40,0.15);border:1px solid rgba(80,200,80,0.2)}
-.replay-vote-col.reject-col{background:rgba(120,40,40,0.15);border:1px solid rgba(200,80,80,0.2)}
-.replay-vote-col-title{font-size:12px;font-weight:700;margin-bottom:4px}
-.approve-col .replay-vote-col-title{color:var(--green-bright)}
-.reject-col .replay-vote-col-title{color:var(--red-bright)}
 .replay-vote-name{display:inline-block;padding:2px 8px;margin:2px;border-radius:12px;font-size:12px}
-.approve-col .replay-vote-name{background:rgba(80,200,80,0.1);color:#99ff99}
-.reject-col .replay-vote-name{background:rgba(200,80,80,0.1);color:#ff9999}
 .replay-chart-container{width:100%;min-height:320px;margin-top:16px;background:#faf8f2;border:1px solid rgba(201,168,76,0.15);border-radius:var(--radius);padding:0;overflow-x:auto;overflow-y:visible}
 .replay-chart-container canvas{display:block;min-width:700px}
 .replay-modal{max-width:800px;max-height:85vh;overflow-y:auto;width:95vw}
@@ -2188,16 +2170,10 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 .vote-seq-names{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:2px 5px;overflow-wrap:anywhere}
 .vote-seq-row.pending .vote-seq-names{opacity:.8}
 .vote-seq-empty{color:var(--text-dim);opacity:.75}
-/* review 卡：旧左右两列容器若残留，强制改为上下堆叠 */
-.vote-result-split{flex-direction:column!important;gap:4px!important}
-.vote-result-split .vote-col-approve,.vote-result-split .vote-col-reject{flex:1 1 auto;width:100%}
-/* 复盘时间线：旧两列投票容器强制纵向 */
-.replay-event-votes{flex-direction:column!important;gap:4px!important}
-.replay-event-votes .replay-vote-col{flex:1 1 auto;width:100%;min-width:0}
 /* 局内实时票型看板 */
 .nv-vb-votes{margin-top:2px}
 .nv-vb-votes .vote-seq-row{padding:3px 6px}
-/* 名单 chip 配色：与所在行的赞成/反对色一致，便于截图辨认（旧两列结构同样生效） */
+/* 名单 chip 配色：与所在行的赞成/反对色一致，便于截图辨认 */
 .vote-seq-row.approve .vote-player-name{color:var(--green-bright);background:rgba(153,255,153,.08)}
 .vote-seq-row.reject .vote-player-name{color:var(--red-bright);background:rgba(255,153,153,.08)}
 .vote-seq-row.approve .replay-vote-name{background:rgba(80,200,80,0.1);color:#99ff99}

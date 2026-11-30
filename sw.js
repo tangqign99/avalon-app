@@ -1,4 +1,7 @@
-﻿/* ==================== Service Worker v229 ==================== */
+﻿/* ==================== Service Worker v230 ==================== */
+// v230：补齐 v229 遗留——canvas 截图（局内截图/对局结束复盘图）内的投票记录也改为「先赞成、后反对」两行；
+//       删除 style.css 中旧左右两列（.vote-result-split/.vote-col-*/.replay-event-votes/.replay-vote-col）全部死规则；
+//       html 补 color-scheme:dark 与深色底兜底，避免系统浅色偏好下画布/原生控件发白
 // v229：投票记录展示统一改为「先赞成、后反对」——游戏中复盘卡、游戏结束复盘时间线、历史记录详情/复盘、局内实时票型看板
 //       均拆成上下两行：上行为赞成名单、下行为反对名单，各自带「赞成(n人)/反对(n人)」标签；行内名单顺序沿用原顺序；
 //       新增公用 voteSeqRow() 统一结构；纯展示层改造，不改历史存储结构、统计口径、失败票归属与弃权字段
@@ -84,15 +87,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v229';
+var CACHE_NAME = 'avalon-pwa-v230';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v229',
-  './app-v229.min.js',
+  './style.css?v=v230',
+  './app-v230.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
