@@ -2197,3 +2197,20 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   .launch-item.att-passed,.hci-mission-attempt.att-passed,.nv-vb-att.att-passed{padding:5px 7px}
 }
 /* ==================== v232 end ==================== */
+
+/* ==================== v234 ==================== */
+/* v234-1：个人数据表玩家名称居中（名称仍完整显示，不省略不截断）
+   覆盖 v225/v228 各断点里首列的 flex-start + 左 padding，表头与单元格一起居中 */
+.pd-th:first-child{justify-content:center;align-items:center;padding-left:0;padding-right:0;text-align:center}
+.pd-th:first-child .pd-th-lb{align-items:center;text-align:center}
+.pd-td-name{justify-content:center;padding-left:0;padding-right:0;text-align:center}
+.pd-td-name .pd-nm{text-align:center;overflow:visible;text-overflow:clip;white-space:nowrap}
+@media (max-width:767px){
+  .pd-th:first-child{padding-left:0;padding-right:0}
+  .pd-td-name{padding-left:0;padding-right:0}
+}
+@media (max-width:400px){
+  .pd-th:first-child{padding-left:0;padding-right:0}
+  .pd-td-name{padding-left:0;padding-right:0}
+}
+/* ==================== v234 end ==================== */

@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v233">
+<link rel="stylesheet" href="./style.css?v=v234">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,7 +28,8 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script defer src="./app-v233.min.js"></script>
+<script>window.SW_VERSION = 'v234';</script>
+<script defer src="./app-v234.min.js"></script>
 
 </head>
 
@@ -222,8 +223,6 @@
         <span>秒</span>
       </label>
 
-      <button class="btn small" onclick="reopenCombinedModal()" style="color:var(--gold-light);border-color:var(--gold)">填写反馈</button>
-
       <button class="btn small danger" onclick="endAllSpeak()">结束所有发言</button>
 
     </div>
@@ -374,8 +373,6 @@
 
       <button class="btn small export-btn" onclick="importData()"><span class="eb-ico">&#128229;</span>导入数据</button>
 
-      <button class="btn small export-btn export-btn-primary" onclick="openSupplementModal()"><span class="eb-ico">&#10133;</span>补录对局</button>
-
     </div>
 
     <p id="no-history" style="color:var(--text-dim);text-align:center;padding:16px">暂无对局记录</p>
@@ -450,223 +447,4 @@
   </div>
 
 </div>
-
-<!-- 补录对局弹窗 -->
-
-<div class="modal-overlay" id="supplement-modal-overlay" style="display:none" onclick="closeSupplementModal(event)">
-
-  <div class="modal" style="max-width:620px;max-height:85vh;overflow-y:auto" onclick="event.stopPropagation()">
-
-    <h2>补录对局</h2>
-
-    <!-- 基本信息 -->
-
-    <div style="margin-top:12px">
-
-      <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:4px">对局时间</label>
-
-      <input type="datetime-local" id="supplement-time" class="filter-input" style="width:100%;box-sizing:border-box">
-
-    </div>
-
-    <div style="margin-top:10px;display:flex;gap:10px">
-
-      <div style="flex:1">
-
-        <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:4px">玩家人数</label>
-
-        <select id="supplement-pc" class="filter-select" style="width:100%;box-sizing:border-box" onchange="onSuppPcChange()">
-
-          <option value="5">5人</option><option value="6">6人</option><option value="7" selected>7人</option>
-
-          <option value="8">8人</option><option value="9">9人</option><option value="10">10人</option>
-
-        </select>
-
-      </div>
-
-      <div style="flex:1">
-
-        <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:4px">胜负结果</label>
-
-        <select id="supplement-winner" class="filter-select" style="width:100%;box-sizing:border-box" onchange="onSuppWinnerChange()">
-
-          <option value="good">好人方胜</option>
-
-          <option value="evil">反方胜</option>
-
-        </select>
-
-      </div>
-
-    </div>
-
-    <!-- 身份配置 -->
-
-    <div style="margin-top:14px">
-
-      <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px">身份配置</label>
-
-      <div id="supplement-identities" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
-
-    </div>
-
-    <!-- 任务回顾 -->
-
-    <div style="margin-top:14px">
-
-      <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px">任务回顾 <span style="font-size:11px;color:#888">（至少填入结果）</span></label>
-
-      <div id="supplement-missions"></div>
-
-    </div>
-
-    <!-- 扩展规则 -->
-
-    <div style="margin-top:14px">
-
-      <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px">扩展规则 <span style="font-size:11px;color:#888">（可选）</span></label>
-
-      <!-- 兰斯洛特 -->
-
-      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px">
-
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
-
-          <input type="checkbox" id="supp-has-lancelot" onchange="onSuppLancelotToggle()">
-
-          兰斯洛特翻转（第4轮后）
-
-        </label>
-
-        <div id="supplement-lancelot" style="margin-top:6px;display:none"></div>
-
-      </div>
-
-      <!-- 湖中仙女 -->
-
-      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px">
-
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
-
-          <input type="checkbox" id="supp-has-lady" onchange="onSuppLadyToggle()">
-
-          湖中仙女
-
-        </label>
-
-        <div id="supplement-lady" style="margin-top:6px;display:none"></div>
-
-      </div>
-
-      <!-- 王者之剑 -->
-
-      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px">
-
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
-
-          <input type="checkbox" id="supp-has-excalibur" onchange="onSuppExcaliburToggle()">
-
-          王者之剑
-
-        </label>
-
-        <div id="supplement-excalibur" style="margin-top:6px;display:none"></div>
-
-      </div>
-
-    </div>
-
-    <!-- 刺杀 -->
-
-    <div style="margin-top:14px">
-
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-dim);margin-bottom:6px">
-
-        刺杀环节
-
-        <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer">
-
-          <input type="checkbox" id="supp-has-assassin" checked onchange="onSuppAssassinToggle()"> 启用
-
-        </label>
-
-      </label>
-
-      <div id="supplement-assassin"></div>
-
-    </div>
-
-    <!-- 备注 -->
-
-    <div style="margin-top:10px">
-
-      <label style="display:block;font-size:13px;color:var(--text-dim);margin-bottom:4px">备注（可选）</label>
-
-      <input type="text" id="supplement-note" class="filter-input" style="width:100%;box-sizing:border-box" placeholder="例如：线下局、网杀补录">
-
-    </div>
-
-    <div class="modal-actions" style="margin-top:16px">
-
-      <button class="btn small" onclick="closeSupplementModal()">取消</button>
-
-      <button class="btn small" onclick="submitSupplement()" style="background:linear-gradient(135deg,#27ae60,#2ecc71);color:#fff;border:none">确认补录</button>
-
-    </div>
-
-  </div>
-
-</div>
-
-<script>
-
-// PWA Service Worker 注册 - v220
-if('serviceWorker' in navigator){
-
-  // v186：SW_VERSION 提到外层作用域，避免 then 回调链中引用未定义
-  var SW_VERSION = 'v233';
-
-  // v202：根因修复 —— 删除「每次加载先全量 unregister 再 register」的旧逻辑
-  // （旧逻辑导致每次访问都重装 SW、缓存整体重建、全量资源重下，配合慢网直接白屏几十秒）
-  // 改为标准注册：register → 检测更新 → 有新版本时提示并只自动刷新一次
-  function swReloadOnce(tip){
-    try{
-      if(sessionStorage.getItem('avalon_sw_reloaded') === SW_VERSION) return;
-      sessionStorage.setItem('avalon_sw_reloaded', SW_VERSION);
-    }catch(e){}
-    try{ if(typeof toast === 'function') toast(tip, 'ok'); }catch(e){}
-    setTimeout(function(){ location.reload(); }, 500);
-  }
-
-  function swNoticeWaiting(reg, worker){
-    if(!worker) return;
-    if(!navigator.serviceWorker.controller) return;   // 首次安装：不刷新
-    console.log('[SW] ' + SW_VERSION + ' 已就绪，即将刷新一次');
-    swReloadOnce('已更新到 ' + SW_VERSION + '，正在刷新…');
-  }
-
-  navigator.serviceWorker.register('./sw.js?v=' + SW_VERSION, {scope:'./', updateViaCache:'none'}).then(function(reg){
-    console.log('[SW] ' + SW_VERSION + ' registered:', reg.scope);
-    if(reg.waiting) swNoticeWaiting(reg, reg.waiting);
-    reg.addEventListener('updatefound', function(){
-      var nw = reg.installing;
-      if(!nw) return;
-      nw.addEventListener('statechange', function(){
-        if(nw.state === 'installed') swNoticeWaiting(reg, reg.waiting || nw);
-        if(nw.state === 'activated') swNoticeWaiting(reg, nw);
-      });
-    });
-    // 后台检测更新，不阻塞首屏
-    setTimeout(function(){ try{ reg.update(); }catch(e){} }, 3000);
-  }).catch(function(e){
-    console.warn('[SW] register failed:', e);
-  });
-}
-
-</script>
-
-</body>
-
-</html>
 
