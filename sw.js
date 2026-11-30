@@ -1,4 +1,5 @@
-﻿/* ==================== Service Worker v230 ==================== */
+﻿/* ==================== Service Worker v232 ==================== */
+// v231：截图与战报文案去掉「第几局」——canvas 对局图标题只留「阿瓦隆」、导出文件名不再带局号、战报日期行不再带「本日第N局」；
 // v230：补齐 v229 遗留——canvas 截图（局内截图/对局结束复盘图）内的投票记录也改为「先赞成、后反对」两行；
 //       删除 style.css 中旧左右两列（.vote-result-split/.vote-col-*/.replay-event-votes/.replay-vote-col）全部死规则；
 //       html 补 color-scheme:dark 与深色底兜底，避免系统浅色偏好下画布/原生控件发白
@@ -87,15 +88,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v230';
+var CACHE_NAME = 'avalon-pwa-v232';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v230',
-  './app-v230.min.js',
+  './style.css?v=v232',
+  './app-v232.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
