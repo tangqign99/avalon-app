@@ -1,4 +1,10 @@
-﻿/* ==================== Service Worker v237 ==================== */
+﻿/* ==================== Service Worker v238 ==================== */
+// v238：夜间行动播报「有时整场没声音 / 有时播到一半停住」修复（详见 app-v238.js 头部注释）：
+//   ①看门狗由「按清单时长盲判超时」改为「播放进度停滞」判定，弱网/首播不再误判，
+//     失败计数在任意片段真实播完后清零，杜绝「连续 5 次 → 整场禁用音频 → 系统语音也没声音」；
+//   ②回退系统语音时从当前片段续读，不再整句重头再来（消除「播到一半停了又重来」）；
+//   ③不再每句重复手势解锁重置静音源；播放前预热余下片段与下一句，弱网下也能连贯播完。
+/* ==================== Service Worker v237 ==================== */
 // v237：继续修反倒计数语音不稳（有时有声有时没声）+数字发音不完整：改用 WebAudio 预解码缓存，手势内建 AudioContext，逐秒用独立 BufferSource 播十…一；HTMLAudio 仅作缓存未就绪时的兑底，且 AbortError 不再误判为手势失效；TTS 不再无条件 cancel，避免自己打断自己。
 // v236：修复发言计时最后 10 秒没有语音倒数——v234/v235 每秒 new Audio(url).play() 发生在 setInterval 回调里，已脱离用户手势栈被自动播放策略拦截（catch 静默吞掉）；改为共享单一 Audio 元素，首次点击用手势解锁静音 wav，之后切 src 播放 10..1，play() 被拒时回退浏览器 TTS，且 TTS 也不可用时退化为短提示音。
 // v235：①修复开局夜间语音两个预设音色没动静、系统语音把「、」「。」读出来的问题——v234 每音色音频段 129→139，
@@ -112,15 +118,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v237';
+var CACHE_NAME = 'avalon-pwa-v238';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v237',
-  './app-v237.min.js',
+  './style.css?v=v238',
+  './app-v238.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
