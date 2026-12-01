@@ -2225,9 +2225,10 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 .nv-common-seg.nv-common-seg-full>.nv-rate-btns,
 .nv-common-seg.nv-common-seg-full>.nv-name-rate-btns{max-width:340px}
 
-/* ==================== v241 ==================== */
-/* 名字放慢档位 6 档 → 4 档（0.80 / 0.82 / 0.90 / 1.00）：栅格列数同步，按钮不再缩小 */
-.nv-name-rate-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
-.nv-common-seg>.nv-name-rate-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
-/* 名字放慢按钮取消选中标记：旧缓存 DOM 即便残留 .active，也按普通按钮样式显示 */
-.nv-name-rate-btn.active{border-color:var(--border);color:var(--text-dim);background:rgba(0,0,0,.3);font-weight:400}
+/* ==================== v242 ==================== */
+/* 名字放慢 4 档（0.80 / 0.90 / 1.00 / 1.10），UI 与「播报倍速」完全一致：
+   沿用同一套 5 等分栅格 → 按钮宽度 / 间距 / 字号 / 圆角 / 选中高亮与倍速按钮逐像素对齐（第 5 格留空） */
+.nv-name-rate-btns{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nv-common-seg>.nv-name-rate-btns{grid-template-columns:repeat(5,minmax(0,1fr))}
+/* 选中档位高亮，与 .nv-rate-btn.active 同色同权重（覆盖 v241 的「取消标记」规则） */
+.nv-name-rate-btn.active{border-color:var(--gold);color:var(--gold-light);background:rgba(201,168,76,0.18);font-weight:700}
