@@ -1,4 +1,5 @@
-﻿/* ==================== Service Worker v238 ==================== */
+﻿/* ==================== Service Worker v239 ==================== */
+// v239：夜间行动播报「名字放慢 + 名字独占一行」（详见 app-v239.js 头部注释）
 // v238：夜间行动播报「有时整场没声音 / 有时播到一半停住」修复（详见 app-v238.js 头部注释）：
 //   ①看门狗由「按清单时长盲判超时」改为「播放进度停滞」判定，弱网/首播不再误判，
 //     失败计数在任意片段真实播完后清零，杜绝「连续 5 次 → 整场禁用音频 → 系统语音也没声音」；
@@ -118,15 +119,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v238';
+var CACHE_NAME = 'avalon-pwa-v239';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v238',
-  './app-v238.min.js',
+  './style.css?v=v239',
+  './app-v239.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
