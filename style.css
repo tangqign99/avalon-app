@@ -2217,3 +2217,10 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 /* ==================== v239 ==================== */
 /* 夜间播报字幕：并列角色名一名一行（nvCaptionHTML 生成 <br>），行距收紧避免面板过高 */
 .nv-caption-inner{display:inline-block;line-height:1.5;text-align:center;max-width:100%}
+
+/* ==================== v240 ==================== */
+/* 夜间播报设置面板：「名字放慢」单独占一行，不再与「播报倍速」同行（宽屏 / 网页 / iPad 一致） */
+.nv-common-seg.nv-common-seg-full{flex:1 1 100%}
+/* 每行一段：按钮组沿用原紧凑宽度，不随整行拉宽 */
+.nv-common-seg.nv-common-seg-full>.nv-rate-btns,
+.nv-common-seg.nv-common-seg-full>.nv-name-rate-btns{max-width:340px}
