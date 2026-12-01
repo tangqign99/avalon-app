@@ -1,4 +1,5 @@
-﻿/* ==================== Service Worker v240 ==================== */
+﻿/* ==================== Service Worker v241 ==================== */
+// v241：①名字放慢删除 0.60/0.70 两档并取消选中标记（详见 app-v241.js 末尾注释）；②发言阶段剩余 30 秒语音提示「三十秒」
 // v240：夜间播报设置面板「名字放慢」单独占一行（详见 app-v240.js 末尾注释）
 // v239：夜间行动播报「名字放慢 + 名字独占一行」（详见 app-v239.js 头部注释）
 // v238：夜间行动播报「有时整场没声音 / 有时播到一半停住」修复（详见 app-v238.js 头部注释）：
@@ -120,15 +121,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v240';
+var CACHE_NAME = 'avalon-pwa-v241';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v240',
-  './app-v240.min.js',
+  './style.css?v=v241',
+  './app-v241.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
