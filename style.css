@@ -2232,3 +2232,12 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 .nv-common-seg>.nv-name-rate-btns{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* 选中档位高亮，与 .nv-rate-btn.active 同色同权重（覆盖 v241 的「取消标记」规则） */
 .nv-name-rate-btn.active{border-color:var(--gold);color:var(--gold-light);background:rgba(201,168,76,0.18);font-weight:700}
+
+/* ==================== v243 ==================== */
+/* 个人数据表首行「合计」：固定在表头下第一行，不参与排序与展开收起；浅金底 + 金色加粗，hover/active 不响应 */
+.pd-tr-total{background:rgba(201,168,76,.07);border-bottom:1px solid rgba(201,168,76,.24);cursor:default}
+.pd-tr-total .pd-td{font-weight:700;color:var(--gold-light)}
+.pd-tr-total .pd-td-name{color:var(--gold)}
+.pd-tr-total .pd-frac{font-weight:400;color:var(--text-dim)}
+.pd-tr-total:active{background:rgba(201,168,76,.07)}
+@media (hover:hover){.pd-tr-total:hover{background:rgba(201,168,76,.07)}}
