@@ -1,4 +1,5 @@
-﻿/* ==================== Service Worker v243 ==================== */
+﻿/* ==================== Service Worker v244 ==================== */
+// v244：回滚 v243 的个人数据表首行「合计」行，表格恢复 v242 结构与样式
 // v243：个人数据表格首行新增「合计」行（固定在表头下第一行，不参与排序与展开收起；口径=达标玩家逐列分子/分母求和后再取百分比）
 // v242：①发言计时剩余 30 秒「三十秒」播报改为走真人音色音频（新增 voice/<音色>/3kirmp.mp3 并纳入预解码），
 //        不再依赖 tick 内 TTS（会被自动播放策略静默拦掉，表现就是「到 30 秒没声」）；
@@ -125,15 +126,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v243';
+var CACHE_NAME = 'avalon-pwa-v244';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v243',
-  './app-v243.min.js',
+  './style.css?v=v244',
+  './app-v244.min.js',
   './images/parchment-texture.webp',
   './manifest.json',
   './voice/manifest.json'
