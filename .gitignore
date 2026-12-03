@@ -13,3 +13,6 @@ smoke.cjs
 smoke.mjs
 app-v???_*.js
 app-v???_*.min.js
+
+# 本地私有页面（单人评分复盘，统计完即下架；绝不进入发布产物）
+_private/

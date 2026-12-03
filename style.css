@@ -2121,7 +2121,7 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 
 /* ==================== v228 start ==================== */
 /* 个人数据表格新增「首轮·上车」列（第 10 列），列顺序：
-   玩家 / 场次 / 胜率 / 蓝方胜率 / 红方胜率 / 掩护梅林 / 梅林被刺 / 关键投票 / 队长成队 / 首轮上车
+   玩家 / 场次 / 胜率 / 蓝方胜率 / 红方胜率 / 挡刀 / 梅林被刺 / 关键投票 / 队长成队 / 首轮上车
    10 列后逐级压缩名称列最小宽度与字号，保证 320px 竖屏无横向溢出 */
 .pd-thead,.pd-tr{grid-template-columns:minmax(44px,1.3fr) repeat(9,1fr)}
 .pd-th{font-size:9.5px;padding:6px 0}
@@ -2232,3 +2232,1033 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 .nv-common-seg>.nv-name-rate-btns{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* 选中档位高亮，与 .nv-rate-btn.active 同色同权重（覆盖 v241 的「取消标记」规则） */
 .nv-name-rate-btn.active{border-color:var(--gold);color:var(--gold-light);background:rgba(201,168,76,0.18);font-weight:700}
+
+/* ==================== stats-redesign start：统计页「复古桌游战报」视觉（仅展示层，作用域 #page-stats） ==================== */
+/* 说明：本区块只作用于统计页；不改任何数据逻辑 / 判定 / 统计口径，其它页面样式不受影响 */
+#page-stats{
+  --st-bg:#F4E5C6;--st-surface:#FEFAEF;--st-card:#FFFDF7;--st-line:#6B625D;--st-ink:#2E2A26;--st-dim:#7C7369;
+  --st-blue:#07C160;--st-blue-ink:#04813F;--st-blue-line:#059A4C;--st-blue-soft:#E8FAF0;
+  --st-red:#A64545;--st-red-ink:#8C2F2F;--st-red-line:#8C5B53;--st-red-soft:#F6E4E1;
+  --st-orange:#F4C975;--st-orange-line:#B98B2E;--st-cream:#FBEED2;--st-shadow1:#CDBB99;--st-shadow2:#E8D8BC;
+  margin:-14px;padding:14px 16px 30px!important;background:var(--st-bg);color:var(--st-ink);
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  letter-spacing:.2px;gap:12px;
+}
+#page-stats::before,#page-stats::after{content:none!important;display:none!important}
+
+/* ① 页头：整宽纸片页头（算分台 + 同步胶囊 + 圆形菜单按钮 + 副标） */
+#page-stats .stats-head{
+  background:var(--st-surface);
+  border-bottom:1.1px solid var(--st-line);
+  border-radius:0 0 13px 13px;
+  box-shadow:0 3px 0 0 #D9C098;
+  margin:-14px -16px 0;
+  padding:9px 14px 7px;
+}
+#page-stats .stats-head-row{
+  display:flex;align-items:center;gap:10px;min-height:34px;
+}
+#page-stats .stats-title{
+  flex:0 0 auto;margin:0;
+  font-size:18px;line-height:1;font-weight:700;color:#3E322A;letter-spacing:1px;
+  font-family:Georgia,'Songti SC','SimSun',serif;
+}
+#page-stats .stats-head-actions{
+  flex:1 1 auto;min-width:0;
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+}
+#page-stats .stats-sub{
+  font-size:9.5px;line-height:18px;color:#8A7C68;letter-spacing:.2px;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+/* 概览卡标题让位给页头，保证页头底边到首徽章 12px */
+#page-stats .stats-overview-card > h2{display:none!important}
+/* 同步胶囊：底 #E7EDE3 / 描边 1px / 文字 9.5px / 6px 圆点 */
+#page-stats #connection-indicator.sync-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  height:20px;padding:0 8px;margin:0!important;
+  border:1px solid var(--st-line);border-radius:10px;background:#EDE6D2;
+  font-size:9.5px;font-weight:600;line-height:1;color:#6B625D;
+  box-shadow:none!important;
+}
+#page-stats #connection-indicator.sync-pill i{
+  display:block;width:6px;height:6px;border-radius:50%;background:#07C160;
+  box-shadow:none!important;
+}
+#page-stats #connection-indicator.sync-pill.is-off{background:#F6E4E1;color:#8C2F2F}
+#page-stats #connection-indicator.sync-pill.is-off i{background:#8C2F2F}
+/* 同步状态胶囊：仅隐藏界面显示，DOM 与逻辑保持原样 */
+#page-stats #connection-indicator,#page-stats #connection-indicator.sync-pill{display:none!important}
+/* 圆形菜单按钮：34px 纸圆 + 1.2px 描边 + 3px 白内环 + 1.5px 硬投影 */
+#page-stats .stats-head-btn{
+  flex:0 0 auto;position:relative;
+  width:34px;height:34px;border-radius:50%;padding:0;
+  border:1.2px solid var(--st-line);background:#FFFCF5;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  box-shadow:0 1.5px 0 0 var(--st-shadow1);-webkit-tap-highlight-color:transparent;
+}
+#page-stats .stats-head-btn::after{
+  content:'';position:absolute;inset:3px;border-radius:50%;
+  border:1px solid #FFFFFF;pointer-events:none;
+}
+#page-stats .stats-head-btn span{display:block;width:13px;height:2px;border-radius:1px;background:#4A423B}
+#page-stats .stats-head-btn:active{transform:translateY(1px);box-shadow:0 .5px 0 0 var(--st-shadow1)}
+
+/* ② 卡片外壳：米白纸卡 + 1.1px 深褐描边 + 2.4px 内缩纯白内描边 + 硬投影（无模糊/渐变） */
+#page-stats .card{
+  background:var(--st-surface);border:1.1px solid var(--st-line);border-radius:13px;
+  padding:13px 13px 12px;box-shadow:0 2px 0 var(--st-shadow1),0 4px 0 var(--st-shadow2);
+  position:relative;overflow:visible;
+}
+#page-stats .card::before{content:none!important;display:none!important}
+#page-stats .card::after{
+  content:'';position:absolute;inset:2.4px;border:.7px solid #FFFFFF;border-radius:11px;
+  pointer-events:none;background:none;
+}
+/* 概览卡不显示卡壳，四枚徽章直接排在页面上 */
+#page-stats .stats-overview-card{background:transparent;border:0;box-shadow:none;padding:0 0 12px}
+#page-stats .stats-overview-card::after{content:none}
+#page-stats .stats-overview-card h2{display:none}
+
+/* ③ 分区标题：橙色竖条 + 标题 + 右侧小字说明 */
+#page-stats .card h2{
+  display:flex;align-items:center;gap:7px;margin:0 0 10px;padding:0;
+  font-size:15px;font-weight:800;color:#3B342D;letter-spacing:1.2px;font-family:inherit;
+}
+#page-stats .card h2::before{
+  content:'';flex:0 0 auto;width:4px;height:15px;border-radius:1px;
+  background:var(--st-orange);border:1px solid var(--st-orange-line);
+  box-shadow:0 1px 0 rgba(107,98,93,.28);
+}
+#page-stats .card-h2-sub{
+  margin-left:auto;font-size:10.5px;font-weight:400;color:var(--st-dim);
+  letter-spacing:.2px;text-align:right;
+}
+
+/* ④ 概览四枚圆形徽章：一行等距 */
+#page-stats .stat-grid{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+#page-stats .stat-card{
+  flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;
+  background:none;border:0;box-shadow:none;padding:0;text-align:center;
+}
+#page-stats .stat-card .stat-value{
+  display:flex;align-items:center;justify-content:center;
+  width:74px;height:74px;border-radius:50%;
+  background:var(--st-cream);border:1.1px solid var(--st-line);
+  box-shadow:inset 0 -2px 0 rgba(107,98,93,.10),0 2px 0 var(--st-shadow1);
+  font-family:Georgia,'Songti SC',serif;font-size:23px;font-weight:800;line-height:1;
+  color:#3B342D!important;font-variant-numeric:tabular-nums;
+}
+#page-stats .stat-card .stat-label{font-size:11.5px;font-weight:700;color:#4A423B;margin-top:6px;letter-spacing:.4px;white-space:nowrap}
+#page-stats .stat-card .stat-sub{font-size:10.5px;color:var(--st-dim);margin-top:2px;white-space:nowrap}
+#page-stats .stat-card:nth-child(2) .stat-value{background:var(--st-blue-soft);border-color:var(--st-blue-line);color:var(--st-blue-ink)!important}
+#page-stats .stat-card:nth-child(3) .stat-value{background:var(--st-red-soft);border-color:var(--st-red-line);color:var(--st-red-ink)!important}
+#page-stats .stat-card:nth-child(4) .stat-value{background:#FBEED2;border-color:#8C5B53;color:var(--st-red-ink)!important;font-size:21px}
+#page-stats .stat-card-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#page-stats .stat-card-tap:active .stat-value{transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(107,98,93,.10),0 1px 0 var(--st-shadow1)}
+
+/* ⑤ 对局记录卡：局号圆牌 + 日期/人数/时长 + 胜负标签 + 一句战况 + 任务方块 */
+#page-stats .history-compact-list{display:flex;flex-direction:column;gap:9px}
+#page-stats .stats-rec{
+  background:var(--st-card);border:1.1px solid #8E8579;border-radius:10px;
+  box-shadow:0 2px 0 #DCCBAE;padding:8px 10px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease;
+}
+#page-stats .stats-rec:active{transform:translateY(1px);box-shadow:0 1px 0 #DCCBAE}
+#page-stats .sr-top{display:flex;align-items:center;gap:9px;min-width:0}
+#page-stats .sr-num{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:Georgia,serif;font-size:13.5px;font-weight:800;line-height:1;
+  background:var(--st-blue-soft);border:1.1px solid var(--st-blue-line);color:var(--st-blue-ink);
+  font-variant-numeric:tabular-nums;
+}
+#page-stats .sr-num.evil{background:var(--st-red-soft);border-color:var(--st-red-line);color:var(--st-red-ink)}
+#page-stats .sr-meta{flex:1 1 auto;min-width:0}
+#page-stats .sr-line1{display:flex;align-items:baseline;gap:5px;font-size:10.5px;color:var(--st-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-stats .sr-date{font-variant-numeric:tabular-nums;letter-spacing:.2px}
+#page-stats .sr-dot{opacity:.45}
+#page-stats .sr-sum{font-size:12.5px;font-weight:700;color:#3B342D;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-stats .sr-badge{
+  flex:0 0 auto;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:4px;
+  border:1.1px solid;letter-spacing:.4px;white-space:nowrap;
+}
+#page-stats .sr-badge.good{color:var(--st-blue-ink);border-color:var(--st-blue-line);background:var(--st-blue-soft)}
+#page-stats .sr-badge.evil{color:var(--st-red-ink);border-color:var(--st-red-line);background:var(--st-red-soft)}
+#page-stats .sr-mission{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:6px;border-top:1px dashed #D9CBB0}
+#page-stats .sr-chips{display:flex;flex-wrap:wrap;gap:4px}
+#page-stats .sr-chip{
+  width:21px;height:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:800;line-height:1;color:#FFFFFF;border:1px solid rgba(0,0,0,.16);
+}
+#page-stats .sr-chip.ok{background:var(--st-blue);color:#063A22}
+#page-stats .sr-chip.fail{background:var(--st-red)}
+#page-stats .sr-mtext{margin-left:auto;font-size:10.5px;color:var(--st-dim);white-space:nowrap}
+#page-stats #no-history{color:var(--st-dim);text-align:center;padding:16px;font-size:12.5px}
+
+/* ⑥ 分页：纸卡按钮，当前页橙底 */
+#page-stats .pagination{padding:10px 0 2px}
+#page-stats .pagination .page-btn{
+  border:1.1px solid #8E8579;background:var(--st-card);color:#4A423B;
+  border-radius:8px;box-shadow:0 1.5px 0 #DCCBAE;font-family:inherit;font-weight:700;
+}
+#page-stats .pagination .page-btn.active{
+  background:var(--st-orange);border-color:var(--st-orange-line);color:#3B342D;box-shadow:0 1.5px 0 var(--st-orange-line);
+}
+#page-stats .pagination .page-ellipsis{color:var(--st-dim)}
+
+/* ⑦ 工具按钮行：纸卡风 */
+#page-stats .export-action-row{margin-top:10px}
+#page-stats .export-action-row .btn{
+  background:var(--st-card);border:1.1px solid #8E8579;color:#4A423B;border-radius:9px;
+  box-shadow:0 2px 0 #DCCBAE;font-weight:700;
+}
+#page-stats .export-action-row .btn:active{transform:translateY(1px);box-shadow:0 1px 0 #DCCBAE}
+#page-stats .export-action-row .export-btn-gold{background:#FDF4DF;border-color:var(--st-orange-line);color:#8A6413}
+#page-stats .export-action-row .export-btn-primary{
+  background:var(--st-blue);border-color:var(--st-blue-line);color:#063A22;box-shadow:0 2px 0 #04813F;
+}
+
+/* ⑧ 今日胜率：头像圆 + 名称/率值 + 进度槽 + 副标 */
+#page-stats .win-rate-cards{display:flex;flex-direction:column;gap:7px}
+#page-stats .win-rate-card{
+  display:flex;align-items:center;gap:9px;min-height:38px;padding:6px 10px;
+  background:var(--st-card);border:1.1px solid #8E8579;border-radius:10px;box-shadow:0 2px 0 #DCCBAE;
+}
+#page-stats .win-rate-card .wc-avatar{
+  flex:0 0 auto;width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;line-height:1;color:#FFFFFF;border:1.1px solid rgba(0,0,0,.18);
+}
+#page-stats .win-rate-card .wc-main{flex:1 1 auto;min-width:0}
+#page-stats .win-rate-card .wc-l1{display:flex;align-items:baseline;gap:6px;min-width:0}
+#page-stats .win-rate-card .wc-name{
+  flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#3B342D;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;
+}
+#page-stats .win-rate-card .wc-pct{
+  flex:0 0 auto;font-size:13.5px;font-weight:800;color:#3B342D;font-variant-numeric:tabular-nums;
+}
+#page-stats .win-rate-card .wc-bar{
+  height:9px;border-radius:5px;background:#EFE3CB;border:1px solid #D9CBB0;
+  overflow:hidden;margin-top:4px;
+}
+#page-stats .win-rate-card .wc-bar i{display:block;height:100%;border-radius:4px}
+#page-stats .win-rate-card .wc-sub{font-size:10.5px;color:var(--st-dim);margin-top:3px;text-align:left}
+#page-stats .win-rate-card.top1{background:#FDF4DF;border-color:var(--st-orange-line);box-shadow:0 2px 0 var(--st-orange-line)}
+#page-stats .win-rate-card.top2,#page-stats .win-rate-card.top3{background:var(--st-card)}
+
+/* ⑨ 个人数据表：同一套纸卡 + 描边规则（沿用原表格结构与排序逻辑） */
+#page-stats .personal-data-list{
+  border:1.1px solid #8E8579;border-radius:10px;background:var(--st-card);
+  box-shadow:0 2px 0 #DCCBAE;overflow:hidden;
+}
+#page-stats .pd-thead{background:#F3E7CE;border-bottom:1.1px solid #B9A88A}
+#page-stats .pd-th{color:#5A5148;font-weight:700}
+#page-stats .pd-th-active{color:#8A6413}
+#page-stats .pd-tr{border-bottom:1px solid #E6D9BE}
+#page-stats .pd-tr:last-child{border-bottom:0}
+#page-stats .pd-tr:active{background:#FBF3E2}
+#page-stats .pd-val{color:#3B342D;font-weight:700}
+#page-stats .pd-frac{color:var(--st-dim)}
+#page-stats .pd-td-name{color:var(--st-blue-ink);font-weight:800}
+#page-stats .pd-more{background:#F3E7CE;border-top:1px solid #D9CBB0;color:#8A6413;font-weight:700}
+#page-stats .pd-filter-note{background:#F8EFDC;color:var(--st-dim);border-top:1px solid #E6D9BE}
+
+/* ⑩ 窄屏收敛：320/360 竖屏保持 4 枚徽章一行且不溢出 */
+@media (max-width:400px){
+  #page-stats{padding:12px 12px 26px!important}
+  #page-stats .stats-title{font-size:18px;letter-spacing:1px}
+  #page-stats .stats-head{margin:-12px -12px 0;padding:9px 12px 7px}
+  #page-stats .stat-card .stat-value{width:68px;height:68px;font-size:21px}
+  #page-stats .stat-card:nth-child(4) .stat-value{font-size:19px}
+  #page-stats .stat-card .stat-label{font-size:11px;letter-spacing:0}
+  #page-stats .stat-card .stat-sub{font-size:10px}
+  #page-stats .sr-sum{font-size:12px}
+  #page-stats .sr-badge{font-size:10px;padding:2px 6px}
+}
+@media (max-width:359px){
+  #page-stats .stats-head{gap:8px}
+  #page-stats .stat-grid{gap:4px}
+  #page-stats .stat-card .stat-value{width:62px;height:62px;font-size:19px}
+  #page-stats .stat-card:nth-child(4) .stat-value{font-size:17px}
+  #page-stats .stat-card .stat-label{font-size:10px}
+  #page-stats .stat-card .stat-sub{font-size:9.5px}
+  #page-stats .sr-num{width:30px;height:30px;font-size:12px}
+  #page-stats .win-rate-card .wc-avatar{width:28px;height:28px;font-size:12px}
+}
+/* ⑪ 细节收口：第 4 枚徽章副标偏长，收紧字号保证单行不越界 */
+#page-stats .stat-card:nth-child(4) .stat-sub{font-size:9px!important;letter-spacing:-.15px;white-space:nowrap}
+#page-stats .stat-card .stat-sub{letter-spacing:0}
+/* ⑫ 个人数据表：10 列在窄屏改为横向滑动，避免文字被压成不可读 */
+#page-stats #personal-data-list{overflow:hidden}
+#page-stats .pd-table{display:block;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#page-stats .pd-thead,#page-stats .pd-tr{grid-template-columns:62px repeat(9,70px);width:max-content;min-width:100%;align-items:center}
+#page-stats .pd-th,#page-stats .pd-td{padding:7px 2px;font-size:9.5px;line-height:1.2;white-space:nowrap;overflow:visible;text-overflow:clip}
+#page-stats .pd-th{justify-content:center;gap:1px}
+#page-stats .pd-td-name,#page-stats .pd-th:first-child{font-size:10px;font-weight:700;justify-content:flex-start;padding-left:8px;text-align:left}
+#page-stats .pd-num{font-size:9.5px;text-align:center}
+#page-stats .card-h2-sub{flex:0 1 auto;min-width:0;font-size:10px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;text-align:right;letter-spacing:0}
+/* ⑬ 四枚徽章卡片等高：避免副标行数不同造成高低不齐 */
+#page-stats .stat-grid{align-items:stretch}
+#page-stats .stat-card{align-self:stretch}
+#page-stats .stat-card .stat-label{margin-top:2px}
+/* ==================== stats-redesign end ==================== */
+/* ==================== wide-screen：正文列限宽居中（桌面 / iPad），手机端 <768 不受影响 ==================== */
+@media (min-width:768px){
+  :root{
+    --app-max:880px;
+    --app-gutter:max(20px,calc((100vw - var(--app-max))/2));
+  }
+  /* 页头：外层导轨仍整幅铺满，内层内容与正文列左右边对齐 */
+  header{padding-left:var(--app-gutter);padding-right:var(--app-gutter)}
+  /* 主滚动区：留白由两侧 padding 提供，滚动条贴视口右侧 */
+  main{padding-left:var(--app-gutter);padding-right:var(--app-gutter)}
+  /* 正文列：所有页面统一限宽居中，卡片 / 表格 / 页头 / 分页跟随 */
+  main>.page{width:100%;max-width:var(--app-max);margin-left:auto;margin-right:auto}
+  #page-setup,#page-end,#page-stats{padding-left:0!important;padding-right:0!important}
+  /* 统计页纸片：不再整幅铺满，跟随限宽居中（保留上边 -14px 贴齐页头） */
+  #page-stats{margin-left:auto;margin-right:auto;padding:14px 16px 30px!important}
+  /* 页面两侧装饰纹样只占用留白区，不压正文 */
+  #page-stats::before,#page-stats::after,#page-end::before,#page-end::after{width:var(--app-gutter)}
+}
+
+/* ==================== site-redesign start：全站 R3 纸片 + 微信绿（仅展示层，不改任何业务逻辑） ==================== */
+/* 说明：把统计页已定稿的「复古桌游战报」纸片语言（米黄纸底 / 近白卡面 / 深褐细描边 / 小圆角 / 硬投影 / 圆形语言）
+   与微信绿 #07C160 提取为全局设计令牌，统一 header 与 setup / game / end / stats 全部页面。
+   本区块只覆盖展示层（颜色、描边、圆角、投影、字体），不改任何 DOM 结构、JS 逻辑、数据口径。 */
+
+:root{
+  color-scheme:light;
+  /* ① R3 纸片令牌 */
+  --r3-bg:#F4E5C6;--r3-surface:#FEFAEF;--r3-card:#FFFDF7;
+  --r3-line:#6B625D;--r3-line-soft:#8E8579;
+  --r3-ink:#2E2A26;--r3-ink-2:#3B342D;--r3-ink-3:#4A423B;--r3-dim:#7C7369;
+  --r3-green:#07C160;--r3-green-ink:#04813F;--r3-green-line:#059A4C;--r3-green-soft:#E8FAF0;--r3-green-deep:#063A22;
+  --r3-red:#A64545;--r3-red-ink:#8C2F2F;--r3-red-line:#8C5B53;--r3-red-soft:#F6E4E1;
+  --r3-orange:#F4C975;--r3-orange-line:#B98B2E;--r3-cream:#FBEED2;--r3-cream-2:#F8F0DF;--r3-cream-3:#EFE3C9;
+  --r3-shadow1:#CDBB99;--r3-shadow2:#E8D8BC;--r3-shadow3:#D9C098;
+  --r3-hard:0 2px 0 var(--r3-shadow1),0 4px 0 var(--r3-shadow2);
+  --r3-font:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  --r3-serif:Georgia,'Songti SC','SimSun',serif;
+  /* ② 旧暗金变量整体映射为纸片 + 微信绿（保证未逐条列出的组件也统一到新体系） */
+  --bg:#FFFCF5;--bg-dark:#F4E5C6;--bg-panel:#F4E5C6;--bg-card:#FFFDF7;
+  --gold:#059A4C;--gold-light:#04813F;--gold-dark:#07A44F;
+  --text:#3B342D;--text-dim:#7C7369;--text-bright:#2E2A26;
+  --blue:#059A4C;--red:#A64545;--red-bright:#8C2F2F;
+  --green:#059A4C;--green-bright:#07C160;--orange:#B98B2E;
+  --border:rgba(107,98,93,.45);--radius:13px;--radius-sm:8px;
+  --parchment:#FEFAEF;--parchment-light:#FFFDF7;
+  --stone-dark:#F4E5C6;--stone-mid:#F8EBD3;
+  --crimson:#8C2F2F;--crimson-bright:#A64545;
+  --royal:#059A4C;--royal-light:#04813F;
+  --shadow-1:0 2px 0 var(--r3-shadow1),0 4px 0 var(--r3-shadow2);
+  --shadow-2:0 3px 0 var(--r3-shadow1),0 6px 0 var(--r3-shadow2);
+  --ring:0 0 0 3px rgba(7,193,96,.35);
+  --font:var(--r3-font);
+}
+
+/* ③ 纸张底 */
+html{background:var(--r3-bg);color-scheme:light}
+body{background:var(--r3-bg);color:var(--r3-ink-2);font-family:var(--r3-font)}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:1;
+  background:
+  radial-gradient(circle at 50% -12%,#FBF1DE 0%,transparent 58%),
+  radial-gradient(circle at 92% 108%,#EBDCBB 0%,transparent 46%),
+  radial-gradient(circle at 4% 96%,#F1E2C3 0%,transparent 40%);
+}
+body::after{content:none!important;display:none!important}
+main{background:var(--r3-bg)}
+main::-webkit-scrollbar{width:6px}
+main::-webkit-scrollbar-thumb{background:#C7B291;border-radius:3px}
+
+/* ④ 顶部导航条：整宽纸片页头 + 圆形语言 + 微信绿当前态 */
+header{
+  background:var(--r3-surface);
+  border-bottom:1.1px solid var(--r3-line);
+  box-shadow:0 3px 0 0 var(--r3-shadow3);
+  padding:8px 14px;gap:8px;
+}
+header::before{content:none!important;display:none!important}
+header h1{
+  font-size:20px;color:#3E322A;letter-spacing:3px;font-weight:700;
+  font-family:var(--r3-serif);text-shadow:none;
+}
+.nav-btns{gap:5px;flex-wrap:nowrap}
+.nav-btns button{
+  background:#FFFCF5;border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+  border-radius:8px;font-family:var(--r3-font);font-size:13.5px;font-weight:700;
+  padding:6px 11px;min-height:38px;letter-spacing:.3px;
+  box-shadow:0 1.5px 0 0 var(--r3-shadow1);
+}
+.nav-btns button:hover{
+  background:var(--r3-cream);border-color:var(--r3-orange-line);color:#6B4E15;
+  box-shadow:0 1.5px 0 0 var(--r3-shadow1);
+}
+.nav-btns button.active{
+  background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);
+  box-shadow:0 1.5px 0 0 #B9DCC6;
+}
+.nav-btns button.active::after{
+  background:var(--r3-green)!important;box-shadow:none!important;height:2.5px!important;border-radius:2px;
+}
+.nav-btns button:active{transform:translateY(1px);box-shadow:0 .5px 0 0 var(--r3-shadow1)}
+
+/* ⑤ 卡片：米白纸卡 + 1.1px 深褐描边 + 2.4px 纯白内描边 + 双层硬投影 */
+.card{
+  background:var(--r3-surface);background-image:none;background-blend-mode:normal;
+  border:1.1px solid var(--r3-line);border-radius:13px;
+  box-shadow:var(--r3-hard);padding:13px 13px 12px;position:relative;
+}
+.card::before{content:none!important;display:none!important}
+.card::after{
+  content:'';position:absolute;inset:2.4px;border:.7px solid #FFFFFF;border-radius:11px;
+  pointer-events:none;background:none;
+}
+.card h2{
+  position:relative;padding-left:11px;line-height:1.35;margin:0 0 10px;
+  font-family:var(--r3-font);font-size:15px;font-weight:800;color:var(--r3-ink-2);
+  letter-spacing:1.2px;text-shadow:none;
+}
+.card h2::before{
+  content:'';position:absolute;left:0;top:.26em;bottom:.26em;width:4px;border-radius:1px;
+  background:var(--r3-orange);border:1px solid var(--r3-orange-line);
+  box-shadow:0 1px 0 rgba(107,98,93,.28);
+}
+.card h3{font-family:var(--r3-font);font-size:14px;font-weight:800;color:var(--r3-ink-2);letter-spacing:.8px}
+.card p,.card .hint,.card .sub,.card .desc{color:var(--r3-dim)}
+.version-info{color:var(--r3-dim);opacity:.9}
+.step-label{color:var(--r3-green-ink);font-family:var(--r3-font);font-weight:800;letter-spacing:1.4px;text-transform:none;font-size:12px}
+
+/* ⑥ 按钮体系：纸片按钮 + 微信绿主操作 */
+.btn{
+  border:1.1px solid var(--r3-line-soft);border-radius:10px;
+  background:#FFFCF5;color:var(--r3-ink-3);font-weight:700;
+  box-shadow:0 2px 0 #D8C7A8;
+}
+.btn:hover{transform:none;border-color:var(--r3-green-line);color:var(--r3-green-deep);box-shadow:0 2px 0 #B9DCC6}
+.btn:active{transform:translateY(1px);box-shadow:0 .5px 0 #D8C7A8}
+.btn.selected,.btn.active-page{
+  border-color:var(--r3-green-line);background:var(--r3-green-soft);color:var(--r3-green-deep);
+  box-shadow:0 2px 0 #B9DCC6;
+}
+.btn.primary{
+  background:var(--r3-green);border:1.1px solid var(--r3-green-line);color:var(--r3-green-deep);
+  font-weight:800;letter-spacing:.6px;box-shadow:0 2.5px 0 var(--r3-green-ink);
+}
+.btn.primary:hover{background:#08CE67;box-shadow:0 2.5px 0 var(--r3-green-ink)}
+.btn.primary:active{transform:translateY(1px);box-shadow:0 1px 0 var(--r3-green-ink)}
+.btn.success{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);box-shadow:0 2px 0 #B9DCC6}
+.btn.danger,.btn.warn{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink);box-shadow:0 2px 0 #D8BDB7}
+.btn:focus-visible{outline:none;box-shadow:var(--ring),0 2px 0 #D8C7A8}
+.btn:disabled,.btn[disabled]{opacity:.45;box-shadow:none}
+.count-btn{
+  background:var(--r3-cream);border:1.1px solid var(--r3-line);color:var(--r3-ink-2);
+  box-shadow:0 2px 0 var(--r3-shadow1);border-radius:11px;font-family:var(--r3-serif);font-weight:800;
+}
+.count-btn:hover{border-color:var(--r3-green-line);box-shadow:0 2px 0 #B9DCC6}
+.count-btn.selected{
+  background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);
+  box-shadow:0 2px 0 #B9DCC6;
+}
+.count-btn.selected::after{background:var(--r3-green)!important;border-color:#FFFFFF!important;box-shadow:none!important}
+
+/* ⑦ 表单：纸片输入框 */
+select,input[type=text],input[type=number],input[type=search],input[type=date],textarea{
+  background:#FFFCF5;border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-2);
+  border-radius:8px;font-family:var(--r3-font);
+}
+select:focus,input[type=text]:focus,input[type=number]:focus,textarea:focus{
+  outline:none;border-color:var(--r3-green-line);box-shadow:0 0 0 2px rgba(7,193,96,.18);
+}
+input[type=checkbox],input[type=radio]{accent-color:var(--r3-green-line)}
+input[type=range]{accent-color:var(--r3-green-line)}
+::placeholder{color:#A79B88}
+.role-checkbox-grid label{
+  background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+  border-radius:8px;box-shadow:none;
+}
+.role-checkbox-grid label:has(input:checked){
+  background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);font-weight:700;
+}
+.faction-label{background:var(--r3-card);border:1px solid var(--r3-line-soft);color:var(--r3-ink-3);border-radius:5px}
+.faction-label.good{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep)}
+.faction-label.evil{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink)}
+.leader-badge{
+  background:var(--r3-green-soft);border:1.1px solid var(--r3-green-line);color:var(--r3-green-deep);
+  border-radius:999px;box-shadow:0 1.5px 0 #B9DCC6;
+}
+.player-setup-row .idx{
+  background:var(--r3-cream);border:1.1px solid var(--r3-line);color:var(--r3-ink-2);
+  box-shadow:0 1.5px 0 var(--r3-shadow1);border-radius:50%;font-family:var(--r3-serif);font-weight:800;
+}
+.add-name-input{background:#FFFCF5;border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-2)}
+.lady-toggle-btn{
+  background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+  border-radius:8px;box-shadow:none;
+}
+.lady-toggle-btn.checked,.lady-toggle-btn.active{
+  background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);font-weight:700;
+}
+
+/* ⑧ 结束页 / 设置页：去掉暗色装饰，回到纸面 */
+#page-setup,#page-game,#page-end{background-image:none}
+#page-end{background:none!important}
+#page-end::before,#page-end::after,#page-setup::before,#page-setup::after{content:none!important;display:none!important}
+
+/* ⑨ 游戏页：轮次圆点、投票、任务、徽章统一为纸片语言 */
+.round-dot{
+  background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+  box-shadow:0 2px 0 var(--r3-shadow1);font-family:var(--r3-serif);font-weight:800;
+}
+.round-dot.current,.round-dot.active{
+  background:var(--r3-cream);border-color:var(--r3-orange-line);color:#6B4E15;
+  box-shadow:0 2px 0 #E0C79A,0 0 0 2px rgba(244,201,117,.35);
+}
+.round-dot.success,.round-dot.done-ok{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);box-shadow:0 2px 0 #B9DCC6}
+.round-dot.fail,.round-dot.done-fail{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink);box-shadow:0 2px 0 #D8BDB7}
+.badge.win{background:var(--r3-green);color:var(--r3-green-deep);border-color:var(--r3-green-line)}
+.badge.lose{background:var(--r3-red);color:#FFFFFF;border-color:var(--r3-red-line)}
+.badge.flip{background:var(--r3-orange);color:#5C3B12;border-color:var(--r3-orange-line)}
+.vote-row{background:var(--r3-cream-2);border:1px solid var(--r3-line-soft);border-radius:10px}
+.vote-player-name{background:var(--r3-cream-3);border:1px solid var(--r3-line-soft);color:var(--r3-ink-3);border-radius:6px}
+.vote-btn.approve{background:var(--r3-green-soft);border:1.1px solid var(--r3-green-line);color:var(--r3-green-ink);box-shadow:0 2px 0 #B9DCC6}
+.vote-btn.reject{background:var(--r3-red-soft);border:1.1px solid var(--r3-red-line);color:var(--r3-red-ink);box-shadow:0 2px 0 #D8BDB7}
+.vote-btn.approve.selected,.vote-btn.approve.active{background:var(--r3-green);color:var(--r3-green-deep);box-shadow:0 2px 0 var(--r3-green-ink)}
+.vote-btn.reject.selected,.vote-btn.reject.active{background:var(--r3-red);color:#FFFFFF;box-shadow:0 2px 0 #6E1F1F}
+.mission-btn{
+  background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+  box-shadow:0 2px 0 var(--r3-shadow1);border-radius:14px;
+}
+.mission-btn:hover{border-color:var(--r3-green-line)}
+.mission-btn.success-btn,.mission-btn.success{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep)}
+.mission-btn.fail-btn,.mission-btn.fail{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink)}
+.launch-member{background:var(--r3-cream-3);border:1px solid var(--r3-line-soft);color:var(--r3-ink-3)}
+.fail-count-btn{background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);box-shadow:0 2px 0 var(--r3-shadow1)}
+.fail-count-btn.selected{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink);box-shadow:0 2px 0 #D8BDB7}
+.launch-fail-banner{background:var(--r3-red-soft);border:1.1px solid var(--r3-red-line);color:var(--r3-red-ink);border-radius:10px}
+.launch-fail-banner *{color:var(--r3-red-ink)}
+.deduction-player-card{background:var(--r3-cream-2);border:1px solid var(--r3-line-soft);border-radius:10px}
+.deduction-bar-track{background:var(--r3-cream-3);border-radius:6px}
+.deduction-bar-fill{background:var(--r3-green)!important;box-shadow:none!important}
+.merlin-bar-wrap{background:var(--r3-cream-3)}
+.merlin-bar-fill{background:var(--r3-green)!important}
+.speech-info-card{background:var(--r3-cream-2);border:1px solid var(--r3-line-soft);border-radius:8px}
+.stat-card{
+  background:var(--r3-card);border:1.1px solid var(--r3-line);border-radius:11px;
+  box-shadow:0 2px 0 var(--r3-shadow1);
+}
+.stat-card-tap:hover{border-color:var(--r3-green-line);box-shadow:0 2px 0 #B9DCC6}
+
+/* ⑩ 计时器 / 浮层按钮：纸片化 */
+.timer-display{
+  background:var(--r3-surface);border:1.1px solid var(--r3-line);color:var(--r3-ink-2);
+  border-radius:13px;box-shadow:var(--r3-hard);font-family:var(--r3-serif);
+}
+.timer-display *{color:var(--r3-ink-2)}
+.timer-display.warning,.timer-display.warn{background:var(--r3-red-soft);border-color:var(--r3-red-line);box-shadow:0 2px 0 #D8BDB7}
+.timer-display.warning *{color:var(--r3-red-ink)}
+.timer-display.paused{background:var(--r3-cream);border-color:var(--r3-orange-line);box-shadow:0 2px 0 #E0C79A}
+.timer-mode-btn,.timer-opt-btn,.timer-round-edit{
+  background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);border-radius:7px;
+}
+.timer-mode-btn.active,.timer-opt-btn.active{
+  background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);font-weight:700;
+}
+.theme-toggle-btn{
+  background:var(--r3-surface);border:1.1px solid var(--r3-line);color:var(--r3-ink-3);
+  box-shadow:0 2px 0 var(--r3-shadow1);
+}
+.theme-toggle-btn:hover{border-color:var(--r3-green-line);color:var(--r3-green-deep);box-shadow:0 2px 0 #B9DCC6}
+.undo-float-btn,.screenshot-float-btn,.assassin-float-btn{
+  background:var(--r3-surface)!important;border:1.1px solid var(--r3-line)!important;color:var(--r3-ink-3)!important;
+  border-radius:999px!important;box-shadow:0 2px 0 var(--r3-shadow1)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;letter-spacing:.3px;
+}
+.undo-float-btn:hover,.screenshot-float-btn:hover{border-color:var(--r3-green-line)!important;color:var(--r3-green-deep)!important}
+.assassin-float-btn{border-color:var(--r3-red-line)!important;color:var(--r3-red-ink)!important;box-shadow:0 2px 0 #D8BDB7!important}
+
+/* ⑪ 弹层 / 提示：纸卡弹层 */
+.modal-overlay,.assassin-overlay,.hci-modal-overlay,.nv-overlay,.nv-dice-overlay{
+  background:rgba(58,44,28,.42)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.modal,.hci-modal,.assassin-modal,.nv-panel,.nv-dice-panel{
+  background:var(--r3-surface)!important;border:1.1px solid var(--r3-line)!important;
+  border-radius:13px!important;box-shadow:0 3px 0 var(--r3-shadow1),0 6px 0 var(--r3-shadow2)!important;
+  color:var(--r3-ink-2)!important;
+}
+.modal::before,.modal::after,.hci-modal::before,.hci-modal::after{content:none!important;display:none!important}
+.modal h2,.modal h3,.hci-modal h2,.nv-title,.nv-dice-title{
+  color:var(--r3-ink-2)!important;font-family:var(--r3-serif);text-shadow:none;
+}
+.modal p,.modal li,.nv-tip,.nv-setting,.nv-gap-row,.nv-dice-sub{color:var(--r3-dim)!important}
+.nv-head,.nv-voice-row,.nv-stage{background:var(--r3-cream-2)!important;border-bottom:1px solid var(--r3-line-soft)!important}
+.nv-line{color:var(--r3-ink-3)}
+.nv-line.active{background:var(--r3-green-soft)!important;border-left-color:var(--r3-green-line)!important;color:var(--r3-green-deep)!important;box-shadow:none!important}
+.nv-line.active .nv-line-step{color:var(--r3-green-ink)!important}
+.nv-line-step{color:var(--r3-green-ink)}
+.nv-gaps-body,.nv-gap-input,.nv-rate-btn,.nv-name-rate-btn,.nv-voice-btn{
+  background:#FFFCF5!important;border:1.1px solid var(--r3-line-soft)!important;color:var(--r3-ink-3)!important;
+  border-radius:7px!important;
+}
+.nv-rate-btn.active,.nv-name-rate-btn.active,.nv-voice-btn.active{
+  background:var(--r3-green)!important;border-color:var(--r3-green-line)!important;color:var(--r3-green-deep)!important;font-weight:800;
+}
+.nv-progress-track{background:var(--r3-cream-3)!important}
+.nv-progress-fill{background:var(--r3-green)!important}
+.nv-dice{background:var(--r3-cream)!important;border:3px solid var(--r3-green-line)!important;color:var(--r3-green-deep)!important;box-shadow:inset 0 -3px 0 rgba(107,98,93,.12)!important}
+.nv-dice-done .nv-dice{border-color:var(--r3-green)!important;box-shadow:0 3px 0 var(--r3-shadow1)!important}
+.ldr-pick-module{background:var(--r3-card)!important;border:1.1px solid var(--r3-line)!important;border-radius:13px!important}
+.ldr-num{background:var(--r3-cream-2)!important;border:1.1px solid var(--r3-line)!important;color:var(--r3-ink-2)!important;border-radius:8px!important}
+.ldr-num.sel{background:var(--r3-green)!important;border-color:var(--r3-green-line)!important;color:var(--r3-green-deep)!important;box-shadow:0 2px 0 var(--r3-green-ink)!important}
+#nv-dice-manual{background:var(--r3-cream-2)!important;border-color:var(--r3-line-soft)!important;color:var(--r3-ink-3)!important;box-shadow:none!important}
+#nv-dice-confirm{box-shadow:0 2.5px 0 var(--r3-green-ink)!important}
+.toast{
+  border-radius:10px!important;box-shadow:0 2px 0 var(--r3-shadow1)!important;
+  font-family:var(--r3-font);border:1.1px solid var(--r3-line-soft);
+}
+.toast.info{background:var(--r3-green);color:var(--r3-green-deep);border-color:var(--r3-green-line)}
+.toast.warn{background:var(--r3-orange);color:#5C3B12;border-color:var(--r3-orange-line)}
+.toast.error{background:var(--r3-red);color:#FFFFFF;border-color:var(--r3-red-line)}
+
+/* ⑫ 结束页：胜负、刺杀、身份、复盘 */
+.winner-btn{
+  background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+  box-shadow:0 2px 0 var(--r3-shadow1);border-radius:11px;
+}
+.winner-btn.good.selected,.winner-btn.good:hover{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);box-shadow:0 2px 0 #B9DCC6}
+.winner-btn.evil.selected,.winner-btn.evil:hover{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink);box-shadow:0 2px 0 #D8BDB7}
+.assassin-target-btn,.assassin-player-btn{
+  background:#FFFCF5!important;border:1.1px solid var(--r3-line-soft)!important;color:var(--r3-ink-3)!important;
+  box-shadow:0 2px 0 var(--r3-shadow1);border-radius:9px!important;font-family:var(--r3-font)!important;
+}
+.assassin-target-btn:hover,.assassin-player-btn:hover{border-color:var(--r3-red-line)!important;background:var(--r3-red-soft)!important;color:var(--r3-red-ink)!important}
+.assassin-target-btn.selected,.assassin-player-btn.selected{
+  background:var(--r3-red-soft)!important;border-color:var(--r3-red-line)!important;color:var(--r3-red-ink)!important;
+  box-shadow:0 2px 0 #D8BDB7!important;
+}
+.assassin-countdown{color:var(--r3-red-ink)!important;text-shadow:none!important;font-family:var(--r3-serif)}
+.identity-role-btn,.end-flip-row .identity-role-btn{
+  background:var(--r3-card);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);border-radius:9px;
+}
+.identity-role-btn.selected,.identity-role-btn.active{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep);font-weight:700}
+.replay-event-card{
+  background:var(--r3-card);border:1.1px solid var(--r3-line-soft);
+  box-shadow:0 2px 0 var(--r3-shadow1);color:var(--r3-ink-3);
+}
+.replay-event-card::before{background:var(--r3-green)!important;box-shadow:none!important}
+.replay-event-card.round-event{border-left:3px solid var(--r3-green-line)}
+.replay-event-card.lady-event{border-left:3px solid var(--r3-green-line)}
+.replay-event-card.excalibur-event{border-left:3px solid var(--r3-orange-line)}
+.replay-event-card.flip-event{border-left:3px solid var(--r3-orange-line)}
+.replay-event-card.assassin-event{border-left:3px solid var(--r3-red-line)}
+.replay-timeline::before,.replay-modal .replay-timeline::before{background:linear-gradient(180deg,var(--r3-line-soft),rgba(142,133,121,.15))!important}
+.replay-chart-container{background:#FFFCF5;border:1px solid var(--r3-line-soft)}
+.replay-event-title{color:var(--r3-ink-2)}
+.replay-event-body{color:var(--r3-ink-3)}
+.replay-vote-name{background:var(--r3-cream-2);border:1px solid var(--r3-line-soft);color:var(--r3-ink-3)}
+
+/* ⑬ 记录 / 明细类：浅纸底 */
+.history-compact-item .hci-body,.review-card .rc-body,.rec-list-summary{
+  background:var(--r3-cream-2);border:1px solid var(--r3-line-soft);color:var(--r3-ink-3);
+}
+.rec-item{background:#FFFCF5;border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);box-shadow:0 2px 0 var(--r3-shadow1)}
+.rec-item:hover{border-color:var(--r3-green-line)}
+.rec-item-date{color:var(--r3-ink-2)}
+.rec-item-badge.good{color:var(--r3-green-deep);background:var(--r3-green-soft);border:1px solid var(--r3-green-line)}
+.rec-item-badge.evil{color:var(--r3-red-ink);background:var(--r3-red-soft);border:1px solid var(--r3-red-line)}
+.rec-item-arrow{color:var(--r3-green-ink)}
+.hci-detail-toggle{background:var(--r3-cream-2);color:var(--r3-green-ink)}
+.hci-detail-toggle:hover{background:var(--r3-cream)}
+.hci-modal-result.good{background:var(--r3-green-soft);color:var(--r3-green-deep);border:1px solid var(--r3-green-line)}
+.hci-modal-result.evil{background:var(--r3-red-soft);color:var(--r3-red-ink);border:1px solid var(--r3-red-line)}
+.hci-modal-close{background:var(--r3-cream-2);color:var(--r3-ink-3)}
+.hci-modal-close:hover{background:var(--r3-cream);color:var(--r3-ink-2)}
+.pd-filter-note{color:var(--r3-dim)}
+
+/* ⑭ 个人主页与补充面板（.pp-*）：去暗底，统一纸面 */
+.pp-card,.pp-panel,.pp-section{
+  background:var(--r3-card)!important;border:1.1px solid var(--r3-line)!important;
+  border-radius:13px!important;box-shadow:0 2px 0 var(--r3-shadow1)!important;color:var(--r3-ink-2)!important;
+}
+.pp-name,.pp-title{color:var(--r3-ink-2)!important}
+.pp-sub,.pp-meta,.pp-hint{color:var(--r3-dim)!important}
+
+/* ⑱ 夜间主题收敛：全站已改为米黄纸片单一外观，旧「夜黑金」主题不再生效（JS 与开关保留，仅视觉并轨到 R3） */
+[data-theme="night"]{
+  --bg-dark:#F4E5C6;--bg-panel:#F4E5C6;--bg-card:#FFFDF7;
+  --gold:#059A4C;--gold-light:#04813F;--gold-dark:#07A44F;
+  --text:#3B342D;--text-dim:#7C7369;--text-bright:#2E2A26;
+  --blue:#059A4C;--red:#A64545;--green:#07C160;--green-bright:#07C160;--red-bright:#8C2F2F;
+  --border:rgba(107,98,93,.45);--parchment:#FEFAEF;--parchment-light:#FFFDF7;
+}
+[data-theme="night"] body::before{opacity:1}
+[data-theme="night"] header{
+  background:var(--r3-surface)!important;border-bottom:1.5px solid var(--r3-line)!important;
+  box-shadow:0 3px 0 var(--r3-shadow1)!important;
+}
+[data-theme="night"] header::before{background:none!important}
+[data-theme="night"] header h1{color:var(--r3-ink-2)!important;text-shadow:none!important}
+[data-theme="night"] .card{
+  background:var(--r3-surface)!important;border:1.1px solid var(--r3-line)!important;
+  box-shadow:0 2px 0 var(--r3-shadow1),0 4px 0 var(--r3-shadow2)!important;
+}
+[data-theme="night"] .card::before,[data-theme="night"] .card::after{border-color:transparent!important}
+[data-theme="night"] .btn{
+  background:var(--r3-cream-2)!important;border:1.1px solid var(--r3-line-soft)!important;color:var(--r3-ink-3)!important;
+}
+[data-theme="night"] .btn.selected,[data-theme="night"] .btn.primary{
+  background:var(--r3-green-soft)!important;border-color:var(--r3-green-line)!important;color:var(--r3-green-deep)!important;
+}
+[data-theme="night"] .nav-btns button{
+  background:var(--r3-surface)!important;border:1.1px solid var(--r3-line)!important;color:var(--r3-ink-2)!important;
+}
+[data-theme="night"] .nav-btns button:hover{background:var(--r3-cream)!important;border-color:var(--r3-green-line)!important}
+[data-theme="night"] .nav-btns button.active{
+  background:var(--r3-green-soft)!important;border-color:var(--r3-green-line)!important;color:var(--r3-green-deep)!important;
+}
+[data-theme="night"] .modal{background:var(--r3-surface)!important;border:1.1px solid var(--r3-line)!important}
+[data-theme="night"] .toast{box-shadow:0 3px 0 var(--r3-shadow1)!important}
+[data-theme="night"] .leader-badge{box-shadow:0 2px 0 var(--r3-shadow1)!important}
+[data-theme="night"] .round-dot{background:var(--r3-cream)!important}
+[data-theme="night"] .theme-toggle-btn{background:var(--r3-surface)!important}
+
+/* ⑰ 票型看板 / 任务结果 / 折叠区：去掉暗色半透明底与霓虹绿描边，统一纸片语义 */
+.personal-data-list{background:var(--r3-card)!important;border:1.1px solid var(--r3-line-soft)!important;border-radius:10px!important}
+.nv-vb-round{background:var(--r3-cream-2)!important;border:1px solid var(--r3-line-soft)!important;border-radius:8px!important}
+.nv-vb-round-idx{color:var(--r3-green-ink)}
+.nv-vb-round-size{color:var(--r3-dim)}
+.nv-fold{background:transparent!important;border-top:1px solid var(--r3-line-soft)!important}
+.nv-fold-head{color:var(--r3-green-ink)}
+.nv-fold-head:active{background:var(--r3-cream)!important}
+.nv-fold-dot{color:var(--r3-green-line)}
+.nv-fold .nv-list{border-top-color:var(--r3-line-soft)!important}
+.att-passed,.launch-item.att-passed,.hci-mission-attempt.att-passed,.nv-vb-att.att-passed,
+.replay-event-card.att-passed{
+  background:var(--r3-green-soft)!important;border-color:var(--r3-green-line)!important;
+  box-shadow:inset 3px 0 0 var(--r3-green)!important;border-radius:8px!important;
+}
+.replay-event-card.att-passed{border-left:3px solid var(--r3-green)!important;box-shadow:0 2px 0 var(--r3-shadow1)!important}
+
+/* ⑯ 选中态统一：JS 用 .checked / .selected 标记，统一按统计页绿底字令牌 */
+.role-checkbox-grid label.checked{
+  background:var(--r3-green-soft)!important;border:1.1px solid var(--r3-green-line)!important;
+  color:var(--r3-green-deep)!important;box-shadow:0 2px 0 #B9DCC6!important;text-shadow:none!important;
+}
+.timer-mode-btn.selected,.timer-opt-btn.selected{
+  background:var(--r3-green-soft)!important;border:1.1px solid var(--r3-green-line)!important;
+  color:var(--r3-green-deep)!important;font-weight:700;
+}
+
+/* ⑮ 窄屏收敛：保持既有尺寸，仅修边距/字号不溢出 */
+@media (max-width:400px){
+  header h1{font-size:18px;letter-spacing:2px}
+  .nav-btns button{font-size:12.5px;padding:6px 9px;min-height:36px;border-radius:7px}
+  .card{padding:12px 11px 11px}
+  .card h2{font-size:14px}
+}
+/* ⑲ 窄屏：玩家名行压缩内部件尺寸，避免横向溢出被裁切（≤374 收紧，≤359 直接单列） */
+@media (max-width:374px){
+  .player-setup-row{gap:5px}
+  .player-setup-row .idx{width:24px;height:24px;flex:0 0 24px;font-size:12px}
+  .player-setup-row select{font-size:12.5px;padding:4px 5px}
+  .player-setup-row .btn.small{min-width:26px;padding:6px 7px;font-size:11.5px}
+}
+@media (max-width:359px){
+  #player-names{grid-template-columns:1fr!important}
+}
+/* ==================== site-redesign end ==================== */
+
+/* ==================== 三项优化 start：①玩家名称行 ②中立紫 ③降亮 A（轻度，当前生效） ==================== */
+/* 说明：仅展示层（宽度 / 颜色 / 令牌），不改 DOM 结构、不改 JS 业务逻辑、不升版本。
+   ① 玩家名称：改为单列整宽行，名称控件约半卡宽，左侧保留编号位，右侧留出阵营选择位。
+   ② 中立方：全站统一为紫系（实心 #7A63B8 + 白字；浅底 #EFEAF8 + 描边 #6B5B95 + 深紫字 #3B2E5C），
+      与好人绿 #07C160 系、坏人暗红 #8C2F2F 系三色可区分。
+   ③ 降亮 A（轻度）：纸底 #F4E5C6→#EDDFC1、卡面 #FEFAEF→#FAF5E9、描边 #6B625D→#615751、投影 rgba(97,87,81,.24)、正文 #3E3430。 */
+
+/* ① 玩家名称行 */
+#player-names{grid-template-columns:1fr!important}
+.player-setup-row{flex-wrap:nowrap;gap:8px}
+.player-setup-row select{flex:0 0 auto;width:50%;max-width:50%;min-width:0}
+.player-setup-row .btn.small.swap-seat-btn{margin-left:auto;flex:0 0 auto}
+
+/* ② 中立紫系令牌 + 全站中立/第三方着色 */
+:root{
+  --r3-purple:#7A63B8;--r3-purple-ink:#3B2E5C;--r3-purple-line:#6B5B95;--r3-purple-soft:#EFEAF8;
+}
+.faction-label.neutral{background:var(--r3-purple);border:1.1px solid var(--r3-purple-line);color:#FFFFFF;border-radius:5px}
+.hci-player-card.neutral{background:var(--r3-purple-soft)!important;border-left:3px solid var(--r3-purple-line)!important}
+.hci-player-card.neutral .hci-pc-name{color:var(--r3-purple-ink)!important}
+/* 对局详情弹窗内联「中立」徽标（JS 内联金色，用属性选择器覆盖为紫） */
+span[style*="rgba(201,168,76,0.15)"]{
+  background:var(--r3-purple)!important;border-color:var(--r3-purple-line)!important;color:#FFFFFF!important;
+}
+/* 对局详情弹窗内联「反方」徽标（JS 内联亮红，统一到坏人暗红系，保证三色可区分且可读） */
+span[style*="rgba(255,80,80,0.15)"]{
+  background:#F6E4E1!important;border-color:#8C2F2F!important;color:#8C2F2F!important;
+}
+/* 对局详情「任务记录」里反方玩家名（JS 内联亮蓝 #66aaff，在纸底上对比度不足且与阵营色不符）统一到坏人暗红 */
+span[style*="#66aaff"]{color:#8C2F2F!important}
+/* 对局详情里亮绿/亮红结果字（#99ff99 / #ff9999）在纸底上几乎看不清，统一到深绿/暗红 */
+span[style*="#99ff99"]{color:#04692F!important}
+span[style*="#ff9999"]{color:#8C2F2F!important}
+
+/* ③ 降亮 A（轻度，当前生效）：纸底 #EDDFC1 / 卡面 #FAF5E9 / 描边 #615751 / 投影 rgba(97,87,81,.24) / 正文 #3E3430
+   约束：正文与数字对比度全部 ≥4.5。深色文字令牌沿用加深值以保证对比度，明度按 A 轻度回到 L*≈89。
+   B（中度）、C（重度）两套已留存 temp 备查：lumB_override.css。 */
+:root{
+  --r3-bg:#EDDFC1;--r3-surface:#FAF5E9;--r3-card:#FAF5E9;
+  --r3-line:#615751;--r3-line-soft:#7C726A;
+  --r3-ink:#2F2724;--r3-ink-2:#3E3430;--r3-ink-3:#4F4540;--r3-dim:#5E544C;
+  --r3-cream:#F1E5CA;--r3-cream-2:#F4EAD4;--r3-cream-3:#EBDCB9;
+  --r3-green-ink:#04692F;--r3-green-deep:#035023;--r3-green-line:#046B32;--r3-green-soft:#DDEBDC;
+  --r3-red-ink:#7E2929;--r3-red-line:#8C3B32;--r3-red-soft:#EFDCD6;
+  --r3-orange:#E8B95F;--r3-orange-line:#96690F;
+  --r3-shadow1:rgba(97,87,81,.24);--r3-shadow2:rgba(97,87,81,.16);--r3-shadow3:rgba(97,87,81,.20);
+  --bg:#FAF5E9;--bg-dark:#EDDFC1;--bg-panel:#EDDFC1;--bg-card:#FAF5E9;
+  --parchment:#FAF5E9;--parchment-light:#FCF8EE;
+  --stone-dark:#EDDFC1;--stone-mid:#F1E5CA;
+  --text:#3E3430;--text-dim:#5E544C;--text-bright:#2F2724;
+  --gold:#04692F;--gold-light:#04692F;--blue:#04692F;--green:#04692F;--royal:#04692F;--royal-light:#04692F;
+  --red:#7E2929;--red-bright:#7E2929;--green-bright:#04692F;--crimson:#7E2929;--crimson-bright:#7E2929;
+  --border:rgba(97,87,81,.45);
+  /* 中立紫压深：实心 #6E57AC 上的白字对比度 4.88 → 5.80 */
+  --r3-purple:#6E57AC;--r3-purple-line:#5F4A93;--r3-purple-soft:#E2DAF0;--r3-purple-ink:#362A57;
+  --bdg-fill:#FAF5E9;--bdg-shadow:rgba(97,87,81,.24);
+}
+html,body{background:var(--r3-bg)}
+main{background:var(--r3-bg)}
+body::before{
+  background:
+  radial-gradient(circle at 50% -12%,#F2E6CC 0%,transparent 58%),
+  radial-gradient(circle at 92% 108%,#DCC9A5 0%,transparent 46%),
+  radial-gradient(circle at 4% 96%,#E3D2AE 0%,transparent 40%);
+}
+#page-stats{
+  --st-bg:#EDDFC1;--st-surface:#FAF5E9;--st-card:#FAF5E9;--st-line:#615751;
+  --st-ink:#2F2724;--st-dim:#5E544C;
+  --st-blue-ink:#04692F;--st-blue-line:#046B32;--st-blue-soft:#DDEBDC;
+  --st-red-ink:#7E2929;--st-red-line:#8C3B32;--st-red-soft:#EFDCD6;
+  --st-cream:#F1E5CA;--st-orange-line:#96690F;
+  --st-shadow1:rgba(97,87,81,.24);--st-shadow2:rgba(97,87,81,.16);
+}
+#page-setup>div:first-child>div{color:#04692F!important}
+#mission-info{color:#04692F!important}
+#version-info{color:#615751!important}
+/* A 轻度下补齐对比度 <4.5 的项（正文/数字统一 ≥4.5）：主按钮字色、统计页辅助字、个人数据表表头金色字 */
+.btn.primary{color:#04331A!important}
+#page-stats .stats-sub{color:#5E544C}
+#page-stats .pd-th,#page-stats .pd-more{color:#6B4E15}
+#page-stats .pd-th-active{color:#6B4E15}
+/* ==================== 三项优化 end ==================== */
+
+/* ==================== 圆角方框徽章 start：全站圆形徽章 / 圆牌 → 1:1 大圆角方框 ==================== */
+/* 规则：①边长保持原直径不变（宽高不动，只改圆角比例）；②圆角取边长的 23%（落在 22%~24% 区间，
+   对正方形元素 border-radius:23% 即 23% 边长，全尺寸自适应）；③1px 深褐描边；④浅米填充；
+   ⑤内部数字/首字深褐；⑥去掉原双环与圆形光晕，只保留单层描边 + 一层硬投影。
+   保留圆形（不在本清单）：真实头像照片类图片，以及纯图标按钮 .theme-toggle-btn / .stats-head-btn /
+   .panel-close / .hci-modal-close（这些仍按圆形处理）。 */
+:root{--bdg-fill:#FAF5E9;--bdg-line:#6B625D;--bdg-ink:#4A3F39;--bdg-shadow:rgba(107,98,93,.32)}
+
+.player-setup-row .idx,      /* setup 玩家序号牌 24~30px */
+.round-dot,                  /* 游戏页轮次圆牌 48px */
+.round-dot .badge,           /* 轮次圆牌右上角小徽章 18px */
+.vote-btn,                   /* 投票数字按钮 50px */
+.fail-count-btn,             /* 失败计数数字牌 44px */
+.lancelot-flip-dot,          /* 兰斯洛特翻转圆牌 78px */
+.deduction-merlin-rank,      /* 结算页梅林排名牌 28px */
+#page-stats .stat-card .stat-value,      /* 统计页概览双环徽章 62~74px */
+#page-stats .sr-num,                     /* 统计页胜负数字牌 30~34px */
+#page-stats .win-rate-card .wc-avatar,   /* 胜率卡片首字圆牌 28~30px */
+.pp-avatar,                  /* 个人主页圆牌 48~52px */
+.pd-avatar{                  /* 个人数据表首字圆牌 16~42px */
+  border-radius:23%!important;
+  background:var(--bdg-fill)!important;
+  border:1px solid var(--bdg-line)!important;
+  color:var(--bdg-ink)!important;
+  box-shadow:0 2px 0 var(--bdg-shadow)!important;
+  background-image:none!important;
+}
+/* 逐状态/逐序号补齐（原规则用 nth-child / .good / .evil / .current 等更高优先级着色） */
+#page-stats .stat-card:nth-child(2) .stat-value,
+#page-stats .stat-card:nth-child(3) .stat-value,
+#page-stats .stat-card:nth-child(4) .stat-value,
+#page-stats .sr-num.good,
+#page-stats .sr-num.evil,
+.round-dot.current,.round-dot.active,
+.round-dot.success,.round-dot.done-ok,
+.round-dot.fail,.round-dot.done-fail,
+[data-theme="night"] .round-dot{
+  border-radius:23%!important;
+  background:var(--bdg-fill)!important;
+  background-image:none!important;
+  border:1px solid var(--bdg-line)!important;
+  color:var(--bdg-ink)!important;
+  box-shadow:0 2px 0 var(--bdg-shadow)!important;
+}
+/* 个人主页/数据表首字牌的旧渐变与内阴影一并清掉 */
+.pp-avatar,.pd-avatar{background:var(--bdg-fill)!important;box-shadow:0 2px 0 var(--bdg-shadow)!important;text-shadow:none!important}
+/* 号牌内文字排版保持居中 */
+.player-setup-row .idx,.round-dot,.vote-btn,.fail-count-btn,.deduction-merlin-rank,
+#page-stats .stat-value,#page-stats .sr-num,#page-stats .wc-avatar,.pp-avatar,.pd-avatar{
+  display:flex;align-items:center;justify-content:center;line-height:1;
+}
+/* ==================== 圆角方框徽章 end ==================== */
+
+/* ==================== 三项调整3 start（仅展示层：①统计页删除整个页头 ②setup 名称两列居中且下拉缩短 ③对局记录恢复✓/✕仅隐文字 ④去掉记录序号牌） ==================== */
+/* 说明：全部为 CSS 覆盖，不改 DOM 结构、不改 JS 数据与统计逻辑、不升版本。 */
+
+/* ① 统计页页头：整栏（标题、副标、右上角圆形三行菜单按钮）全部隐藏，页头不占高度，页面上方自然收紧 */
+#page-stats .stats-head{display:none!important}
+
+/* ② 设置页玩家名称：每行两列、水平居中，两列间 17px 空隙，列内控件居中不折行不溢出 */
+#player-names{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  column-gap:17px;row-gap:6px;justify-items:center;
+}
+.player-setup-row{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:100%;min-width:0;flex-wrap:nowrap;
+}
+/* 编号牌与换座按钮收窄；名称控件加宽到 76px，可完整显示 4 个中文字（12.5px × 4 = 50px，文字区 76-5-11 = 60px） */
+.player-setup-row .idx{width:26px;height:26px;flex:0 0 26px;font-size:12px}
+.player-setup-row select{
+  flex:0 0 auto;width:76px;max-width:76px;min-width:76px;
+  font-size:12.5px;padding:6px 11px 6px 11px;min-height:36px;
+  background-position:right 3px center;text-overflow:ellipsis;
+  text-align:center;text-align-last:center;-moz-text-align-last:center;
+}
+/* 展开后的选项文字同样水平居中（Chromium/Firefox 生效；iOS 原生选择器由系统控制） */
+.player-setup-row select option{text-align:center;text-align-last:center;}
+.player-setup-row .btn.small.swap-seat-btn{
+  margin-left:0;flex:0 0 auto;min-width:26px;padding:6px 4px;font-size:12px;
+}
+/* 极窄屏（<360）仍退回单列，避免挤压 */
+@media (max-width:359px){
+  #player-names{grid-template-columns:1fr!important;column-gap:0}
+}
+
+/* ③ 对局记录卡片：回退到原始规则（.sr-mission 保留原有上边距、虚线上分隔线与 8px 间距，
+   .sr-chips 保留原有 4px 换行间距、图标尺寸不动），仅隐藏「任务 x 块 · x 成 y 败」文字。 */
+#page-stats .stats-rec .sr-mtext{display:none!important}
+
+/* ④ 对局记录去掉卡片前的序号编号牌，卡片左内边距随之收紧，不留空洞 */
+#page-stats .stats-rec .sr-num{display:none!important}
+#page-stats .stats-rec{padding:9px 11px!important}
+#page-stats .stats-rec .sr-top{gap:9px}
+
+/* ==================== 三项调整3 end ==================== */
+
+/* ==================== 下拉放宽 start（仅展示层：①>=768px 名称下拉放宽到 168px ②下拉文字水平居中） ==================== */
+/* 说明：纯 CSS 覆盖，不改 DOM、不改 JS 数据与统计口径、不升版本。390 宽手机规则保持不变。 */
+@media (min-width:768px){
+  /* 两列间距随控件放宽适度加大，保证两列各自居中且中间空隙均衡 */
+  #player-names{column-gap:26px;row-gap:9px}
+  .player-setup-row{gap:7px}
+  .player-setup-row .idx{width:30px;height:30px;flex:0 0 30px;font-size:13px}
+  .player-setup-row select{
+    width:170px;max-width:170px;min-width:170px;
+    font-size:14px;min-height:38px;padding:7px 26px 7px 26px;
+    background-position:right 8px center;
+    text-align:center;text-align-last:center;
+  }
+  .player-setup-row .btn.small.swap-seat-btn{min-width:30px;padding:7px 6px;font-size:13px}
+}
+/* ==================== 下拉放宽 end ==================== */
+/* ==================== 概览B start（统计页顶部 4 卡：方案 B / 2×2 宫格，仅 >=768px 生效） ==================== */
+/* 说明：纯展示层覆盖，不改 DOM / JS / 统计口径、不升版本；手机 <768px 规则完全不变。 */
+@media (min-width:768px){
+  /* ① 宫格：2 列 2 行，宽度跟随下方内容卡片（100%），左右边缘与下方卡片严格对齐 */
+  #page-stats .stat-grid{
+    display:grid!important;
+    grid-template-columns:1fr 1fr!important;
+    gap:14px!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+    align-items:stretch!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+  }
+  /* ② 单卡：左圆右字 grid（圆列 72px + 文字列 20px 间距），宽度自适应约 418×104，圆与文字垂直居中 */
+  #page-stats .stat-card{
+    flex:none!important;
+    display:grid!important;
+    grid-template-columns:72px 1fr!important;
+    grid-template-rows:1fr 1fr!important;
+    column-gap:20px!important;
+    row-gap:0!important;
+    align-items:center!important;
+    justify-items:start!important;
+    width:auto!important;
+    min-width:0!important;
+    min-height:104px!important;
+    padding:15px 20px!important;
+    box-sizing:border-box!important;
+    text-align:left!important;
+    background:var(--st-cream,#FBF6E9)!important;
+    border:1.1px solid #8E8579!important;
+    border-radius:12px!important;
+    box-shadow:0 2px 0 rgba(107,98,93,.16)!important;
+  }
+  /* ③ 圆形徽章：72px，数字 24px（第 4 项 22px），跨两行居中 */
+  #page-stats .stat-card .stat-value{
+    grid-column:1!important;
+    grid-row:1 / 3!important;
+    justify-self:start!important;
+    align-self:center!important;
+    flex:none!important;
+    width:72px!important;
+    height:72px!important;
+    min-width:72px!important;
+    font-size:24px!important;
+    line-height:1!important;
+  }
+  #page-stats .stat-card:nth-child(4) .stat-value{font-size:22px!important}
+  /* ④ 标签：14px / 700，左对齐，贴着副标上方（行尾对齐保证四卡基线一致） */
+  #page-stats .stat-card .stat-label{
+    grid-column:2!important;
+    grid-row:1!important;
+    align-self:end!important;
+    justify-self:start!important;
+    margin:0!important;
+    font-size:14px!important;
+    font-weight:700!important;
+    color:#4A423B!important;
+    letter-spacing:.6px!important;
+    line-height:1.1!important;
+    text-align:left!important;
+    white-space:nowrap!important;
+  }
+  /* ⑤ 副标：12px，紧贴标签下方 */
+  #page-stats .stat-card .stat-sub{
+    grid-column:2!important;
+    grid-row:2!important;
+    align-self:start!important;
+    justify-self:start!important;
+    margin:3px 0 0!important;
+    font-size:12px!important;
+    line-height:1.1!important;
+    color:#8A7C68!important;
+    letter-spacing:0!important;
+    text-align:left!important;
+    white-space:nowrap!important;
+  }
+  /* 副标统一 12px：覆盖第 4 项原有的 9px 收缩规则 */
+  #page-stats .stat-card:nth-child(4) .stat-sub{
+    font-size:12px!important;letter-spacing:0!important;line-height:1.1!important;
+  }
+  /* ⑥ 第 1 项无副标：用零高占位补齐第二行，避免标签基线偏移 */
+  #page-stats .stat-card:not(:has(.stat-sub))::after{
+    content:'';
+    grid-column:2!important;
+    grid-row:2!important;
+    display:block;
+    height:0;
+    margin:0;
+  }
+}
+/* ==================== 概览B end ==================== */

@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v245">
+<link rel="stylesheet" href="./style.css?v=v246">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,8 +28,314 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v245';</script>
-<script defer src="./app-v245.min.js"></script>
+<script>window.SW_VERSION = 'v246';</script>
+<script defer src="./app-v246.min.js"></script>
+
+<!-- v245 本地：多人互评面板样式（内联，避免 SW 对 style.css cache-first 导致旧样式） -->
+<style>
+/* ==================== PEER-RATING-STYLE START ==================== */
+.hci-modal-footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.peer-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(58,44,28,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.peer-panel{width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;background:var(--r3-surface);border:1.1px solid var(--r3-line);border-radius:13px;box-shadow:0 3px 0 var(--r3-shadow1),0 6px 0 var(--r3-shadow2);overflow:hidden;color:var(--r3-ink-2)}
+.peer-head{display:flex;align-items:center;gap:8px;padding:11px 13px;border-bottom:1px solid var(--r3-line-soft);flex-shrink:0}
+.peer-title{font-family:var(--r3-serif);font-size:15px;font-weight:700;color:var(--r3-ink);letter-spacing:1px}
+.peer-progress{font-size:11px;padding:2px 8px;border-radius:9px;background:var(--r3-cream-2);border:1px solid var(--r3-line-soft);color:var(--r3-ink-3)}
+.peer-close{margin-left:auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--r3-line-soft);background:var(--r3-cream-2);color:var(--r3-ink-3);font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.peer-body{padding:10px 13px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.peer-meta{font-size:11px;color:var(--r3-dim);margin-bottom:8px;line-height:1.6}
+.peer-sub{font-family:var(--r3-serif);font-size:12px;font-weight:700;color:var(--r3-ink);margin:9px 0 6px}
+.peer-rgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.peer-rbtn{position:relative;min-height:40px;padding:6px 0;font-size:13px;font-weight:700;border-radius:9px;background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);box-shadow:0 2px 0 var(--r3-shadow1);cursor:pointer}
+.peer-rbtn.done{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-deep)}
+.peer-rbtn.on{background:var(--r3-orange);border-color:var(--r3-orange-line);color:#5C3B12;box-shadow:0 2px 0 var(--r3-shadow3)}
+.peer-rbtn .peer-dot{position:absolute;top:1px;right:4px;font-size:9px;color:var(--r3-green-line)}
+/* 评审人分两组：待评分 / 已完成 各占一行，组内保持原编号顺序 */
+.peer-group{margin-bottom:9px}
+.peer-group-done{margin-top:1px;padding-top:7px;border-top:1.1px dashed var(--r3-line-soft)}
+.peer-gtag{display:flex;align-items:center;gap:6px;margin:0 0 5px}
+.peer-glabel{font-family:var(--r3-serif);font-size:11px;font-weight:700;color:var(--r3-ink-3);letter-spacing:.5px}
+.peer-gnum{min-width:17px;height:16px;padding:0 4px;border-radius:8px;background:var(--r3-cream-3);border:1px solid var(--r3-line-soft);font-size:10px;line-height:14px;text-align:center;color:var(--r3-ink-3)}
+.peer-group-done .peer-gnum{background:var(--sel-fill);border-color:var(--sel-line);color:#3B342D;font-weight:700}
+.peer-gempty{font-size:11px;color:var(--r3-dim);padding:3px 2px 5px;line-height:1.6}
+.peer-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--r3-line-soft)}
+.peer-row:last-child{border-bottom:none}
+.peer-pname{flex:1 1 auto;min-width:0;font-size:13px;color:var(--r3-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peer-avg{flex:0 0 auto;font-size:11px;color:var(--r3-dim);min-width:56px;text-align:right}
+.peer-ctrl{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.peer-step{width:40px;height:40px;border-radius:50%;font-size:19px;font-weight:700;line-height:1;background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-2);box-shadow:0 2px 0 var(--r3-shadow1);cursor:pointer}
+.peer-step:active{background:var(--r3-cream-3)}
+.peer-val{position:relative;min-width:42px;text-align:center;font-size:16px;font-weight:800;color:var(--r3-ink);font-family:var(--r3-serif)}
+.peer-val.empty{color:var(--r3-dim);font-weight:400;font-size:14px}
+/* 分值可点击清零：数值胶囊内右上角小 ×，点击数值本身即清零 */
+.peer-val.tap{cursor:pointer}
+.peer-val.tap .peer-clr{font-style:normal;font-size:9px;font-weight:700;line-height:1;margin-left:2px;opacity:.6;vertical-align:super}
+/* 底部显式「确认评分」按钮 */
+.peer-confirm-row{margin-top:11px}
+.peer-confirm-btn{display:block;width:100%;min-height:42px;padding:8px 10px;border-radius:10px;font-family:var(--r3-serif);font-size:14px;font-weight:700;letter-spacing:.5px;line-height:1.3;cursor:pointer;background:var(--sel-fill);border:1.1px solid var(--sel-line);color:#3B342D;box-shadow:0 2px 0 var(--sel-line)}
+.peer-confirm-btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--sel-line)}
+.peer-confirm-btn.is-blocked{background:var(--r3-cream-2);border-color:var(--r3-line-soft);color:var(--r3-dim);box-shadow:0 2px 0 var(--r3-shadow1);cursor:not-allowed}
+.peer-confirm-btn.is-done{background:var(--r3-cream-3);border-color:var(--sel-line);color:#7A5A18;box-shadow:0 2px 0 var(--r3-shadow1)}
+.peer-acts{display:flex;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--r3-line-soft)}
+.peer-acts .btn{flex:1 1 0;font-size:12px;padding:9px 2px;min-height:40px}
+/* 「评分清零」：默认次要按钮；进入二次确认态换成警示红，未选择评审人时禁用变灰 */
+#pr-clearrev-btn{background:var(--r3-cream-2);border-color:var(--r3-line-soft);color:var(--r3-ink-3);box-shadow:0 2px 0 var(--r3-shadow1)}
+/* style.css 的 [data-theme="night"] .btn 用 !important 统一夜间按钮底色，会压掉 id 规则的警示红，
+   因此这里的二次确认态必须同样加 !important（夜间再用 html[data-theme] 提高特异性，保持同色系红） */
+#pr-clearrev-btn.is-armed{background:#B4543F!important;border-color:#7E3325!important;color:#FFF6EE!important;box-shadow:0 2px 0 #7E3325!important}
+html[data-theme="night"] #pr-clearrev-btn.is-armed{background:#C9634C!important;border-color:#8C3F2B!important;color:#FFF6EE!important;box-shadow:0 2px 0 #8C3F2B!important}
+#pr-clearrev-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+/* 未选择评审人（面板初始态 / 整位清零后）的评分区提示 */
+.peer-noselect{margin-top:9px;padding:16px 12px;border:1.1px dashed var(--r3-line-soft);border-radius:10px;background:var(--r3-cream-2);font-size:12px;line-height:1.9;color:var(--r3-dim);text-align:center}
+.peer-tip{margin-top:8px;font-size:10px;color:var(--r3-dim);line-height:1.7}
+@media (max-width:360px){.peer-step{width:36px;height:36px;font-size:17px}.peer-val{min-width:36px;font-size:15px}}
+/* 比分文案（· 任务3:1 · 刺N号命中）：窄屏改为独占一行，避免折行挤压 */
+@media (max-width:480px){
+  .history-compact-item .hci-header{flex-wrap:wrap;row-gap:2px}
+  .history-compact-item .hci-right{flex-basis:100%;margin-left:0;justify-content:flex-end}
+  .history-compact-item .hci-right span{white-space:nowrap}
+  .history-compact-item .hci-result{margin-left:0;min-width:0}
+}
+/* 互评遮罩 z-index:10050 高于默认 toast(300)，确认/清零提示会被完全遮住；
+   这里仅在与互评面板共存时把 toast 抬到面板之上，不改 style.css（避免 SW 缓存旧样式） */
+#toast{z-index:10060!important}
+/* ==================== PEER-RATING-STYLE END ==================== */
+</style>
+<!-- 全站「普通/中性选中态」统一配色（独立 style 块，便于整体启停/回滚；纯展示层叠加，不改 style.css） -->
+<style id="sel-unify">
+/* ==================== SELECTED-UNIFY START ==================== */
+/* 全站「普通/中性选中态」配色统一为对局记录分页页码选中色（#page-stats .pagination .page-btn.active）。
+   日间：底 #F4C975 / 边 #96690F / 字 #3B342D / 硬投影 0 2px 0 #96690F / 字重 700；
+   夜间 [data-theme="night"]：底 #E8B95F，边、字、投影不变（同色系，深字在浅金底上对比度 ≈ 7:1）。
+   说明：① 仅展示层，不改 style.css（SW 对 style.css 为 cache-first，不升版本会读到旧样式）；
+         ② 前缀 :is(body, html[data-theme="night"] body) 在同等 !important 下把特异性抬到
+            (0,3,x)，稳定覆盖 style.css 里旧浅绿选中态及其 [data-theme="night"] 变体
+            （data-theme 挂在 <html>，故两种分支都写进 :is()，日间走 body 分支）；
+         ③ 语义色（胜负/通过-否决/刺杀/湖女判定/失败计数）一律不动，见文件内既有规则。 */
+:root{
+  --sel-fill:#F4C975;
+  --sel-line:#96690F;
+  --sel-ink:#3B342D;
+  --sel-hard:0 2px 0 #96690F;
+}
+html[data-theme="night"]{
+  --sel-fill:#E8B95F;
+  --sel-line:#96690F;
+  --sel-ink:#3B342D;
+  --sel-hard:0 2px 0 #96690F;
+}
+/* ① 填充式选中态：普通按钮 / 当前页 / 分页页码 / 人数牌 / 角色勾选 / 湖女开关 / 计时 / 身份 /
+      湖女发言人 / 队伍成员高亮 / 对局详情芯片 / 导出按钮 / 视角评分 / 队长选号 / 互评评审人 / 轮次点 */
+/* 通用 .btn.selected 排除湖女发言结果按钮族：该类带 .btn，但 good-bt 已由下方专条金化、
+   evil-bt 属红色语义必须保持红色，不能被通用金色规则误伤（此处排除，good 仍由⑥命中） */
+:is(body,html[data-theme="night"] body) .btn.selected:not(.success):not(.danger):not(.lady-speech-result-btn),
+:is(body,html[data-theme="night"] body) .btn.active-page,
+:is(body,html[data-theme="night"] body) .pagination .page-btn.active,
+:is(body,html[data-theme="night"] body) .count-btn.selected,
+:is(body,html[data-theme="night"] body) .role-checkbox-grid label.checked,
+:is(body,html[data-theme="night"] body) .role-checkbox-grid label:has(input:checked),
+:is(body,html[data-theme="night"] body) .lady-toggle-btn.checked,
+:is(body,html[data-theme="night"] body) .lady-toggle-btn.active,
+:is(body,html[data-theme="night"] body) .timer-mode-btn.selected,
+:is(body,html[data-theme="night"] body) .timer-mode-btn.active,
+:is(body,html[data-theme="night"] body) .timer-opt-btn.selected,
+:is(body,html[data-theme="night"] body) .timer-opt-btn.active,
+:is(body,html[data-theme="night"] body) .identity-role-btn.selected,
+:is(body,html[data-theme="night"] body) .identity-role-btn.active,
+:is(body,html[data-theme="night"] body) .lady-speech-target-btn.selected,
+:is(body,html[data-theme="night"] body) .team-member-highlight.selected,
+:is(body,html[data-theme="night"] body) .hce-chip.on:not(.fv),
+:is(body,html[data-theme="night"] body) .export-action-row .export-btn-gold.selected,
+:is(body,html[data-theme="night"] body) .nv-rate-btn.active,
+:is(body,html[data-theme="night"] body) .nv-name-rate-btn.active,
+:is(body,html[data-theme="night"] body) .nv-voice-btn.active,
+:is(body,html[data-theme="night"] body) .ldr-num.sel,
+:is(body,html[data-theme="night"] body) .peer-rbtn.on,
+:is(body,html[data-theme="night"] body) .round-dot.current,
+:is(body,html[data-theme="night"] body) .round-dot.active{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:700!important;
+  text-shadow:none!important;
+}
+/* ② 人数牌右上角小勾：绿点改深金点（白描边保留） */
+:is(body,html[data-theme="night"] body) .count-btn.selected::after{
+  background:var(--sel-line)!important;
+  border-color:#FFFFFF!important;
+  box-shadow:none!important;
+}
+/* ③ 顶部导航选中项：金底深字 + 下划线改深金 */
+:is(body,html[data-theme="night"] body) .nav-btns button.active{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:700!important;
+  text-shadow:none!important;
+}
+:is(body,html[data-theme="night"] body) .nav-btns button.active::after{
+  background:var(--sel-line)!important;
+  box-shadow:none!important;
+  height:2.5px!important;
+  border-radius:2px;
+}
+/* ④ 视角面板当前行：金底深字 + 左侧深金竖条 */
+:is(body,html[data-theme="night"] body) .nv-line.active{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border-left-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:none!important;
+  font-weight:700!important;
+  text-shadow:none!important;
+}
+:is(body,html[data-theme="night"] body) .nv-line.active .nv-line-step{
+  color:var(--sel-ink)!important;
+}
+/* ⑤ 互评面板：已录入分值的数值胶囊与加减键按下态 */
+:is(body,html[data-theme="night"] body) .peer-val:not(.empty){
+  background:var(--sel-fill)!important;
+  color:var(--sel-ink)!important;
+  border-radius:8px!important;
+  padding:1px 4px!important;
+  box-shadow:none!important;
+  font-weight:700!important;
+}
+:is(body,html[data-theme="night"] body) .peer-step:active{
+  background:var(--sel-fill)!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+}
+/* ⑥ 游戏页 / 结束页残余绿色选中态补齐（绿底绿字 → 金色选中；红色语义色一律不动）
+      覆盖对象：投票「同意」选中、任务「成功」选中/悬停预览、胜负「好人方」选中/悬停、
+      湖女结论「好人」选中/悬停、对局详情「同意」票选中、湖中女神查验结果好人选中 */
+:is(body,html[data-theme="night"] body) .vote-btn.approve.selected,
+:is(body,html[data-theme="night"] body) .vote-btn.approve.active,
+:is(body,html[data-theme="night"] body) .mission-btn.success-btn.selected,
+:is(body,html[data-theme="night"] body) .mission-btn.success-btn:hover,
+:is(body,html[data-theme="night"] body) .mission-btn.success.selected,
+:is(body,html[data-theme="night"] body) .winner-btn.good.selected,
+:is(body,html[data-theme="night"] body) .winner-btn.good:hover,
+:is(body,html[data-theme="night"] body) .lady-speech-result-btn.good-btn.selected,
+:is(body,html[data-theme="night"] body) .lady-speech-result-btn.good-btn:hover,
+:is(body,html[data-theme="night"] body) .hce-vbtn.ap.on{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:700!important;
+  text-shadow:none!important;
+}
+/* ⑥b 上述按钮内部文字/图标跟随深色字，避免残留绿字 */
+:is(body,html[data-theme="night"] body) .mission-btn.success-btn.selected .mission-label,
+:is(body,html[data-theme="night"] body) .mission-btn.success.selected .mission-label,
+:is(body,html[data-theme="night"] body) .mission-btn.success-btn.selected .mission-icon,
+:is(body,html[data-theme="night"] body) .mission-btn.success.selected .mission-icon,
+:is(body,html[data-theme="night"] body) .winner-btn.good.selected,
+:is(body,html[data-theme="night"] body) .lady-speech-result-btn.good-btn.selected{
+  color:var(--sel-ink)!important;
+}
+/* ⑥c 结束页「强制标记（失败票归属）」开启态：由红转金，与其余选中态同板
+      注：.hce-chip.fv.on（对局内失败票标记）按约定保留红色，不在此列 */
+:is(body,html[data-theme="night"] body) .end-fv-btn.on{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:700!important;
+  text-shadow:none!important;
+}
+/* ⑥d 湖女发言结果「坏人」选中态：红色语义，保持红不转金（该类带 .btn，已从通用金色规则中排除）
+      日/夜同板，与 .winner-btn.evil.selected 同红系 */
+:is(body,html[data-theme="night"] body) .btn.lady-speech-result-btn.evil-btn.selected,
+:is(body,html[data-theme="night"] body) .btn.lady-speech-result-btn.evil-btn:hover{
+  background:var(--r3-red-soft)!important;
+  background-image:none!important;
+  border-color:var(--r3-red-line)!important;
+  color:var(--r3-red-ink)!important;
+  box-shadow:0 2px 0 #D8BDB7!important;
+  font-weight:700!important;
+  text-shadow:none!important;
+}
+/* ⑦ 互评面板「已完成」组内的评审人 —— 撤销上一轮的视觉下沉方案
+      撤销项：translateY(3px) 位移、opacity .55 降透明、虚线弱化边、去投影
+      现方案：「分组另起一行」负责结构区分（.peer-group-done），组内评审人仅做轻度视觉区分：
+      浅色底 + 平投影（0 1px 而非 0 2px）+ 右上 ✓ 角标，不位移、不降透明、仍可点击再修改 */
+:is(body,html[data-theme="night"] body) .peer-group-done .peer-rbtn.done:not(.on){
+  transform:none!important;
+  opacity:1!important;
+  background:var(--r3-cream-3)!important;
+  background-image:none!important;
+  border:1.1px solid var(--r3-line-soft)!important;
+  color:var(--r3-ink-3)!important;
+  box-shadow:0 1px 0 var(--r3-shadow2)!important;
+  font-weight:700!important;
+}
+:is(body,html[data-theme="night"] body) .peer-group-done .peer-rbtn.done .peer-dot{
+  top:1px;
+  right:4px;
+  bottom:auto;
+  font-size:9px;
+  line-height:1;
+  color:var(--sel-line)!important;
+}
+/* ⑦b 已完成组里「当前正在评」的那一位：金色选中态照常生效，但不位移 */
+:is(body,html[data-theme="night"] body) .peer-group-done .peer-rbtn.done.on{
+  transform:none!important;
+  opacity:1!important;
+  border-style:solid!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+}
+/* ⑦c 分值点击清零的按压反馈：短暂回到纸底，提示本次点击将清零 */
+:is(body,html[data-theme="night"] body) .peer-val.tap:active{
+  background:var(--r3-cream-3)!important;
+  border-color:var(--r3-line-soft)!important;
+  color:var(--r3-dim)!important;
+  box-shadow:none!important;
+}
+/* ==================== SELECTED-UNIFY END ==================== */
+/* ==================== GAME-STACK START ==================== */
+/* 游戏进行页：把「湖中女神」区块（.game-side）与「王者之剑」区块（.game-main > #step-container 内）
+   由左右两列改为上下堆叠，各占整行宽度。
+   1) .game-layout 由 flex 横排改为纵排（原 gap:14px 保留，不新增数值）
+   2) .game-side 用 order:-1 置顶 → 湖中女神在上，王者之剑所在步骤面板在下
+   3) 仅作用于 #page-game，不影响设置页与结束页；不改 style.css（SW cache-first） */
+#page-game .game-layout{
+  flex-direction:column;
+}
+#page-game .game-main{
+  width:100%;
+  min-width:0;
+}
+#page-game .game-side{
+  order:-1;
+  width:100%;
+  min-width:0;
+}
+/* ==================== GAME-STACK END ==================== */
+/* ==================== TICKET-STACK START ==================== */
+/* 游戏进行页：把「票型看板」（#nv-vote-board）挪到页面内容最底部，
+   排在湖中女神（.game-side）、王者之剑（.game-main > #step-container 内步骤面板）
+   以及整个 .game-layout 之后。
+   1) #page-game 本身即 .page{display:flex;flex-direction:column;gap:14px}
+      → 直接用 order 置底，无需改动 DOM 顺序，JS 动态渲染后依然在最下方
+   2) order 取 99，高于 .game-side 的 -1 与其余兄弟默认 0，确保任何阶段都是最后一个区块
+   3) margin 清零，相邻间距统一由 .page 的 gap:14px 提供（沿用现有 gap，不新增数值）
+   4) flex 纵排下 align-items:stretch 默认生效，宽度自然占满整行，无需另设 width
+   5) 仅作用于 #page-game，不影响设置页与结束页；不改 style.css（SW cache-first） */
+#page-game #nv-vote-board{
+  order:99;
+  margin:0;
+}
+/* ==================== TICKET-STACK END ==================== */
+</style>
 
 </head>
 
@@ -345,7 +651,25 @@
 
 <section class="page" id="page-stats">
 
-  <div class="card">
+  <div class="stats-head">
+
+    <div class="stats-head-row">
+
+      <h1 class="stats-title">算分台</h1>
+
+      <div class="stats-head-actions" id="stats-head-actions">
+
+        <button class="stats-head-btn" type="button" aria-label="快捷工具" onclick="var t=document.getElementById('stats-tools');if(t){t.scrollIntoView({behavior:'smooth',block:'center'})}"><span></span><span></span><span></span></button>
+
+      </div>
+
+    </div>
+
+    <div class="stats-sub" id="stats-head-sub">第 1 局以来 · 以 8 人局为主</div>
+
+  </div>
+
+  <div class="card stats-overview-card">
 
     <h2>战绩概览</h2>
 
@@ -353,9 +677,9 @@
 
   </div>
 
-    <div class="card">
+    <div class="card stats-history-card">
 
-    <h2>历史对局 <span style="font-size:12px;color:var(--text-dim)">（点击展开详情）</span></h2>
+    <h2>对局记录 <span class="card-h2-sub">点击查看详情</span></h2>
 
     
 
@@ -363,7 +687,7 @@
 
     <div id="pagination-area"></div>
 
-    <div class="btn-row export-action-row" style="justify-content:center;margin-top:10px">
+    <div class="btn-row export-action-row" id="stats-tools" style="justify-content:center;margin-top:10px">
 
       <button class="btn small export-btn" onclick="exportData()"><span class="eb-ico">&#128228;</span>导出数据</button>
     <button class="btn small export-btn export-btn-gold" onclick="exportWinRateList()"><span class="eb-ico">&#128202;</span>导出胜率清单</button>
@@ -381,7 +705,7 @@
 
 <div class="card" id="personal-data-card">
 
-    <h2>个人数据 <span class="card-h2-sub">（场次满 10 场入榜，点列头排序）</span></h2>
+    <h2>个人数据 <span class="card-h2-sub">（满 10 场入榜 · 点列头排序 · 左右滑动看全）</span></h2>
 
     <div id="personal-data-list" class="personal-data-list"></div>
 
