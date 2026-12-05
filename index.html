@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v246">
+<link rel="stylesheet" href="./style.css?v=v247">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,8 +28,8 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v246';</script>
-<script defer src="./app-v246.min.js"></script>
+<script>window.SW_VERSION = 'v247';</script>
+<script defer src="./app-v247.min.js"></script>
 
 <!-- v245 本地：多人互评面板样式（内联，避免 SW 对 style.css cache-first 导致旧样式） -->
 <style>
@@ -320,21 +320,233 @@ html[data-theme="night"]{
   min-width:0;
 }
 /* ==================== GAME-STACK END ==================== */
-/* ==================== TICKET-STACK START ==================== */
-/* 游戏进行页：把「票型看板」（#nv-vote-board）挪到页面内容最底部，
-   排在湖中女神（.game-side）、王者之剑（.game-main > #step-container 内步骤面板）
-   以及整个 .game-layout 之后。
-   1) #page-game 本身即 .page{display:flex;flex-direction:column;gap:14px}
-      → 直接用 order 置底，无需改动 DOM 顺序，JS 动态渲染后依然在最下方
-   2) order 取 99，高于 .game-side 的 -1 与其余兄弟默认 0，确保任何阶段都是最后一个区块
-   3) margin 清零，相邻间距统一由 .page 的 gap:14px 提供（沿用现有 gap，不新增数值）
-   4) flex 纵排下 align-items:stretch 默认生效，宽度自然占满整行，无需另设 width
-   5) 仅作用于 #page-game，不影响设置页与结束页；不改 style.css（SW cache-first） */
-#page-game #nv-vote-board{
-  order:99;
-  margin:0;
+/* ==================== VOTEFIX START ==================== */
+/* v247：否定语义按钮（不同意 / 任务失败 / 失败票数 / 反方结果）补红色实心选中态。
+   背景：style.css 后段「圆角方牌统一」规则用
+   .vote-btn,.fail-count-btn{background:var(--bdg-fill)!important;...}
+   把原有红色 selected 样式整段压掉，点选后与未选中无差别。
+   这里用 :is(body,html[data-theme="night"] body)+具体类 提高特异性并加 !important 反压。
+   色值全部沿用既有变量（--r3-red / --r3-red-ink）与既有字色 #FFFFFF / 投影 #6E1F1F，
+   与 style.css 中 .vote-btn.reject.selected{background:var(--r3-red);color:#FFFFFF;box-shadow:0 2px 0 #6E1F1F}
+   完全一致，不新造色值。金=同意/成功，红=不同意/失败的语义保持不变。 */
+:is(body,html[data-theme="night"] body) .vote-btn.reject.selected,
+:is(body,html[data-theme="night"] body) .vote-btn.reject.active,
+:is(body,html[data-theme="night"] body) .mission-btn.fail-btn.selected,
+:is(body,html[data-theme="night"] body) .mission-btn.fail.selected,
+:is(body,html[data-theme="night"] body) .fail-count-btn.selected,
+:is(body,html[data-theme="night"] body) .hce-vbtn.rj.on,
+:is(body,html[data-theme="night"] body) .winner-btn.evil.selected,
+:is(body,html[data-theme="night"] body) .lady-speech-result-btn.evil-btn.selected,
+:is(body,html[data-theme="night"] body) .assassin-target-btn.selected,
+:is(body,html[data-theme="night"] body) .assassin-player-btn.selected,
+:is(body,html[data-theme="night"] body) #edit-assassin-fail.selected{
+  background:var(--r3-red)!important;
+  background-image:none!important;
+  border:1.1px solid var(--r3-red-ink)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 2px 0 #6E1F1F!important;
+  font-weight:700!important;
 }
-/* ==================== TICKET-STACK END ==================== */
+/* 未选中的否定按钮保持「描边浅底」态，与红色实心形成明显对比 */
+:is(body,html[data-theme="night"] body) .vote-btn.reject:not(.selected):not(.active),
+:is(body,html[data-theme="night"] body) .mission-btn.fail-btn:not(.selected),
+:is(body,html[data-theme="night"] body) .fail-count-btn:not(.selected){
+  background:var(--r3-red-soft)!important;
+  background-image:none!important;
+  border:1.1px solid var(--r3-red-line)!important;
+  color:var(--r3-red-ink)!important;
+  box-shadow:0 2px 0 #D8BDB7!important;
+  font-weight:400!important;
+}
+/* ==================== VOTEFIX END ==================== */
+/* ==================== ROUND-MODAL START ==================== */
+/* v247：回合详情弹窗。点击顶部 .round-dot 打开，替代已移除的常驻「复盘回放」与「票型看板」。
+   视觉沿用 R3 纸质战报：米黄纸底、深褐描边、小圆角、硬投影，无渐变、无毛玻璃。 */
+#round-modal-overlay{
+  z-index:9000;
+  padding:14px;
+  background:rgba(46,42,38,.55);
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#round-modal-overlay .round-modal{
+  width:min(600px,94vw);
+  max-width:min(600px,94vw);
+  max-height:86vh;
+  display:flex;
+  flex-direction:column;
+  padding:12px 12px 10px!important;
+  background:var(--r3-surface)!important;
+  border:1.1px solid var(--r3-line-soft)!important;
+  border-radius:11px!important;
+  box-shadow:0 2px 0 var(--r3-shadow1)!important;
+}
+#round-modal-overlay .round-modal::before,
+#round-modal-overlay .round-modal::after{content:none!important;display:none!important}
+#round-modal-overlay .rm-hd{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  padding-bottom:8px;
+  border-bottom:1.1px solid var(--r3-line-soft);
+  margin-bottom:8px;
+}
+#round-modal-overlay .rm-title{
+  font-size:17px;
+  font-weight:700;
+  color:var(--r3-ink);
+  letter-spacing:1px;
+}
+#round-modal-overlay .rm-sub{font-size:12px;color:var(--r3-dim)}
+#round-modal-overlay .rm-badge{
+  font-size:12px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:6px;
+  border:1.1px solid var(--r3-line-soft);
+  background:var(--r3-cream-2);
+  color:var(--r3-ink-3);
+}
+#round-modal-overlay .rm-badge.ok{background:var(--r3-green-soft);border-color:var(--r3-green-line);color:var(--r3-green-ink)}
+#round-modal-overlay .rm-badge.bad{background:var(--r3-red-soft);border-color:var(--r3-red-line);color:var(--r3-red-ink)}
+#round-modal-overlay .rm-close{
+  margin-left:auto;
+  min-width:34px;
+  height:34px;
+  line-height:1;
+  border-radius:8px;
+  border:1.1px solid var(--r3-line-soft);
+  background:var(--r3-cream-2);
+  color:var(--r3-ink-3);
+  font-size:17px;
+  font-weight:700;
+  cursor:pointer;
+}
+#round-modal-overlay .rm-body{
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-right:2px;
+}
+#round-modal-overlay .rm-sec{margin-bottom:10px}
+#round-modal-overlay .rm-sec-t{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  font-weight:700;
+  color:var(--r3-ink-2);
+  margin-bottom:6px;
+}
+#round-modal-overlay .rm-sec-t::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--r3-orange)}
+#round-modal-overlay .rm-tl-item{
+  display:flex;
+  gap:8px;
+  padding:6px 8px;
+  margin-bottom:6px;
+  background:var(--r3-card);
+  border:1.1px solid var(--r3-line-soft);
+  border-radius:8px;
+}
+#round-modal-overlay .rm-tl-dot{
+  flex:0 0 auto;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  margin-top:7px;
+  background:var(--r3-cream-3);
+  border:1px solid var(--r3-line-soft);
+}
+#round-modal-overlay .rm-tl-dot.ok{background:var(--r3-green);border-color:var(--r3-green-line)}
+#round-modal-overlay .rm-tl-dot.no{background:var(--r3-red);border-color:var(--r3-red-ink)}
+#round-modal-overlay .rm-tl-body{
+  flex:1;
+  min-width:0;
+  font-size:13px;
+  line-height:1.6;
+  color:var(--r3-ink-3);
+  word-break:break-word;
+}
+#round-modal-overlay .rm-tl-body b{color:var(--r3-ink)}
+#round-modal-overlay .rm-tl-when{font-size:12px;font-weight:700;color:var(--r3-dim);margin-right:4px}
+#round-modal-overlay .rm-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto}
+#round-modal-overlay .rm-table th,
+#round-modal-overlay .rm-table td{
+  border:1px solid var(--r3-line-soft);
+  padding:4px 6px;
+  text-align:center;
+  color:var(--r3-ink-3);
+  white-space:nowrap;
+}
+#round-modal-overlay .rm-table th{background:var(--r3-cream-2);color:var(--r3-ink-2);font-weight:700}
+#round-modal-overlay .rm-table td.ok{color:var(--r3-green-ink);font-weight:700}
+#round-modal-overlay .rm-table td.bad{color:var(--r3-red-ink);font-weight:700}
+/* 队长名允许换行，避免 390 手机宽度下表格横向溢出 */
+#round-modal-overlay .rm-table td.rm-name{white-space:normal;word-break:break-word;max-width:104px;line-height:1.35}
+#round-modal-overlay .rm-empty{font-size:13px;color:var(--r3-dim);padding:10px;text-align:center}
+#round-modal-overlay .rm-sec .vote-seq{margin-top:4px}
+#round-modal-overlay .rm-foot{display:flex;justify-content:flex-end;margin-top:8px}
+/* 回合点可点击提示 */
+#round-tracker .round-dot{cursor:pointer}
+/* ==================== ROUND-MODAL END ==================== */
+/* ==================== HISTORY-CARD START ==================== */
+/* v247：统计页历史记录里的回合成功/失败由文字胶囊改为「卡牌 + 颜色」：
+   牌面形状（小圆角竖牌 + 内描边）表达「一回合一张牌」，
+   绿色=成功（--r3-green #07C160 系），红色=失败（--r3-red 系），未记录=米黄空牌。
+   不再显示任何文字或 ✓/✕ 字符，文字仅保留在 title/aria-label 供无障碍与长按查看。
+   牌宽固定 22px，靠 .ms-chips 的 flex-wrap 换行，不会挤压玩家名与日期行。 */
+:is(body,html[data-theme="night"] body) #page-stats .ms-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  align-items:center;
+}
+:is(body,html[data-theme="night"] body) #page-stats .ms-chip{
+  flex:0 0 auto;
+  position:relative;
+  display:inline-block;
+  width:22px;
+  height:29px;
+  padding:0!important;
+  border-radius:5px!important;
+  font-size:0!important;
+  line-height:0!important;
+  text-indent:-9999px;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+:is(body,html[data-theme="night"] body) #page-stats .ms-chip::before{
+  content:'';
+  position:absolute;
+  left:4px;
+  right:4px;
+  top:5px;
+  bottom:5px;
+  border-radius:2px;
+  border:1px solid rgba(255,255,255,.72);
+  box-sizing:border-box;
+}
+:is(body,html[data-theme="night"] body) #page-stats .ms-chip.ok{
+  background:var(--r3-green)!important;
+  border:1.1px solid var(--r3-green-line)!important;
+  box-shadow:0 2px 0 var(--r3-green-deep)!important;
+}
+:is(body,html[data-theme="night"] body) #page-stats .ms-chip.fail{
+  background:var(--r3-red)!important;
+  border:1.1px solid var(--r3-red-ink)!important;
+  box-shadow:0 2px 0 #6E1F1F!important;
+}
+:is(body,html[data-theme="night"] body) #page-stats .ms-chip.na{
+  background:var(--r3-cream-3)!important;
+  border:1.1px dashed var(--r3-line-soft)!important;
+  box-shadow:0 2px 0 var(--r3-shadow3)!important;
+}
+:is(body,html[data-theme="night"] body) #page-stats .ms-chip.na::before{
+  border-color:rgba(124,115,105,.55);
+  border-style:dashed;
+}
+/* ==================== HISTORY-CARD END ==================== */
 </style>
 
 </head>
@@ -501,8 +713,6 @@ html[data-theme="night"]{
 
   <div class="round-tracker" id="round-tracker"></div>
 
-  <div class="nv-vote-board" id="nv-vote-board" style="display:none"></div>
-
   <div class="lancelot-flip-tracker" id="lancelot-flip-tracker" style="display:none"></div>
 
   <div id="launch-fail-area"></div>
@@ -540,14 +750,6 @@ html[data-theme="night"]{
     <div class="game-main">
 
       <div class="card" id="step-container"></div>
-
-      <div class="review-section" id="review-section" style="display:none">
-
-        <button class="btn" onclick="showReplay()">复盘回放</button>
-
-        <div id="review-panel" style="display:none;margin-top:8px"></div>
-
-      </div>
 
     </div>
 
@@ -720,25 +922,29 @@ html[data-theme="night"]{
   </div>
 </section>
 
-<!-- 复盘弹窗（全局） -->
+<!-- 回合详情弹窗（全局）：点击游戏页顶部回合数字打开，含该回合回放与票型汇总 -->
 
-<div class="modal-overlay" id="replay-modal-overlay" style="display:none" onclick="closeReplayModal(event)">
+<div class="modal-overlay" id="round-modal-overlay" style="display:none" onclick="closeRoundModal(event)">
 
-  <div class="modal replay-modal" onclick="event.stopPropagation()">
+  <div class="modal round-modal" onclick="event.stopPropagation()">
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="rm-hd">
 
-      <h2>对局复盘回放</h2>
+      <span class="rm-title" id="rm-title">第 1 回合</span>
 
-      <button class="btn small" onclick="closeReplayModal()">关闭</button>
+      <span class="rm-badge" id="rm-badge"></span>
+
+      <span class="rm-sub" id="rm-sub"></span>
+
+      <button class="rm-close" onclick="closeRoundModal()" aria-label="关闭" title="关闭">&#10005;</button>
 
     </div>
 
-    <div id="replay-timeline"></div>
+    <div class="rm-body" id="rm-body"></div>
 
-    <div class="replay-chart-container" id="replay-chart-container" style="display:none">
+    <div class="rm-foot">
 
-      <canvas id="replay-chart-canvas"></canvas>
+      <button class="btn small" onclick="closeRoundModal()">关闭</button>
 
     </div>
 
