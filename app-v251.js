@@ -1,3 +1,10 @@
+/* ==================== v251 ==================== */
+// v251（Bug 修复发版，除版本号外仅一行改动，不动任何视觉与流程）：
+//   ①修复 applyLancelotAutoDraw() 内误用未定义变量：showModal(modeHtml) -> showModal(html)。
+//     该 ReferenceError 使弹窗未创建，lancelotDoAutoDraw()/lancelotDoManualDraw() 中的 checkGameEnd() 不执行，
+//     currentRound 不递增，表现为 8 人局（含兰斯洛特）第二回合任务成功后点击「进入下一回合」无反应、无法进入第三回合；
+//   ②index.html：引用 app-v251.min.js、style.css?v=v251，window.SW_VERSION 升 'v251'；
+//   ③sw.js：CACHE_NAME 升 avalon-pwa-v251，预缓存清单同步为 './app-v251.min.js' 与 './style.css?v=v251'，缓存策略与路由逻辑保持不变。
 /* ==================== v250 ==================== */
 // v250（单独发版：Service Worker 注册接回，无业务逻辑改动）：
 //   ①index.html 恢复 serviceWorker.register('./sw.js?v=' + SW_VERSION, { scope: './' })，
@@ -5695,7 +5702,7 @@ function applyLancelotAutoDraw(round) {
     '<button class="btn" id="lancelot-manual-draw-btn">手动录入</button>' +
     '</div>';
 
-  showModal(modeHtml);
+  showModal(html);
 
   document.getElementById('lancelot-auto-draw-btn').addEventListener('click', function() {
     closeModal();

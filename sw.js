@@ -1,4 +1,7 @@
-﻿/* ==================== Service Worker v250 ==================== */
+﻿/* ==================== Service Worker v251 ==================== */
+// v251：仅版本号递增 + 一行 Bug 修复（兰斯洛特自动抽卡弹窗误用未定义变量 modeHtml，导致 App.vue 侧 finalize 抛错、第二回合后无法进入第三回合）。
+//   ①CACHE_NAME 升 avalon-pwa-v251；预缓存清单同步为 './app-v251.min.js' 与 './style.css?v=v251'；
+//   ②无任何缓存策略/路由行为变更，纯版本推进，保证旧缓存按既有 prefix 逻辑被清理。
 // v250：单独发版，唯一目的是把 Service Worker 注册接回来（v246 起 index.html 丢了 register 调用，SW 一直未生效）：
 //   ①CACHE_NAME 升 avalon-pwa-v250；预缓存清单去掉不存在的路径，补齐 manifest 图标与 style.css 实际引用的图片；
 //   ②新增 message 监听 SKIP_WAITING：页面点「有新版本，点击刷新」时让 waiting 的 SW 立即接管；
@@ -135,15 +138,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v250';
+var CACHE_NAME = 'avalon-pwa-v251';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v250',
-  './app-v250.min.js',
+  './style.css?v=v251',
+  './app-v251.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
   './images/knight-character.webp',
