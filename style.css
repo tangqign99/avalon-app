@@ -1,4 +1,4 @@
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+﻿*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
 color-scheme:dark;
 --bg-dark:#0d0b08;--bg-panel:#1a1610;--bg-card:#231e15;
@@ -2238,7 +2238,7 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 #page-stats{
   --st-bg:#F4E5C6;--st-surface:#FEFAEF;--st-card:#FFFDF7;--st-line:#6B625D;--st-ink:#2E2A26;--st-dim:#7C7369;
   --st-blue:#07C160;--st-blue-ink:#04813F;--st-blue-line:#059A4C;--st-blue-soft:#E8FAF0;
-  --st-red:#A64545;--st-red-ink:#8C2F2F;--st-red-line:#8C5B53;--st-red-soft:#F6E4E1;
+  --st-red:#BE002F;--st-red-ink:#7E1B33;--st-red-line:#9C3851;--st-red-soft:#F7D9E0;
   --st-orange:#F4C975;--st-orange-line:#B98B2E;--st-cream:#FBEED2;--st-shadow1:#CDBB99;--st-shadow2:#E8D8BC;
   margin:-14px;padding:14px 16px 30px!important;background:var(--st-bg);color:var(--st-ink);
   font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
@@ -2285,8 +2285,8 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   display:block;width:6px;height:6px;border-radius:50%;background:#07C160;
   box-shadow:none!important;
 }
-#page-stats #connection-indicator.sync-pill.is-off{background:#F6E4E1;color:#8C2F2F}
-#page-stats #connection-indicator.sync-pill.is-off i{background:#8C2F2F}
+#page-stats #connection-indicator.sync-pill.is-off{background:#F7D9E0;color:#7E1B33}
+#page-stats #connection-indicator.sync-pill.is-off i{background:#7E1B33}
 /* 同步状态胶囊：仅隐藏界面显示，DOM 与逻辑保持原样 */
 #page-stats #connection-indicator,#page-stats #connection-indicator.sync-pill{display:none!important}
 /* 圆形菜单按钮：34px 纸圆 + 1.2px 描边 + 3px 白内环 + 1.5px 硬投影 */
@@ -2353,7 +2353,7 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
 #page-stats .stat-card .stat-sub{font-size:10.5px;color:var(--st-dim);margin-top:2px;white-space:nowrap}
 #page-stats .stat-card:nth-child(2) .stat-value{background:var(--st-blue-soft);border-color:var(--st-blue-line);color:var(--st-blue-ink)!important}
 #page-stats .stat-card:nth-child(3) .stat-value{background:var(--st-red-soft);border-color:var(--st-red-line);color:var(--st-red-ink)!important}
-#page-stats .stat-card:nth-child(4) .stat-value{background:#FBEED2;border-color:#8C5B53;color:var(--st-red-ink)!important;font-size:21px}
+#page-stats .stat-card:nth-child(4) .stat-value{background:#FBEED2;border-color:#9C3851;color:var(--st-red-ink)!important;font-size:21px}
 #page-stats .stat-card-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #page-stats .stat-card-tap:active .stat-value{transform:translateY(1px);box-shadow:inset 0 -1px 0 rgba(107,98,93,.10),0 1px 0 var(--st-shadow1)}
 
@@ -2535,7 +2535,7 @@ select:focus{outline:none;border-color:var(--gold);box-shadow:var(--ring)}
   --r3-line:#6B625D;--r3-line-soft:#8E8579;
   --r3-ink:#2E2A26;--r3-ink-2:#3B342D;--r3-ink-3:#4A423B;--r3-dim:#7C7369;
   --r3-green:#07C160;--r3-green-ink:#04813F;--r3-green-line:#059A4C;--r3-green-soft:#E8FAF0;--r3-green-deep:#063A22;
-  --r3-red:#A64545;--r3-red-ink:#8C2F2F;--r3-red-line:#8C5B53;--r3-red-soft:#F6E4E1;
+  --r3-red:#BE002F;--r3-red-ink:#7E1B33;--r3-red-line:#9C3851;--r3-red-soft:#F7D9E0;
   --r3-orange:#F4C975;--r3-orange-line:#B98B2E;--r3-cream:#FBEED2;--r3-cream-2:#F8F0DF;--r3-cream-3:#EFE3C9;
   --r3-shadow1:#CDBB99;--r3-shadow2:#E8D8BC;--r3-shadow3:#D9C098;
   --r3-hard:0 2px 0 var(--r3-shadow1),0 4px 0 var(--r3-shadow2);
@@ -2726,7 +2726,7 @@ input[type=range]{accent-color:var(--r3-green-line)}
 .vote-btn.approve{background:var(--r3-green-soft);border:1.1px solid var(--r3-green-line);color:var(--r3-green-ink);box-shadow:0 2px 0 #B9DCC6}
 .vote-btn.reject{background:var(--r3-red-soft);border:1.1px solid var(--r3-red-line);color:var(--r3-red-ink);box-shadow:0 2px 0 #D8BDB7}
 .vote-btn.approve.selected,.vote-btn.approve.active{background:var(--r3-green);color:var(--r3-green-deep);box-shadow:0 2px 0 var(--r3-green-ink)}
-.vote-btn.reject.selected,.vote-btn.reject.active{background:var(--r3-red);color:#FFFFFF;box-shadow:0 2px 0 #6E1F1F}
+.vote-btn.reject.selected,.vote-btn.reject.active{background:var(--r3-red);color:#FFFFFF;box-shadow:0 2px 0 #7A1830}
 .mission-btn{
   background:var(--r3-cream-2);border:1.1px solid var(--r3-line-soft);color:var(--r3-ink-3);
   box-shadow:0 2px 0 var(--r3-shadow1);border-radius:14px;
@@ -2996,13 +2996,13 @@ span[style*="rgba(201,168,76,0.15)"]{
 }
 /* 对局详情弹窗内联「反方」徽标（JS 内联亮红，统一到坏人暗红系，保证三色可区分且可读） */
 span[style*="rgba(255,80,80,0.15)"]{
-  background:#F6E4E1!important;border-color:#8C2F2F!important;color:#8C2F2F!important;
+  background:#F7D9E0!important;border-color:#7E1B33!important;color:#7E1B33!important;
 }
 /* 对局详情「任务记录」里反方玩家名（JS 内联亮蓝 #66aaff，在纸底上对比度不足且与阵营色不符）统一到坏人暗红 */
-span[style*="#66aaff"]{color:#8C2F2F!important}
+span[style*="#66aaff"]{color:#7E1B33!important}
 /* 对局详情里亮绿/亮红结果字（#99ff99 / #ff9999）在纸底上几乎看不清，统一到深绿/暗红 */
 span[style*="#99ff99"]{color:#04692F!important}
-span[style*="#ff9999"]{color:#8C2F2F!important}
+span[style*="#ff9999"]{color:#7E1B33!important}
 
 /* ③ 降亮 A（轻度，当前生效）：纸底 #EDDFC1 / 卡面 #FAF5E9 / 描边 #615751 / 投影 rgba(97,87,81,.24) / 正文 #3E3430
    约束：正文与数字对比度全部 ≥4.5。深色文字令牌沿用加深值以保证对比度，明度按 A 轻度回到 L*≈89。
@@ -3013,7 +3013,12 @@ span[style*="#ff9999"]{color:#8C2F2F!important}
   --r3-ink:#2F2724;--r3-ink-2:#3E3430;--r3-ink-3:#4F4540;--r3-dim:#5E544C;
   --r3-cream:#F1E5CA;--r3-cream-2:#F4EAD4;--r3-cream-3:#EBDCB9;
   --r3-green-ink:#04692F;--r3-green-deep:#035023;--r3-green-line:#046B32;--r3-green-soft:#DDEBDC;
-  --r3-red-ink:#7E2929;--r3-red-line:#8C3B32;--r3-red-soft:#EFDCD6;
+  --r3-red-ink:#7E1B33;--r3-red-line:#9C3851;--r3-red-soft:#F7D9E0;
+  /* v249：红色体系由砖朱红（HSL 8/58%/44%）统一换为 #BE002F（HSL 345/100%/37%）；
+     ink/line/soft 三个派生令牌按「新红同色相 + 原饱和度/明度」重算：ink #7E1B33、line #9C3851、soft #F7D9E0，
+     失败牌投影同步 旧投影→#7A1830；日夜两套令牌取值一致（夜间无 --r3-red 覆盖），
+     历史卡牌、对局详情与按钮级红色同步生效，不会出现日间改了夜间没改的割裂。
+     失败牌米白符号 #FFF8E8 对 #BE002F 的对比度 6.14:1，仍 >=4.5，符号保持米白不改纯白。 */
   --r3-orange:#E8B95F;--r3-orange-line:#96690F;
   --r3-shadow1:rgba(97,87,81,.24);--r3-shadow2:rgba(97,87,81,.16);--r3-shadow3:rgba(97,87,81,.20);
   --bg:#FAF5E9;--bg-dark:#EDDFC1;--bg-panel:#EDDFC1;--bg-card:#FAF5E9;
@@ -3039,7 +3044,7 @@ body::before{
   --st-bg:#EDDFC1;--st-surface:#FAF5E9;--st-card:#FAF5E9;--st-line:#615751;
   --st-ink:#2F2724;--st-dim:#5E544C;
   --st-blue-ink:#04692F;--st-blue-line:#046B32;--st-blue-soft:#DDEBDC;
-  --st-red-ink:#7E2929;--st-red-line:#8C3B32;--st-red-soft:#EFDCD6;
+  --st-red-ink:#7E1B33;--st-red-line:#9C3851;--st-red-soft:#F7D9E0;
   --st-cream:#F1E5CA;--st-orange-line:#96690F;
   --st-shadow1:rgba(97,87,81,.24);--st-shadow2:rgba(97,87,81,.16);
 }

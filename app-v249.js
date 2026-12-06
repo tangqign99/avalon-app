@@ -1,3 +1,10 @@
+﻿/* ==================== v247 ==================== */
+// v247：在 v246 基线上的四项改动（逻辑改动集中在回合详情弹窗与历史记录卡牌，其余为 index.html 内联样式）：
+//   ①否定语义按钮红色实心选中态：投票「不同意」、任务「失败」、失败票数按钮选中后为红实心（--r3-red #BE002F 正红（v249 统一换色））+ 白字 + 深红描边；
+//   ②回合详情弹窗（openRoundModal / buildRoundModalHTML）统一承载七段信息（阶段步骤时序、组队名单与队长、投票明细、任务票结果、
+//     湖中女神验人、王者之剑、票型汇总），替换原「复盘回放」常驻区块与票型看板；弹窗不展示任何玩家具体身份角色名；
+//   ③统计页历史记录卡牌 .ms-chip 配色：成功绿实心（--r3-green #07C160）、失败红实心（--r3-red #BE002F 正红（v249 统一换色）），去掉文字仅保留 aria/title；
+//   ④v246 已上线内容（互评面板两行分组/显式确认/评分清零/导出全部、王者之剑标题、比分文案、金色选中态、湖中女神与王者之剑堆叠）保持不变。
 ﻿/* ==================== v246 ==================== */
 // v246：本轮累积改动统一发版（无逻辑重写，均为 v245 基线上的增量）：
 //   ①互评面板：评审人按「待评分 / 已完成」两行分组；底部显式「确认评分」按钮；分值点击单点清零（prClearScore）；
@@ -1617,14 +1624,12 @@ function renderGame() {
   renderLadyLakeHolderInfo();
   renderLadyLakeEntry();
   renderTimerDisplay();
-  renderReviewEntry();
   renderAssassinButton();
   renderUndoButton();
   renderScreenshotButton();
   $('launch-fail-area').innerHTML = '';
-  /* 票型看板随渲染同步刷新（只读公开行为数据）*/
-  try { nvRenderVoteBoard(); } catch (e) { console.warn('v202 vote board failed', e); }
- ; 
+  /* v247：游戏页常驻「复盘回放」「票型看板」已移除（改为点击顶部回合数字查看该回合详情），
+     故此处不再调用 renderReviewEntry() / nvRenderVoteBoard()。 */
 }
 
 /* ==================== ASSASSIN MODE (in-game) ==================== */
@@ -1735,7 +1740,7 @@ function renderUndoButton() {
     btn.id = 'undo-float-btn';
     btn.className = 'undo-float-btn';
     btn.textContent = '撤销';
-    btn.title = '反方拍刀：选择一名玩家作为梅林';
+    btn.title = '撤销上一步操作，回到上一个状态';
     btn.addEventListener('click', function(e) {
       e.stopPropagation();
       performUndo();
@@ -2350,7 +2355,8 @@ function renderRoundTracker() {
     if (i === state.currentRound && !m.result) cls = 'current';
     else if (m && m.result === 'success') { cls = 'success'; extra = '<span class="badge win">&#10003;</span>'; }
     else if (m && m.result === 'fail') { cls = 'fail'; extra = '<span class="badge lose">&#10007;</span>'; }
-    h += '<div class="round-dot ' + cls + '" onclick="switchRound(' + i + ')">' + mc[i] + extra + '</div>';
+    /* v247：点击回合数字 ≫ 打开该回合详情弹窗（原复盘回放 / 票型看板已移除） */
+    h += '<div class="round-dot ' + cls + '" role="button" tabindex="0" title="第 ' + (i + 1) + ' 回合详情" onclick="openRoundModal(' + i + ')">' + mc[i] + extra + '</div>';
   }
   $('round-tracker').innerHTML = h;
 }
@@ -2558,7 +2564,7 @@ function renderStepPanel() {
 
   if (votesConfirmed) {
     h += '<hr style="border-color:var(--border);margin-bottom:10px">';
-    h += '<div class="step-label">步骤C：全员投票 <span style="font-size:11px;color:var(--text-dim);font-weight:400">（默认赞成，点击切换反对）</span></div>';
+    h += '<div class="step-label">步骤C：全员投票 <span style="font-size:11px;color:var(--text-dim);font-weight:400">（默认赞成；点「不同意」变红实心，再点一次取消）</span></div>';
     h += '<div style="display:flex;flex-wrap:wrap;gap:8px">';
     for (var i = 0; i < pc; i++) {
       var v = m.votes[i];
@@ -2569,7 +2575,7 @@ function renderStepPanel() {
       h += '<div class="vote-btns">';
       h += '<span class="vote-num">' + (i + 1) + '</span>';
       h += '<div class="vote-btn approve' + (v === 'approve' ? ' selected' : '') + '" onclick="castVote(' + i + ',\'approve\')">&#128077;</div>';
-      h += '<div class="vote-btn reject' + (v !== 'approve' ? ' selected' : '') + '" onclick="castVote(' + i + ',\'reject\')">&#128078;</div>';
+      h += '<div class="vote-btn reject' + (v === 'reject' ? ' selected' : '') + '" onclick="castVote(' + i + ',\'reject\')">&#128078;</div>';
       h += '</div></div>';
     }
     h += '</div>';
@@ -4282,20 +4288,17 @@ function nvCountdownSayText(txt) {
 }
 
 /* ==================== REVIEW / 复盘 ==================== */
+/* v247：游戏页常驻复盘区已移除，回合详情改由「顶部回合数字 → 回合弹窗」提供。
+   以下两个旧入口保留为安全空实现，避免旧调用链或历史书签脚本引用已删除 DOM 时抛错。 */
 function renderReviewEntry() {
-  var el = $('review-section');
-  if (!el) return;
-  el.style.display = 'block';
+  /* no-op：常驻复盘区 #review-section 已在 v247 移除 */
 }
 
 function toggleReview() {
-  var panel = $('review-panel');
-  if (panel.style.display === 'block') {
-    panel.style.display = 'none';
-    return;
-  }
-  panel.style.display = 'block';
-  panel.innerHTML = buildReviewHTML();
+  /* no-op：常驻复盘面板 #review-panel 已在 v247 移除；
+     如需查看某回合详情，请点击游戏页顶部的回合数字（openRoundModal）。 */
+  var _r = (state && typeof state.currentRound === 'number') ? state.currentRound : 0;
+  openRoundModal(_r);
 }
 
 function buildReviewSpecialInfo(round) {
@@ -4437,7 +4440,8 @@ function buildReviewHTML() {
     h += '</div></div>';
   }
 
-  h += '<div style="text-align:center;margin-top:8px"><button class="btn small" onclick="document.getElementById(\'review-panel\').style.display=\'none\'">收起</button></div>';
+  /* v247：游戏页常驻复盘区已删除，此段 HTML 现只用于结束页「对局复盘」卡片，
+     原「收起」按钮指向已删除的 #review-panel（点击会抛错），故不再输出该按钮。 */
   return h;
 }
 
@@ -4614,7 +4618,10 @@ function transitionToVotes() {
 function castVote(idx, type) {
   saveUndo();
   var m = state.missions[state.currentRound];
-  m.votes[idx] = type;
+  /* v247：点「不同意」＝红色实心；再点同一按钮＝取消，回到未投（pending）状态。
+     未投不计入赞成/反对，仅提示仍未投票。 */
+  if (m.votes[idx] === type) m.votes[idx] = 'pending';
+  else m.votes[idx] = type;
   renderStepPanel();
 }
 
@@ -4637,16 +4644,23 @@ function allReject() {
 }
 
 function confirmVotes() {
-  saveUndo();
   var m = state.missions[state.currentRound];
   var pc = state.playerCount;
 
   var approves = 0;
   var rejects = 0;
+  var pendings = 0;
   for (var i = 0; i < pc; i++) {
     if (m.votes[i] === 'approve') approves++;
-    else rejects++;
+    else if (m.votes[i] === 'reject') rejects++;
+    else pendings++;
   }
+  /* v247：允许点击取消投票，全部取消时不做判定 */
+  if (approves + rejects === 0) {
+    toast('还没有人投票，请先选择赞成或反对', 'warn');
+    return;
+  }
+  saveUndo();
 
   m.launchAttempts.push({
     team: m.team.slice(),
@@ -4686,7 +4700,7 @@ function confirmVotes() {
     m.votes = {};
 
     renderGame();
-    var banner = '<div class="launch-fail-banner">第' + (state.currentRound + 1) + '轮第 <span class="count">' + m.launchFailures + '</span> 次组队未通过！赞成 ' + approves + ' / 反对 ' + rejects + '（赞成≤反对）队长轮换至 ' + playerLabel(m.leader) + '</div>';
+    var banner = '<div class="launch-fail-banner">第' + (state.currentRound + 1) + '轮第 <span class="count">' + m.launchFailures + '</span> 次组队未通过！赞成 ' + approves + ' / 反对 ' + rejects + (pendings > 0 ? ' / 未投 ' + pendings : '') + '（赞成≤反对）队长轮换至 ' + playerLabel(m.leader) + '</div>';
     $('launch-fail-area').innerHTML = banner;
     toast('组队未通过！队长轮换', 'warn');
   }
@@ -4702,10 +4716,10 @@ function applyLaunchTendencies() {
     if (!(i in state.tendencies)) state.tendencies[i] = 50;
     var vote = lastAttempt.votes[i];
 
-  // 湖中女神：第一轮队长确认后自动设定持有者
-    if (myVote && i !== si) {
+    // 湖中女神：第一轮队长确认后自动设定持有者
+    if (myVote && i !== si && (myVote === 'approve' || myVote === 'reject')) {
       if (vote === myVote) state.tendencies[i] += 2;
-      else state.tendencies[i] -= 2;
+      else if (vote === 'approve' || vote === 'reject') state.tendencies[i] -= 2;
     }
 
     if (state.tendencies[i] < 0) state.tendencies[i] = 0;
@@ -4725,9 +4739,15 @@ function renderStepPanelWithResult() {
   h += '<div style="margin-bottom:6px"><span class="leader-badge">♔ ' + playerLabel(m.leader) + '</span>';
   h += '<span style="font-size:13px;color:var(--text-dim);margin-left:10px">队伍：' + m.team.map(function(i) { return playerLabel(i); }).join('、') + '</span></div>';
 
-  var approves = Object.values(m.votes).filter(function(v) { return v === 'approve'; }).length;
-  var rejects = state.playerCount - approves;
-  h += '<div style="font-size:14px;color:var(--green-bright);margin-bottom:10px">组队成功！赞成 ' + approves + ' / 反对 ' + rejects + '</div>';
+  /* v247：未投（pending）单独统计，不再把「取消」误算成反对 */
+  var approves = 0, rejects = 0, pendings = 0;
+  for (var _vi = 0; _vi < state.playerCount; _vi++) {
+    var _vv = m.votes[_vi];
+    if (_vv === 'approve') approves++;
+    else if (_vv === 'reject') rejects++;
+    else pendings++;
+  }
+  h += '<div style="font-size:14px;color:var(--green-bright);margin-bottom:10px">组队成功！赞成 ' + approves + ' / 反对 ' + rejects + (pendings ? ' / 未投 ' + pendings : '') + '</div>';
 
   h += buildExcaliburPreResultPanel(m);
   h += '<hr style="border-color:var(--border);margin-bottom:10px">';
@@ -4751,6 +4771,16 @@ function renderStepPanelWithResult() {
 function setMissionResult(result) {
   saveUndo();
   var m = state.missions[state.currentRound];
+  /* v247：再次点击同一结果＝取消选择，且点击后立即同步两个按钮的选中态（红色实心/金色实心） */
+  if (m.result === result) {
+    m.result = null;
+    m.failCount = 0;
+    document.getElementById('fail-count-row').style.display = 'none';
+    var btnsOff = document.querySelectorAll('#step-container .mission-btn');
+    btnsOff.forEach(function(b) { b.classList.remove('selected'); });
+    document.getElementById('btn-finalize').style.display = 'none';
+    return;
+  }
   m.result = result;
   if (result === 'fail') {
     m.failCount = 0;
@@ -4762,6 +4792,12 @@ function setMissionResult(result) {
     m.shieldedFails = 0;   // v194：改判成功时清掉保护轮「1 张失败票被抵消」标记
     document.getElementById('fail-count-row').style.display = 'none';
   }
+  /* v247：即时刷新 success-btn / fail-btn 的 selected，避免点击后无视觉反馈 */
+  var btns = document.querySelectorAll('#step-container .mission-btn');
+  btns.forEach(function(b) {
+    var isSuccess = b.classList.contains('success-btn');
+    b.classList.toggle('selected', (result === 'fail') === !isSuccess);
+  });
   document.getElementById('btn-finalize').style.display = 'inline-flex';
 }
 
@@ -4779,10 +4815,11 @@ function showFailCountSelector() {
 function setFailCount(n) {
   saveUndo();
   var m = state.missions[state.currentRound];
-  m.failCount = n;
+  /* v247：再点同一票数＝取消选择（回到未选择），保证红色实心选中态可逆 */
+  m.failCount = (m.failCount === n) ? 0 : n;
   var btns = document.querySelectorAll('#fail-count-btns .fail-count-btn');
   btns.forEach(function(b) {
-    b.className = 'fail-count-btn' + (parseInt(b.textContent) === n ? ' selected' : '');
+    b.className = 'fail-count-btn' + (parseInt(b.textContent) === m.failCount ? ' selected' : '');
   });
 }
 
@@ -4862,8 +4899,8 @@ function updateFinalTendencies() {
       if (inTeam) state.tendencies[i] -= 3;
     }
 
-    // 嫌疑值微调：基于投票一致性，不参考本人身份
-    if (myVote && i !== si) {
+    // 嫌疑值微调：基于投票一致性，不参考本人身份（v247：未投 pending 不参与一致性判断）
+    if (myVote && myVote !== 'pending' && i !== si && (vote === 'approve' || vote === 'reject')) {
       if (vote === myVote) state.tendencies[i] += 2;
       else state.tendencies[i] -= 2;
     }
@@ -5295,9 +5332,10 @@ function renderEnd() {
     var btnRow = document.createElement('div');
     btnRow.id = 'end-replay-btn';
     btnRow.className = 'nv-end-actions';
-    // v202 P0：复盘回顾/ 复制战报 / 再来一局
+    // v202 P0：回合回放 / 复制战报 / 再来一局
+    // v247：原「复盘回放」整页弹窗已废弃，改为打开当前回合的详情弹窗
     btnRow.innerHTML = ''
-      + '<button class="btn primary nv-end-action" onclick="showReplay()">复盘回放</button>'
+      + '<button class="btn primary nv-end-action" onclick="showReplay()">回合回放</button>'
       + '<button class="btn nv-end-action" onclick="copyEndReport()">复制战报</button>'
       + '<button class="btn nv-end-action" onclick="replaySameConfig()">再来一局</button>';
     reviewCard.appendChild(btnRow);
@@ -6644,18 +6682,24 @@ function computePlayerMetrics(data, history, name) {
   out.blue.rate = out.blue.games > 0 ? Math.round(out.blue.wins / out.blue.games * 100) : 0;
   out.red.rate = out.red.games > 0 ? Math.round(out.red.wins / out.red.games * 100) : 0;
 
-  // v217 挡刀（被刺率）：分母＝本人当场最终阵营为好人（兰斯洛特、混子按当场最终阵营计算）
-  // 且非梅林、且该局进入刺杀环节的局数；分子＝其中好人获胜且刺客选中本人
+  // v217 / v248 挡刀（被刺率）：分母＝本人当场最终阵营为好人（兰斯洛特、混子按当场最终阵营计算）
+  // 且本人本局身份不是梅林、且该局进入刺杀环节（hasAssassinStage）的局数；分子＝其中好人获胜且刺客选中本人
   for (var si = 0; si < data.length; si++) {
     var sdata = data[si];
     var srec = history[sdata.recIndex];
-    if (!srec || srec.assassinTarget == null) continue;
-    var srole = sdata.role;
+    if (!srec) continue;
+    // 进入刺杀环节与 hasAssassinStage 统一口径：null / undefined / 空串一律视为未进入刺杀环节
+    // （旧写法 srec.assassinTarget == null 挡不住空串，会让「好人三轮全胜、未进刺杀」的局混进分母）
+    if (!hasAssassinStage(srec)) continue;
+    // 角色名先归一（兼容「蓝兰斯洛特 / 红兰斯洛特」旧别名），再做阵营与梅林判定；与主循环口径保持一致
+    var srole = normRoleName(sdata.role);
     var sFinal = getFinalFaction(srole, sdata.flipped || false);
     if (srole === '混子' && sdata.huntFollow != null) {
       sFinal = resolveHuntFaction(srec, sdata.huntFollow);
     }
-    if (sFinal !== 'good' || srole === '梅林') continue;
+    // 分母严格限定：本人本局最终阵营为好人，且本人本局身份不是梅林
+    if (sFinal !== 'good') continue;
+    if (srole === '梅林') continue;
     out.shieldDenom++;
     if (srec.winner !== 'good') continue;
     if (srec.identities) {
@@ -7252,7 +7296,11 @@ function missionChipsHTML(rec) {
       cls = (failTicketText(m) === '票数未记录') ? 'na' : 'fail';
       txt = missionFailLabel(m);
     }
-    parts.push('<span class="ms-chip ' + cls + '">第' + (i + 1) + '轮 · ' + txt + '</span>');
+    /* v247：文字胶囊改为「卡牌 + 颜色」——绿牌=成功、红牌=失败、米黄空牌=票数未记录。
+       牌面不再渲染任何文字或 ✓/✕ 字符，文字只放在 title / aria-label 里保留可读性。 */
+    var _label = '第' + (i + 1) + '轮 · ' + txt;
+    parts.push('<span class="ms-chip ' + cls + '" role="img" tabindex="0"'
+      + ' title="' + escAttr(_label) + '" aria-label="' + escAttr(_label) + '"></span>');
   }
   if (!parts.length) return '';
   return '<div class="ms-chips">' + parts.join('') + '</div>';
@@ -8589,19 +8637,280 @@ function updateThemeToggleIcon(isNight) {
 
 initNightMode();
 
-/* ==================== FEATURE 3: REPLAY ==================== */
-function showReplay() {
-  var overlay = document.getElementById('replay-modal-overlay');
+/* ==================== v247：回合详情弹窗（替代常驻「复盘回放」/「票型看板」） ==================== */
+/* 身份红线：本弹窗只展示「行为与票型」，绝不出现任何玩家的具体身份角色名。 */
+function openRoundModal(idx) {
+  var overlay = document.getElementById('round-modal-overlay');
   if (!overlay) return;
+  var r = (typeof idx === 'number' && idx >= 0) ? idx : 0;
+  if (!state.missions || !state.missions[r]) r = 0;
+  state._roundModalIdx = r;
+
+  var m = state.missions ? state.missions[r] : null;
+  var title = document.getElementById('rm-title');
+  var badge = document.getElementById('rm-badge');
+  var sub = document.getElementById('rm-sub');
+  var body = document.getElementById('rm-body');
+
+  if (title) title.innerHTML = '第 ' + (r + 1) + ' 回合';
+  if (badge) {
+    if (!m || !m.result) {
+      badge.className = 'rm-badge';
+      badge.innerHTML = '进行中';
+    } else if (m.result === 'success') {
+      badge.className = 'rm-badge ok';
+      badge.innerHTML = '任务成功';
+    } else {
+      badge.className = 'rm-badge bad';
+      badge.innerHTML = '任务失败';
+    }
+  }
+  if (sub) {
+    var subTxt = '';
+    if (m && m.leader !== null && m.leader !== undefined) subTxt = '队长 ' + playerLabel(m.leader);
+    if (m && m.team && m.team.length) subTxt += (subTxt ? ' · ' : '') + '队伍 ' + m.team.length + ' 人';
+    if (m && (parseInt(m.launchFailures, 10) || 0) > 0) subTxt += (subTxt ? ' · ' : '') + '组队未通过 ' + m.launchFailures + ' 次';
+    sub.innerHTML = escAttr(subTxt);
+  }
+  if (body) {
+    body.innerHTML = buildRoundModalHTML(r);
+    body.scrollTop = 0;
+  }
   overlay.style.display = 'flex';
-  buildReplayTimeline();
-  setTimeout(function() { drawReplayChart(); }, 100);
 }
-function closeReplayModal(event) {
-  var overlay = document.getElementById('replay-modal-overlay');
+
+function closeRoundModal(event) {
+  var overlay = document.getElementById('round-modal-overlay');
   if (!overlay) return;
   if (event && event.target !== overlay) return;
   overlay.style.display = 'none';
+}
+
+/* 兼容旧入口（结束页 / 历史按钮曾调用 showReplay）：统一改指向回合详情弹窗 */
+function showReplay() {
+  openRoundModal(state.currentRound || 0);
+}
+
+/* 单回合投票拆分：赞成 / 反对 / 未投（v247 允许点取消，未投是合法状态） */
+function rmVoteSplit(votes, pc) {
+  var ap = [], rj = [], pd = [];
+  for (var i = 0; i < pc; i++) {
+    var v = votes ? votes[i] : undefined;
+    if (v === 'approve') ap.push(i);
+    else if (v === 'reject') rj.push(i);
+    else pd.push(i);
+  }
+  return { approve: ap, reject: rj, pending: pd };
+}
+
+function rmNames(arr) {
+  if (!arr || !arr.length) return '—';
+  return arr.map(function (i) { return escAttr(playerLabel(i)); }).join('、');
+}
+
+function buildRoundModalHTML(r) {
+  var pc = state.playerCount || 0;
+  var m = (state.missions || [])[r];
+  if (!m) return '<div class="rm-empty">该回合暂无数据</div>';
+
+  var attempts = (typeof nvRoundAttempts === 'function') ? nvRoundAttempts(m) : [];
+  var ladyRecords = (state.ladyCheckHistory || []).filter(function (rec) {
+    return rec && rec.round === r;
+  });
+  var ex = getExcaliburRecord(r);
+  var h = '';
+
+  /* ---------- 1. 阶段步骤时序 ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">阶段步骤时序</div>';
+  if (!attempts.length && !m.result) {
+    h += '<div class="rm-empty">本回合尚未开始组队</div>';
+  }
+  for (var a = 0; a < attempts.length; a++) {
+    var att = attempts[a];
+    var sp = rmVoteSplit(att.votes, pc);
+    var launched = sp.approve.length > Math.floor(pc / 2);
+    var dotCls = att.pending ? '' : (launched ? 'ok' : 'no');
+    h += '<div class="rm-tl-item"><span class="rm-tl-dot ' + dotCls + '"></span><div class="rm-tl-body">';
+    h += '<span class="rm-tl-when">第 ' + (a + 1) + ' 次组队</span>';
+    h += '队长 <b>' + (att.leader !== null && att.leader !== undefined ? escAttr(playerLabel(att.leader)) : '未选择') + '</b>';
+    h += '；队伍：' + rmNames(att.team);
+    h += '<br>投票：赞成 <b>' + sp.approve.length + '</b> / 反对 <b>' + sp.reject.length + '</b>';
+    if (sp.pending.length) h += ' / 未投 <b>' + sp.pending.length + '</b>';
+    h += ' → ' + (att.pending ? '<b>待确认</b>' : (launched ? '<b>组队通过</b>' : '<b>组队未通过</b>'));
+    h += '</div></div>';
+  }
+  if (m.result) {
+    var fc = parseInt(m.failCount, 10) || 0;
+    var sh = parseInt(m.shieldedFails, 10) || 0;
+    h += '<div class="rm-tl-item"><span class="rm-tl-dot ' + (m.result === 'success' ? 'ok' : 'no') + '"></span><div class="rm-tl-body">';
+    h += '<span class="rm-tl-when">任务结算</span>';
+    h += m.result === 'success' ? '任务<b>成功</b>' : '任务<b>失败</b>';
+    h += '（失败票 ' + fc + ' 张' + (m.result === 'success' && sh > 0 ? '，' + sh + ' 张被抵消' : '') + '）';
+    h += '</div></div>';
+  }
+  if (ladyRecords.length) {
+    h += '<div class="rm-tl-item"><span class="rm-tl-dot"></span><div class="rm-tl-body">';
+    h += '<span class="rm-tl-when">湖中女神</span>验人 ' + ladyRecords.length + ' 次';
+    h += '</div></div>';
+  }
+  if (ex) {
+    h += '<div class="rm-tl-item"><span class="rm-tl-dot"></span><div class="rm-tl-body">';
+    h += '<span class="rm-tl-when">王者之剑</span>';
+    h += (ex.used === true ? '已使用' : (ex.used === false ? '本轮确认不使用' : '待持剑者确认'));
+    h += '</div></div>';
+  }
+  h += '</div>';
+
+  /* ---------- 2. 组队名单与队长 ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">组队名单与队长</div>';
+  if (!attempts.length) {
+    h += '<div class="rm-empty">本回合暂无组队记录</div>';
+  } else {
+    for (var b = 0; b < attempts.length; b++) {
+      var at2 = attempts[b];
+      h += '<div class="rm-tl-item"><span class="rm-tl-dot ' + (b === attempts.length - 1 ? 'ok' : '') + '"></span><div class="rm-tl-body">';
+      h += '<b>第 ' + (b + 1) + ' 次组队</b>　队长：' + (at2.leader !== null && at2.leader !== undefined ? escAttr(playerLabel(at2.leader)) : '未选择');
+      if (at2.team && at2.team.length) {
+        h += '<br>队员：' + at2.team.map(function (i) {
+          return '<span class="launch-member">' + escAttr(playerLabel(i)) + '</span>';
+        }).join(' ');
+      } else {
+        h += '<br>队员：—';
+      }
+      h += '</div></div>';
+    }
+  }
+  h += '</div>';
+
+  /* ---------- 3. 投票明细 ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">投票明细</div>';
+  if (!attempts.length) {
+    h += '<div class="rm-empty">本回合暂无投票记录</div>';
+  } else {
+    for (var c = 0; c < attempts.length; c++) {
+      var at3 = attempts[c];
+      var sp3 = rmVoteSplit(at3.votes, pc);
+      if (!sp3.approve.length && !sp3.reject.length && !sp3.pending.length) continue;
+      h += '<div class="rm-tl-item"><span class="rm-tl-dot"></span><div class="rm-tl-body">';
+      h += '<b>第 ' + (c + 1) + ' 次组队投票</b>';
+      h += '<div class="vote-seq">';
+      h += voteSeqRow('approve', '赞成（' + sp3.approve.length + '人）：', sp3.approve.map(function (i) { return playerLabel(i); }), 'vote-player-name');
+      h += voteSeqRow('reject', '不同意（' + sp3.reject.length + '人）：', sp3.reject.map(function (i) { return playerLabel(i); }), 'vote-player-name');
+      if (sp3.pending.length) {
+        h += voteSeqRow('pending', '未投（' + sp3.pending.length + '人）：', sp3.pending.map(function (i) { return playerLabel(i); }), 'vote-player-name');
+      }
+      h += '</div></div></div>';
+    }
+  }
+  h += '</div>';
+
+  /* ---------- 4. 任务票结果 ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">任务票结果</div>';
+  if (!m.result) {
+    h += '<div class="rm-empty">任务尚未结算</div>';
+  } else {
+    var fc2 = parseInt(m.failCount, 10) || 0;
+    var sh2 = parseInt(m.shieldedFails, 10) || 0;
+    h += '<div class="rm-tl-item"><span class="rm-tl-dot ' + (m.result === 'success' ? 'ok' : 'no') + '"></span><div class="rm-tl-body">';
+    h += '结果：<b>' + (m.result === 'success' ? '任务成功' : '任务失败') + '</b>';
+    h += '；失败票 <b>' + fc2 + '</b> 张';
+    if (m.result === 'success' && sh2 > 0) h += '；其中 <b>' + sh2 + '</b> 张被王者之剑抵消（未致失败）';
+    h += '<br>队伍：' + rmNames(m.team);
+    h += '</div></div>';
+    if (m.result === 'fail' || fc2 > 0) {
+      h += '<div class="rm-tl-item"><span class="rm-tl-dot ' + (m.result === 'success' ? '' : 'no') + '"></span><div class="rm-tl-body">';
+      h += '失败票归属：' + failVotersInnerHTML(m);
+      h += '</div></div>';
+    }
+  }
+  h += '</div>';
+
+  /* ---------- 5. 湖中女神（脱敏） ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">湖中女神验人</div>';
+  if (!ladyRecords.length) {
+    h += '<div class="rm-empty">本回合无湖中女神记录</div>';
+  } else {
+    for (var d = 0; d < ladyRecords.length; d++) {
+      var lr = ladyRecords[d];
+      h += '<div class="rm-tl-item"><span class="rm-tl-dot"></span><div class="rm-tl-body">';
+      h += playerLabel(lr.holder) + ' 验证 ' + playerLabel(lr.target) + '：<b>' + escAttr(ladyClaimLabel(lr.result)) + '</b>';
+      if (lr.recordedAtRound !== undefined && lr.recordedAtRound !== null && lr.recordedAtRound !== r) {
+        h += '　<span class="rm-tl-when">第 ' + (lr.recordedAtRound + 1) + ' 轮发言记录</span>';
+      }
+      if (lr.recordedAtSpeaker !== undefined && lr.recordedAtSpeaker !== null) {
+        h += '　<span class="rm-tl-when">发言人 ' + escAttr(playerLabel(lr.recordedAtSpeaker)) + '</span>';
+      }
+      if (lr.note) h += '<br>备注：' + escAttr(lr.note);
+      h += '</div></div>';
+    }
+  }
+  h += '</div>';
+
+  /* ---------- 6. 王者之剑（脱敏） ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">王者之剑</div>';
+  if (!ex) {
+    h += '<div class="rm-empty">本回合无王者之剑记录</div>';
+  } else {
+    h += '<div class="rm-tl-item"><span class="rm-tl-dot"></span><div class="rm-tl-body">';
+    h += '持剑者：<b>' + (ex.holder >= 0 ? escAttr(playerLabel(ex.holder)) : '未指定') + '</b>';
+    if (ex.used === false) {
+      h += '；本轮确认<b>不使用</b>';
+    } else if (ex.used === true) {
+      h += '；对 <b>' + (ex.target !== null && ex.target !== undefined ? escAttr(playerLabel(ex.target)) : '未选择目标') + '</b> 使用';
+      if (ex.feedbackRecorded) {
+        h += '<br>口述改变：<b>' + escAttr(excaliburDirectionLabel(ex.claimedDirection)) + '</b>';
+        if (ex.feedbackRound !== null && ex.feedbackRound !== undefined) {
+          h += '　<span class="rm-tl-when">第 ' + (ex.feedbackRound + 1) + ' 轮发言记录</span>';
+        }
+        if (ex.feedbackSpeaker !== null && ex.feedbackSpeaker !== undefined) {
+          h += '　<span class="rm-tl-when">发言人 ' + escAttr(playerLabel(ex.feedbackSpeaker)) + '</span>';
+        }
+      } else {
+        h += '<br><span style="color:var(--r3-orange)">待持剑者反馈改变方向</span>';
+      }
+    } else {
+      h += '；<span style="color:var(--r3-orange)">待持剑者确认是否使用</span>';
+    }
+    if (ex.note) h += '<br>备注：' + escAttr(ex.note);
+    h += '</div></div>';
+  }
+  h += '</div>';
+
+  /* ---------- 7. 票型汇总（原「票型看板」内容并入此处） ---------- */
+  h += '<div class="rm-sec"><div class="rm-sec-t">票型汇总</div>';
+  if (!attempts.length) {
+    h += '<div class="rm-empty">本回合还没有投票记录</div>';
+  } else {
+    h += '<table class="rm-table"><thead><tr>'
+      + '<th>组队</th><th>队长</th><th>赞成</th><th>反对</th><th>未投</th><th>结论</th>'
+      + '</tr></thead><tbody>';
+    for (var e = 0; e < attempts.length; e++) {
+      var at4 = attempts[e];
+      var sp4 = rmVoteSplit(at4.votes, pc);
+      var ok4 = sp4.approve.length > Math.floor(pc / 2);
+      h += '<tr>'
+        + '<td>第' + (e + 1) + '次</td>'
+        + '<td class="rm-name">' + (at4.leader !== null && at4.leader !== undefined ? escAttr(playerLabel(at4.leader)) : '—') + '</td>'
+        + '<td class="ok">' + sp4.approve.length + '</td>'
+        + '<td class="bad">' + sp4.reject.length + '</td>'
+        + '<td>' + sp4.pending.length + '</td>'
+        + '<td class="' + (at4.pending ? '' : (ok4 ? 'ok' : 'bad')) + '">'
+        + (at4.pending ? '待确认' : (ok4 ? '通过' : '未通过')) + '</td>'
+        + '</tr>';
+    }
+    h += '</tbody></table>';
+    if (m.result) {
+      var fc3 = parseInt(m.failCount, 10) || 0;
+      h += '<div class="rm-tl-item" style="margin-top:6px"><span class="rm-tl-dot ' + (m.result === 'success' ? 'ok' : 'no') + '"></span><div class="rm-tl-body">';
+      h += '任务票：<b>' + (m.result === 'success' ? '成功' : '失败') + '</b>（失败票 ' + fc3 + ' 张'
+        + ((parseInt(m.shieldedFails, 10) || 0) > 0 ? '，抵消 ' + (parseInt(m.shieldedFails, 10) || 0) + ' 张' : '') + '）';
+      if (fc3 > 0) h += '<br>失败票：' + failVotersInnerHTML(m);
+      h += '</div></div>';
+    }
+  }
+  h += '</div>';
+
+  return h;
 }
 
 function buildReplayTimeline() {
@@ -8764,9 +9073,12 @@ function getFactionColor(faction) {
   return { fill: '#8a8070', bg: 'rgba(138,128,112,0.08)', text: '#5a5246' };
 }
 
+/* v247：旧全局「复盘回放」弹窗 DOM 已移除（改为点击顶部回合数字的回合详情弹窗）。
+   本函数保留但不再被调用，仅做双重点防护，避免历史调用链引用已删除 DOM 时抛错。 */
 function drawReplayChart() {
   var canvas = document.getElementById('replay-chart-canvas');
-  if (!canvas) return;
+  var wrap = document.getElementById('replay-chart-container');
+  if (!canvas || !wrap) return;
 
   var rt = state.roundTendencies || [];
   if (rt.length === 0) {
