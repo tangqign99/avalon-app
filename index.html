@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v249">
+<link rel="stylesheet" href="./style.css?v=v250">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,8 +28,106 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v249';</script>
-<script defer src="./app-v249.min.js"></script>
+<script>window.SW_VERSION = 'v250';</script>
+<script defer src="./app-v250.min.js"></script>
+
+<!-- v250：接回 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
+<script>
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    var host = location.hostname;
+    var secure = location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1' || host === '::1';
+    if (!secure) return;
+
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    var pendingReg = null;
+    var currentReg = null;
+    var tipEl = null;
+
+    function reloadOnce() {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    }
+
+    function showTip(reg) {
+      pendingReg = reg;
+      if (tipEl && document.body && document.body.contains(tipEl)) return;
+      var build = function () {
+        if (document.getElementById('sw-update-tip')) { tipEl = document.getElementById('sw-update-tip'); return; }
+        var el = document.createElement('button');
+        el.id = 'sw-update-tip';
+        el.type = 'button';
+        el.textContent = '有新版本，点击刷新';
+        el.title = '有新版本，点击刷新';
+        el.setAttribute('style', [
+          'position:fixed',
+          'left:50%',
+          'bottom:calc(14px + env(safe-area-inset-bottom, 0px))',
+          'transform:translateX(-50%)',
+          'z-index:9500',
+          'display:inline-flex',
+          'align-items:center',
+          'justify-content:center',
+          'max-width:calc(100% - 28px)',
+          'padding:8px 14px',
+          'border-radius:999px',
+          'border:1.1px solid var(--r3-line, #9C3851)',
+          'background:var(--r3-surface, #FFF8E8)',
+          'color:var(--r3-ink, #7E1B33)',
+          'font-family:inherit',
+          'font-size:12px',
+          'font-weight:700',
+          'line-height:1',
+          'letter-spacing:.5px',
+          'white-space:nowrap',
+          'box-shadow:0 2px 0 var(--r3-shadow1, #7A1830), 0 6px 18px rgba(0,0,0,.18)',
+          'cursor:pointer'
+        ].join(';'));
+        el.onclick = function () {
+          el.disabled = true;
+          el.textContent = '正在刷新…';
+          var w = pendingReg && pendingReg.waiting;
+          if (w) {
+            try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+            setTimeout(reloadOnce, 1200);
+          } else {
+            reloadOnce();
+          }
+        };
+        document.body.appendChild(el);
+        tipEl = el;
+      };
+      if (document.body) build();
+      else document.addEventListener('DOMContentLoaded', build, { once: true });
+    }
+
+    // 首次被 SW 接管（首装）不提示、不刷新；此后 controller 变化说明新版本已激活，给一次性可点提示
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) { hadController = true; return; }
+      if (currentReg) showTip(currentReg);
+    });
+
+    navigator.serviceWorker.register('./sw.js?v=' + (window.SW_VERSION || '0'), { scope: './' }).then(function (reg) {
+      currentReg = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) showTip(reg);
+      reg.addEventListener('updatefound', function () {
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', function () {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showTip(reg);
+        });
+      });
+    }).catch(function (err) {
+      console.warn('[SW] 注册失败（不影响页面使用）:', err && (err.message || err));
+    });
+  } catch (e) {
+    console.warn('[SW] 注册异常（不影响页面使用）:', e && (e.message || e));
+  }
+})();
+</script>
 
 <!-- v245 本地：多人互评面板样式（内联，避免 SW 对 style.css cache-first 导致旧样式） -->
 <style>

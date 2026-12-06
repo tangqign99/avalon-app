@@ -1,4 +1,9 @@
-﻿/* ==================== Service Worker v249 ==================== */
+﻿/* ==================== Service Worker v250 ==================== */
+// v250：单独发版，唯一目的是把 Service Worker 注册接回来（v246 起 index.html 丢了 register 调用，SW 一直未生效）：
+//   ①CACHE_NAME 升 avalon-pwa-v250；预缓存清单去掉不存在的路径，补齐 manifest 图标与 style.css 实际引用的图片；
+//   ②新增 message 监听 SKIP_WAITING：页面点「有新版本，点击刷新」时让 waiting 的 SW 立即接管；
+//   ③导航 network-first 的离线回退补 ignoreSearch，并兜底命中预缓存的 './index.html'，保证断网 reload 可用；
+//   ④install skipWaiting / activate 清理旧前缀缓存 + clients.claim / 静态 cache-first / 音频运行时 cache-first 策略保持不变。
 // v249：本轮累积改动发版（详见 app-v249.js 头部注释）：①统计页挡刀分母口径修复与 assassinTarget 空串判定修复（!hasAssassinStage / normRoleName）；②统计页历史记录卡牌成功勾/失败叉 SVG 图标；③历史卡牌失败牌改米白底 #FFF8E8 配勾叉；④红色体系 #B2402F→#BE002F 全站统一（派生色重算 ink #7E1B33 / line #9C3851 / soft #F7D9E0 / 阴影 #7A1830）；⑤投票「反对」选中态对齐「同意」金色，从否定组红色规则摘出；⑥拍刀/撤销/截图三按钮恢复 fixed 浮动态，由 renderGame() 统一重绘。
 // v247：四项改动发版（详见 app-v247.js 头部注释）：①否定语义按钮红色实心选中态（投票不同意/任务失败/失败票数）；②回合详情弹窗（openRoundModal）替换原「复盘回放」常驻区块与票型看板，七段信息一次展示且不泄漏身份角色名；③统计页历史记录 .ms-chip 卡牌成功绿/失败红实心配色；④v246 既有内容不变。样式均在 index.html 内联 style 块。
 // v246（历史）：本轮累积改动统一发版（详见 app-v246.js 头部注释）：互评面板两行分组/显式确认/评分清零/导出全部合并、王者之剑标题修复、比分修正文案；版面调优（湖中女神与王者之剑上下堆叠、票型看板置底、全站金色选中态）均在 index.html 内联 style。
@@ -130,16 +135,20 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v249';
+var CACHE_NAME = 'avalon-pwa-v250';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v249',
-  './app-v249.min.js',
+  './style.css?v=v250',
+  './app-v250.min.js',
   './images/parchment-texture.webp',
+  './images/castle-silhouette.webp',
+  './images/knight-character.webp',
+  './icon-192.png',
+  './icon-512.png',
   './manifest.json',
   './voice/manifest.json'
 ];
@@ -207,6 +216,13 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+// v250：页面点「有新版本，点击刷新」时，让处于 waiting 的新 SW 立即接管（配合页面 controllerchange 只 reload 一次）
+self.addEventListener('message', function (e) {
+  var data = e && e.data;
+  if (!data || data.type !== 'SKIP_WAITING') return;
+  self.skipWaiting();
+});
+
 // 静态资源：cache-first（发版时 CACHE_NAME 变更会整体重建，故不会读到陈旧资源）
 function cacheFirst(cache, request) {
   return cache.match(request).then(function (cached) {
@@ -219,6 +235,20 @@ function cacheFirst(cache, request) {
     });
   });
 }
+// v250：导航回退统一走这里——先按完整 URL 命中，再忽略 query 命中，最后兜底预缓存的 './index.html'，
+// 保证带 ?v=xxx 破缓存参数或直接落到目录（'./'）的离线 reload 也能出页面
+function matchNavigation(cache, request) {
+  return cache.match(request).then(function (hit) {
+    if (hit) return hit;
+    return cache.match(request, { ignoreSearch: true });
+  }).then(function (hit) {
+    if (hit) return hit;
+    return cache.match('./index.html');
+  }).then(function (hit) {
+    if (hit) return hit;
+    return cache.match('./');
+  });
+}
 function networkFirst(cache, request, timeoutMs) {
   return new Promise(function (resolve) {
     var settled = false;
@@ -229,7 +259,7 @@ function networkFirst(cache, request, timeoutMs) {
     };
     var timer = setTimeout(function () {
       if (settled) return;
-      cache.match(request).then(function (cached) {
+      matchNavigation(cache, request).then(function (cached) {
         if (cached) done(cached);
       }).catch(function () {});
     }, timeoutMs);
@@ -242,7 +272,7 @@ function networkFirst(cache, request, timeoutMs) {
       done(resp);
     }).catch(function () {
       clearTimeout(timer);
-      cache.match(request).then(function (cached) {
+      matchNavigation(cache, request).then(function (cached) {
         if (cached) done(cached);
         else done(Response.error());
       }).catch(function () { done(Response.error()); });
