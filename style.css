@@ -3376,6 +3376,12 @@ body::before{
   box-shadow:0 1.5px 0 #E3C49B;
   white-space:nowrap;
 }
+.hci-mission-round .hci-flip-chip.hci-ev-lady{
+  color:#0E5A52;background:#DCF0EC;border-color:#3E9086;box-shadow:0 1.5px 0 #B9DCD6;
+}
+.hci-mission-round .hci-flip-chip.hci-ev-sword{
+  color:#23456E;background:#DFE9F6;border-color:#5A7FAE;box-shadow:0 1.5px 0 #C2D3E8;
+}
 .hci-flip-legacy-note{
   margin:-2px 0 6px;padding:3px 8px;
   font-size:10.5px;color:#8A4A06;background:#FBE8CF;

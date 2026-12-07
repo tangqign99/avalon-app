@@ -1,3 +1,16 @@
+/* ==================== v253 ==================== */
+// v253（三项改动发版：评分记录丢失修复 + 道具事件按回合归属 + 默认回合跨轮补录）：
+//   ①评分记录「看似丢失」修复：记录键漂移（s|<sid> / u|<uuid> / f|<指纹>）导致读到新键、旧分不可达；
+//     新增 prRecordIds / prFindEntryKeyByName / prMergeEntry，改写 prEntryOf / prPersist / prRenderPanel，
+//     评分按记录多键归一读取与合并写入（旧 u| 键自动迁移到 s|）；
+//   ②评分面板默认评审人不再跳空面板：优先上次评审人 → 任一已完成 → 第一个未完成 → 1 号，
+//     并在评审人已在他处录入时显示 #pr-elsewhere-hint 提示；
+//   ③湖中女神查验 / 王者之剑持剑 / 兰斯洛特反转挡刀按规则回合归属：历史详情与截图共用 roundEventChips(rec) 口径，
+//     湖女第 2~4 轮、挡刀 clamp 2~5 各自归格；未发车记录标注「剑 N · 未发车」；chip 支持点击纠错回写；
+//   ④默认记入回合改为「最早尚未记录查验/挡刀」的规则回合（firstUnrecordedRoundNo），已录回合自动顺延，
+//     手选回合仍然优先；
+//   ⑤index.html：引用 app-v253.min.js、style.css?v=v253，window.SW_VERSION 升 'v253'；
+//   ⑥sw.js：CACHE_NAME 升 avalon-pwa-v253，预缓存清单同步 './app-v253.min.js' 与 './style.css?v=v253'，缓存策略与路由逻辑不变。
 /* ==================== v252 ==================== */
 // v252（八项改动发版，本地全量校验后发布）：
 //   ①王者之剑 / 湖中女神道具卡选中态高亮（日 #F4C975 / 夜 #E8B95F，取自 #sel-unify --sel-fill）；
@@ -522,6 +535,11 @@ function initState(n) {
   state.gameNoText = '';         // v252：局次文案，如「今日第一局」
   state._autoLeaderPick = false; // v252：渲染阶段自动接任队长（不建撤销快照）
   state._ladyPickSel = -1;       // v252：湖中女神当前选中项（仅用于高亮）
+  state._ladyRoundSel = null;    // v252：湖中女神手选记入回合（0-based，null=按规则推断）
+state._evSelScope = null;      // v252：手选回合所属面板作用域，换面板自动回默认
+  state._flipRoundSel = null;    // v252：挡刀手选记入回合（0-based，null=按规则推断）
+  state._ladyHolderTarget = null;// v252：持剑者弹窗内联湖女验人的已选目标（改选回合时回显）
+  state._flipModeRound = 0;      // v252：挡刀录入面板所在组队回合（改选回合时回显）
   state._assassinPickTarget = null;
   state._assassinAfterRound = null;
   state.lancelotFlipped = false;
@@ -1010,6 +1028,7 @@ function toRecordV2(record) {
   if (record.identities) v2.ids = record.identities.map(function(id) { return { n: id.name, r: id.role, i: id.index }; });
   if (record.lancelotFlips) v2.lf = record.lancelotFlips;
   if (record.lancelotRoundFlips) v2.lrf = record.lancelotRoundFlips;   // v252
+  if (record.lancelotFlipRounds && record.lancelotFlipRounds.length) v2.lfr = record.lancelotFlipRounds; // 逐回合挡刀事件
   if (record.lancelotFlipCount !== undefined) v2.lfc = record.lancelotFlipCount;   // v252
   if (record.activeRoles) v2.ar = record.activeRoles;
   if (record.roundTendencies) v2.rt = record.roundTendencies;
@@ -1027,7 +1046,10 @@ function toRecordV2(record) {
     if (m.failVoters && m.failVoters.length) vm.fv = m.failVoters;
     if (m.launchFailures !== undefined) vm.lf2 = m.launchFailures;
     if (m.launchAttempts) vm.la = m.launchAttempts.map(function(att) {
-      return { t: att.team, v: att.votes, ld: att.leader };
+      var va = { t: att.team, v: att.votes, ld: att.leader };
+      if (att.approved) va.ap = 1;                       // 是否发车成功
+      if (att.ex) va.ex = { hn: att.ex.holderName, u: att.ex.used, tn: att.ex.targetName };  // 该次组队持剑者快照
+      return va;
     });
     if (m.votes) vm.v = m.votes;
     return vm;
@@ -1037,7 +1059,9 @@ function toRecordV2(record) {
   });
   if (record.excaliburEnabled !== undefined) v2.ee = record.excaliburEnabled;
   if (record.excaliburHistory) v2.ex = record.excaliburHistory.map(function(e) {
-    return { r: e.round, ld: e.leader, ldn: e.leaderName, tm: e.team, h: e.holder, hn: e.holderName, u: e.used, t: e.target, tn: e.targetName, fr: e.feedbackRecorded, fbr: e.feedbackRound, fs: e.feedbackSpeaker, cd: e.claimedDirection, n: e.note };
+    var ve = { r: e.round, ld: e.leader, ldn: e.leaderName, tm: e.team, h: e.holder, hn: e.holderName, u: e.used, t: e.target, tn: e.targetName, fr: e.feedbackRecorded, fbr: e.feedbackRound, fs: e.feedbackSpeaker, cd: e.claimedDirection, n: e.note };
+    if (e.flipAfterResult) ve.far = e.flipAfterResult;   // 翻转后任务结果
+    return ve;
   });
   if (record.forceEnded) v2.fe = record.forceEnded;
   if (record.forceEndReason) v2.fer = record.forceEndReason;
@@ -1074,6 +1098,7 @@ function fromRecordV2(v2) {
   rec.identities = (v2.ids || []).map(function(id) { return { name: id.n, role: normRoleName(id.r), index: id.i }; });
   rec.lancelotFlips = v2.lf || {};
   rec.lancelotRoundFlips = v2.lrf || [];        // v252
+  rec.lancelotFlipRounds = v2.lfr || [];        // 逐回合挡刀事件
   rec.lancelotFlipCount = v2.lfc || 0;          // v252
   rec.activeRoles = v2.ar || [];
   rec.roundTendencies = v2.rt || [];
@@ -1091,13 +1116,18 @@ function fromRecordV2(v2) {
     // v192：失败票归属者；旧记录无该字段时为空数组，展示层统一兜底「—」
     rm.failVoters = (m.fv && m.fv.length) ? m.fv.slice() : [];
     if (m.lf2 !== undefined) rm.launchFailures = m.lf2;
-    if (m.la) rm.launchAttempts = m.la.map(function(att) { return { team: att.t || [], votes: att.v || {}, leader: att.ld }; });
+    if (m.la) rm.launchAttempts = m.la.map(function(att) {
+      var ra = { team: att.t || [], votes: att.v || {}, leader: att.ld, approved: att.ap === 1 };
+      if (att.ex) ra.ex = { holderName: att.ex.hn, used: (att.ex.u === true || att.ex.u === false) ? att.ex.u : null, targetName: att.ex.tn || '' };
+      else ra.ex = null;
+      return ra;
+    });
     if (m.v) rm.votes = m.v;
     return rm;
   });
   rec.ladyCheckHistory = (v2.lch || []).map(function(h) { return { round: h.r, holder: h.h, holderName: h.hn, target: h.t, targetName: h.tn, result: h.res, note: h.n || '', recordedAtRound: h.rr, recordedAtSpeaker: h.sp }; });
   rec.excaliburEnabled = !!v2.ee;
-  rec.excaliburHistory = (v2.ex || []).map(function(e) { return { round: e.r, leader: e.ld, leaderName: e.ldn, team: e.tm || [], holder: e.h, holderName: e.hn, used: e.u, target: e.t, targetName: e.tn, feedbackRecorded: e.fr, feedbackRound: e.fbr, feedbackSpeaker: e.fs, claimedDirection: e.cd || '', note: e.n || '' }; });
+  rec.excaliburHistory = (v2.ex || []).map(function(e) { return { round: e.r, leader: e.ld, leaderName: e.ldn, team: e.tm || [], holder: e.h, holderName: e.hn, used: e.u, target: e.t, targetName: e.tn, feedbackRecorded: e.fr, feedbackRound: e.fbr, feedbackSpeaker: e.fs, claimedDirection: e.cd || '', note: e.n || '', flipAfterResult: e.far || null }; });
   rec.forceEnded = v2.fe || false;
   rec.forceEndReason = v2.fer || '';
   rec.forceEndTime = v2.fet || '';
@@ -1648,11 +1678,17 @@ function doStartGame() {
   state.gameNoText = '';         // v252：局次文案，如「今日第一局」
   state._autoLeaderPick = false; // v252：渲染阶段自动接任队长（不建撤销快照）
   state._ladyPickSel = -1;       // v252：湖中女神当前选中项（仅用于高亮）
+  state._ladyRoundSel = null;    // v252：湖中女神手选记入回合（0-based，null=按规则推断）
+state._evSelScope = null;      // v252：手选回合所属面板作用域，换面板自动回默认
+  state._flipRoundSel = null;    // v252：挡刀手选记入回合（0-based，null=按规则推断）
+  state._ladyHolderTarget = null;// v252：持剑者弹窗内联湖女验人的已选目标（改选回合时回显）
+  state._flipModeRound = 0;      // v252：挡刀录入面板所在组队回合（改选回合时回显）
   state._assassinPickTarget = null;
   state._assassinAfterRound = null;
   state.lancelotFlipped = false;
   state.lancelotFlipCount = 0;
   state.lancelotRoundFlips = [false, false, false, false, false];
+  state.lancelotFlipRounds = [];   // 逐回合挡刀事件（多轮反转各自归位）
   state.lancelotDrawResults = [false]; // index 0 = round 0, no draw before game starts
   // v252：今日第几局（跨刷新/跨会话当天累加，跨天归零）
   state.dailyGameNo = bumpTodayGameNo();
@@ -1814,6 +1850,8 @@ function _undoReplacer(key, val) {
       key === '_undoStack' || key === '_timerEnd') return undefined;
   // v252：渲染期临时标记不进快照，避免撤销后重复自动接任队长
   if (key === '_autoLeaderPick' || key === '_ladyPickSel') return undefined;
+  // v252：事件回合手选与面板临时态不进撤销快照，避免撤销后残留旧选择
+  if (key === '_ladyRoundSel' || key === '_flipRoundSel' || key === '_ladyHolderTarget' || key === '_flipModeRound' || key === '_evSelScope') return undefined;
   return val;
 }
 
@@ -3107,11 +3145,14 @@ function reopenCombinedModal() {
 }
 
 function onCombinedLadyCheck(targetIdx) {
+  evSelScopeBegin('lady-c|' + targetIdx);
   state._ladyPickSel = targetIdx;   // v252：供选中高亮
   _saveCombinedFeedback();
   closeModal();
   var h = '<h2>湖中女神验人结果</h2>';
-  h += '<p style="font-size:15px;margin-bottom:10px">查验目标：<strong style="color:var(--gold-light)">' + playerLabel(targetIdx) + '</strong></p>';
+  h += '<p style="font-size:15px;margin-bottom:6px">查验目标：<strong style="color:var(--gold-light)">' + playerLabel(targetIdx) + '</strong></p>';
+  // v252-本地：显式展示本次查验计入回合，可手动改选（默认＝录入时已完成使命任务轮数 clamp 2~4）
+  h += evRoundPickerHtml({ kind: 'lady', cur: ladyRoundIdxForUi(), label: '本次查验计入', fn: 'setLadyRoundSelCombined', args: [targetIdx] });
   h += '<p style="font-size:14px;margin-bottom:14px">该玩家的阵营是？</p>';
   h += '<div class="winner-toggle">';
   h += '<button class="winner-btn good" onclick="onCombinedRecordLady(' + targetIdx + ',\'good\')">好人方</button>';
@@ -3125,17 +3166,21 @@ function onCombinedRecordLady(targetIdx, result) {
   saveUndo();                        // v252：合并弹窗记录验人结果前建快照
   closeModal();
   var holderIdx = state.ladyLakeHolder;
+  // 生效回合＝手选优先，否则按录入时已完成使命任务轮数 clamp 2~4（第3轮才录入也归第2轮结束）
+  var _ladyEff = ladyRoundIdxForUi();
   state.ladyLakeChecks.push({
-    round: state.currentRound,
+    round: _ladyEff,
     target: targetIdx,
     result: result,
-    holder: holderIdx
+    holder: holderIdx,
+    recordedAtRound: state.currentRound
   });
   state.ladyCheckHistory.push({
-    round: state.currentRound,
+    round: _ladyEff,
     holder: holderIdx,
     target: targetIdx,
-    result: result
+    result: result,
+    recordedAtRound: state.currentRound
   });
   state.ladyLakeHolder = targetIdx;
   if (!(targetIdx in state.tendencies)) state.tendencies[targetIdx] = 50;
@@ -3149,11 +3194,12 @@ function onCombinedRecordLady(targetIdx, result) {
   if (state.timerMode === 'per') state._modalPausedTimer = false;
   startTimer();
   renderStepPanel();
+  clearEventRoundSel();   // v252：写入完成清空手选临时态
 }
 
 function showLadyCheck() {
   if (!state.ladyOfLakeEnabled) return;
-  if (state.currentRound < 3) return;
+  if (state.currentRound < 2) return;   // 第2轮任务结束后开始查验
   var pc = state.playerCount;
   var h = '<h2>湖中女神验人</h2>';
   h += '<p class="sub" style="font-size:13px;color:var(--text-dim);margin-bottom:12px">选择一名其他玩家查验阵营（好人方/反方）</p>';
@@ -3173,13 +3219,16 @@ function skipLadyCheck() {
 }
 
 function doLadyCheck(targetIdx) {
+  evSelScopeBegin('lady-p|' + targetIdx);
   state._ladyPickSel = targetIdx;   // v252：供选中高亮
   closeModal();
   var pc = state.playerCount;
   // Determine faction: we need to simulate - in the assistant context we don't know real roles
   // Show a modal to let the user input the real result
   var h = '<h2>湖中女神验人结果</h2>';
-  h += '<p style="font-size:15px;margin-bottom:10px">查验目标：<strong style="color:var(--gold-light)">' + playerLabel(targetIdx) + '</strong></p>';
+  h += '<p style="font-size:15px;margin-bottom:6px">查验目标：<strong style="color:var(--gold-light)">' + playerLabel(targetIdx) + '</strong></p>';
+  // v252-本地：显式展示本次查验计入回合，可手动改选
+  h += evRoundPickerHtml({ kind: 'lady', cur: ladyRoundIdxForUi(), label: '本次查验计入', fn: 'setLadyRoundSelPlain', args: [targetIdx] });
   h += '<p style="font-size:14px;margin-bottom:14px">该玩家的阵营是？</p>';
   h += '<div class="winner-toggle">';
   h += '<button class="winner-btn good" onclick="recordLadyCheck(' + targetIdx + ',\'good\')">&#128737; 好人方</button>';
@@ -3194,18 +3243,22 @@ function recordLadyCheck(targetIdx, result) {
   closeModal();
   var holderIdx = state.ladyLakeHolder;
   var holderLabel = playerLabel(holderIdx);
+  // 生效回合＝手选优先，否则按录入时已完成使命任务轮数 clamp 2~4
+  var _ladyEff2 = ladyRoundIdxForUi();
   state.ladyLakeChecks.push({
-    round: state.currentRound,
+    round: _ladyEff2,
     target: targetIdx,
     result: result,
-    holder: holderIdx
+    holder: holderIdx,
+    recordedAtRound: state.currentRound
   });
     // ① 指定持剑者
   state.ladyCheckHistory.push({
-    round: state.currentRound,
+    round: _ladyEff2,
     holder: holderIdx,
     target: targetIdx,
-    result: result
+    result: result,
+    recordedAtRound: state.currentRound
   });
   state.ladyLakeHolder = targetIdx;
   // Update tendencies based on lady check
@@ -3220,6 +3273,7 @@ function recordLadyCheck(targetIdx, result) {
   renderGame();
   toast(holderLabel + '验' + playerLabel(targetIdx) + ' → ' + resultLabel + '，头衔已传递');
   resumePerSpeakerTimer();
+  clearEventRoundSel();   // v252：写入完成清空手选临时态
 }
 
 /* 湖中女神发言环节内联验人界面 */
@@ -3238,9 +3292,9 @@ function doLadyCheckInline(result) {
 }
 
 function undoLadyCheck(round) {
-  // 撤销本轮湖中女神查验
+  // 撤销本轮湖中女神查验（生效回合被 clamp 后仍能按录入回合精确删除）
   for (var i = state.ladyLakeChecks.length - 1; i >= 0; i--) {
-    if (state.ladyLakeChecks[i].round === round) {
+    if (state.ladyLakeChecks[i].round === round || state.ladyLakeChecks[i].recordedAtRound === state.currentRound) {
       var c = state.ladyLakeChecks[i];
     // ① 指定持剑者
       if (c.result === 'good' && (c.target in state.tendencies)) {
@@ -3256,7 +3310,7 @@ function undoLadyCheck(round) {
   }
   // 也移除 ladyCheckHistory 中的对应记录
   for (var i = state.ladyCheckHistory.length - 1; i >= 0; i--) {
-    if (state.ladyCheckHistory[i].round === round) {
+    if (state.ladyCheckHistory[i].round === round || state.ladyCheckHistory[i].recordedAtRound === state.currentRound) {
       state.ladyCheckHistory.splice(i, 1);
       break;
     }
@@ -3478,6 +3532,9 @@ function showExcaliburHolderModal(round, ladyTarget) {
   var m = state.missions[round];
   if (!m || !m.team || m.team.length === 0) { console.log('[holder] no team'); return; }
   var rec = ensureExcaliburRecord(round);
+  // v252：记住内联湖女验人的目标，改选回合时重开弹窗可回显
+  if (ladyTarget !== undefined) state._ladyHolderTarget = ladyTarget;
+  evSelScopeBegin('lady-h|' + round + '|' + (ladyTarget === undefined ? state._ladyHolderTarget : ladyTarget));
   var h = '<h2>王者之剑</h2>';
   // 湖中女神头衔传递给被验者
   console.log('[holder] checking prev excal feedback. round=' + round + ' hist=' + (state.excaliburHistory ? state.excaliburHistory.length : 0));
@@ -3509,7 +3566,9 @@ function showExcaliburHolderModal(round, ladyTarget) {
     if (ladyTarget !== undefined) {
       // 已选目标，显示验人结果选择（内联，不跳出弹窗）
       h += '<h2 style="color:var(--gold-light);margin-bottom:4px">湖中女神验人</h2>';
-      h += '<p style="font-size:13px;color:var(--text-dim);margin-bottom:8px">查验目标：<b style="color:var(--gold-light)">' + playerLabel(ladyTarget) + '</b> — 该玩家的阵营是？</p>';
+      h += '<p style="font-size:13px;color:var(--text-dim);margin-bottom:2px">查验目标：<b style="color:var(--gold-light)">' + playerLabel(ladyTarget) + '</b> — 该玩家的阵营是？</p>';
+      // v252-本地：显式展示本次查验计入回合，可手动改选
+      h += evRoundPickerHtml({ kind: 'lady', cur: ladyRoundIdxForUi(), label: '本次查验计入', fn: 'setLadyRoundSelHolder', args: [round] });
       h += '<div style="display:flex;gap:8px;margin-bottom:12px">';
       h += '<button class="winner-btn good" onclick="recordLadyCheckFromHolder(' + ladyTarget + ',\'good\',' + round + ')" style="flex:1">&#128737; 好人方</button>';
       h += '<button class="winner-btn evil" onclick="recordLadyCheckFromHolder(' + ladyTarget + ',\'evil\',' + round + ')" style="flex:1">&#128481; 反方</button>';
@@ -3545,18 +3604,21 @@ function recordLadyCheckFromHolder(targetIdx, result, round) {
   saveUndo();                        // v252：持剑者弹窗记录验人结果前建快照
   var holderIdx = state.ladyLakeHolder;
   var holderLabel = playerLabel(holderIdx);
-  // 记录验人
+  // 记录验人：生效回合＝手选优先，否则按录入时已完成使命任务轮数 clamp 2~4（不采用组队轮次）
+  var _ladyEff3 = ladyRoundIdxForUi();
   state.ladyLakeChecks.push({
-    round: state.currentRound,
+    round: _ladyEff3,
     target: targetIdx,
     result: result,
-    holder: holderIdx
+    holder: holderIdx,
+    recordedAtRound: state.currentRound
   });
   state.ladyCheckHistory.push({
-    round: state.currentRound,
+    round: _ladyEff3,
     holder: holderIdx,
     target: targetIdx,
-    result: result
+    result: result,
+    recordedAtRound: state.currentRound
   });
   state.ladyLakeHolder = targetIdx;
   // 更新倾向值（skip 不更新）
@@ -3569,6 +3631,8 @@ function recordLadyCheckFromHolder(targetIdx, result, round) {
   var resultLabel = result === 'good' ? '好人' : result === 'evil' ? '坏人' : '不报';
   toast(holderLabel + '验' + playerLabel(targetIdx) + ' → ' + resultLabel + '，头衔已传递');
   // 重新渲染持剑者弹窗（女神条件已不满足，不会再显示女神段）
+  state._ladyHolderTarget = null;
+  clearEventRoundSel();   // v252：写入完成清空手选临时态
   showExcaliburHolderModal(round);
 }
 
@@ -3711,7 +3775,9 @@ function buildExcaliburPreResultPanel(m) {
 function hasLadyClaimThisRound() {
   var arr = state.ladyCheckHistory || [];
   for (var i = 0; i < arr.length; i++) {
+    // 生效回合可能被 clamp 到更早回合，因此同时比对录入回合，避免同一轮重复弹出
     if (arr[i].round === state.currentRound) return true;
+    if (arr[i].recordedAtRound === state.currentRound) return true;
   }
   return false;
 }
@@ -3739,10 +3805,12 @@ function getPendingExcaliburFeedbacks() {
 }
 
 function buildLadySpeechCard() {
+  evSelScopeBegin('lady-s');
   var holder = state.ladyLakeHolder;
   var h = '<div class="speech-info-card lady-card">';
   h += '<div class="speech-info-title">湖中女神声明</div>';
   h += '<div class="speech-info-sub">持有人：<strong>' + playerLabel(holder) + '</strong>。请在其发言时记录口述验人结果。</div>';
+  h += evRoundPickerHtml({ kind: 'lady', cur: ladyRoundIdxForUi(), label: '本次查验计入', fn: 'setLadyRoundSelSpeech', args: [] });
   h += '<label class="speech-info-label">口述验人对象</label><select id="lady-speech-target" class="speech-info-select">';
   for (var i = 0; i < state.playerCount; i++) {
     if (i === holder) continue;
@@ -3769,10 +3837,13 @@ function saveLadySpeechClaim() {
   var result = resultEl.value;
   var note = noteEl ? noteEl.value : '';
   var speaker = (state.timerMode === 'per' && state.currentSpeakerIdx >= 0) ? state.speakerOrder[state.currentSpeakerIdx] : null;
-  var rec = { round: state.currentRound, holder: holder, target: target, result: result, note: note, recordedAtRound: state.currentRound, recordedAtSpeaker: speaker };
+  saveUndo();                        // v252：记录声明前建快照，手选回合可随撤销回退
+  // 生效回合＝手选优先，否则按规则推断（clamp 2~4）
+  var rec = { round: ladyRoundIdxForUi(), holder: holder, target: target, result: result, note: note, recordedAtRound: state.currentRound, recordedAtSpeaker: speaker };
   state.ladyLakeChecks.push(rec);
   state.ladyCheckHistory.push(rec);
   state.ladyLakeHolder = target;
+  clearEventRoundSel();              // v252：写入完成清空手选临时态
   toast('已记录湖中女神声明：' + playerLabel(holder) + ' → ' + playerLabel(target) + '：' + ladyClaimLabel(result));
   renderGame();
 }
@@ -4845,11 +4916,25 @@ function confirmVotes() {
   }
   saveUndo();
 
-  m.launchAttempts.push({
+  var _att = {
     team: m.team.slice(),
     votes: Object.assign({}, m.votes),
-    leader: m.leader
-  });
+    leader: m.leader,
+    approved: (approves > rejects)
+  };
+  // 每次组队都记录该次持剑者；未发车也保留，供历史/截图标注「剑在谁手上 · 未发车」
+  if (state.excaliburEnabled) {
+    var _exNow = getExcaliburRecord(state.currentRound);
+    if (_exNow && _exNow.holder != null && _exNow.holder >= 0) {
+      _att.ex = {
+        round: state.currentRound,
+        holderName: playerLabel(_exNow.holder),
+        used: (_exNow.used === true || _exNow.used === false) ? _exNow.used : null,
+        targetName: (_exNow.target != null && _exNow.target >= 0) ? playerLabel(_exNow.target) : ''
+      };
+    }
+  }
+  m.launchAttempts.push(_att);
 
   applyLaunchTendencies();
 
@@ -5030,6 +5115,12 @@ function finalizeMission() {
   state.speakerOrder = [];
   state.currentSpeakerIdx = -1;
   updateFinalTendencies();
+
+  // 王者之剑：记录翻转后的任务结果（供历史详情/截图展示）
+  if (state.excaliburEnabled) {
+    var _exFin = getExcaliburRecord(state.currentRound);
+    if (_exFin) _exFin.flipAfterResult = m.result;
+  }
 
   // Capture tendency snapshot for this round
   var snap = {};
@@ -5847,7 +5938,8 @@ function shuffleLancelotDeck() {
 }
 
 function applyLancelotAutoDraw(round) {
-  saveUndo();                       // v252：进入抽卡阶段前建快照（牌堆耗尽分支也能回退）
+  state._flipModeRound = round;     // v252：记住本次组队回合，改选计入回合后重开面板
+  evSelScopeBegin('flip-m|' + round);
   if (!state.lancelotDeck || state.lancelotDeck.length === 0) {
     showLancelotDrawToast(null, round);
     checkGameEnd();
@@ -5864,8 +5956,10 @@ function applyLancelotAutoDraw(round) {
   var remaining = state.lancelotDeck.length;
 
   // Mode selection modal
-  var html = '<h2>手动录入 · 第 ' + (round + 1) + ' 轮结束</h2>' +
+  var html = '<h2>挡刀录入 · 第 ' + (round + 1) + ' 轮结束</h2>' +
     '<p style="font-size:14px;text-align:center;color:var(--text-dim);margin:8px 0">剩余牌堆：' + remaining + ' 张（反转 ' + flipCount + ' / 未反转 ' + blankCount + '）</p>' +
+    // v252-本地：显式展示本次挡刀计入回合，可手动改选（默认＝录入时已完成使命任务轮数 clamp 2~5）
+    evRoundPickerHtml({ kind: 'flip', cur: flipRoundIdxForUi(round), label: '本次挡刀计入', fn: 'setFlipRoundSelMode', args: [] }) +
     '<div class="modal-actions" style="justify-content:center;gap:20px">' +
     '<button class="btn primary" id="lancelot-auto-draw-btn">自动抽卡</button>' +
     '<button class="btn" id="lancelot-manual-draw-btn">手动录入</button>' +
@@ -5886,6 +5980,8 @@ function applyLancelotAutoDraw(round) {
 
 function lancelotDoAutoDraw(round) {
   saveUndo();                       // v252：抽卡（含阵营反转）前建快照，保证可撤销回退
+  // 生效回合＝手选优先，否则按录入时已完成使命任务轮数 clamp 2~5（第3轮才录入也归第2轮结束）
+  round = flipRoundIdxForUi(round);
   var card = state.lancelotDeck.shift();
   if (state.lancelotDrawResults.length <= round) {
     for (var i = state.lancelotDrawResults.length; i <= round; i++) state.lancelotDrawResults.push(null);
@@ -5895,7 +5991,9 @@ function lancelotDoAutoDraw(round) {
     state.lancelotFlipCount++;
     state.lancelotFlipped = (state.lancelotFlipCount % 2 !== 0);
     state.lancelotRoundFlips[round] = true;
+    recordFlipRound(round);         // 逐回合事件，多轮反转各自归位
   }
+  clearEventRoundSel();             // v252：写入完成清空手选临时态
   showLancelotDrawToast(card, round);
   console.log('[debug-lancelotDraw] lancelot round=' + round + ' card=' + card + ' currentRound before checkGameEnd=' + state.currentRound);
   checkGameEnd();
@@ -5904,6 +6002,7 @@ function lancelotDoAutoDraw(round) {
 }
 
 function lancelotShowManualModal(round) {
+  evSelScopeBegin('flip-n|' + round);
   // Re-count in case of edge cases
   var flipCount = 0, blankCount = 0;
   for (var i = 0; i < state.lancelotDeck.length; i++) {
@@ -5917,11 +6016,13 @@ function lancelotShowManualModal(round) {
   var flipCard = '<div style="width:72px;height:72px;margin:0 auto 6px;border-radius:50%;overflow:hidden;border:2px solid #ff3030"><img src="images/兰斯洛特转移.png?v=3" style="width:100%;height:100%;object-fit:cover"></div>';
   var blankCard = '<div style="width:72px;height:72px;margin:0 auto 6px;border-radius:50%;background:rgba(150,150,150,0.2);border:2px solid #777;display:flex;align-items:center;justify-content:center;font-size:36px;color:#aaa">&#9675;</div>';
 
-  var html = '<h2>手动录入 · 第 ' + (round + 1) + ' 轮结束</h2>' +
+  var html = '<h2>挡刀录入 · 第 ' + (round + 1) + ' 轮结束</h2>' +
     '<p style="font-size:13px;text-align:center;color:var(--text-dim);margin:6px 0">请选择实际抽到的卡牌</p>' +
+    // v252-本地：显式展示本次挡刀计入回合，可手动改选
+    evRoundPickerHtml({ kind: 'flip', cur: flipRoundIdxForUi(round), label: '本次挡刀计入', fn: 'setFlipRoundSelManual', args: [] }) +
     '<div class="modal-actions" style="justify-content:center;gap:20px;flex-wrap:wrap">' +
-    '<button class="btn" id="lancelot-manual-flip"' + flipDisabled + '>' + flipCard + '<span style="font-weight:700;color:var(--red-bright)">反转</span>' + (flipCount === 0 ? '<br><span style="font-size:10px;color:var(--text-dim)">已抽完</span>' : '') + '</button>' +
-    '<button class="btn" id="lancelot-manual-blank"' + blankDisabled + '>' + blankCard + '<span>未反转</span>' + (blankCount === 0 ? '<br><span style="font-size:10px;color:var(--text-dim)">已抽完</span>' : '') + '</button>' +
+    '<button class="btn" id="lancelot-manual-flip"' + flipDisabled + '>' + flipCard + '<span style="font-weight:700;color:var(--red-bright)">挡刀</span>' + (flipCount === 0 ? '<br><span style="font-size:10px;color:var(--text-dim)">已抽完</span>' : '') + '</button>' +
+    '<button class="btn" id="lancelot-manual-blank"' + blankDisabled + '>' + blankCard + '<span>未挡刀</span>' + (blankCount === 0 ? '<br><span style="font-size:10px;color:var(--text-dim)">已抽完</span>' : '') + '</button>' +
     '</div>' +
     '<div class="modal-actions" style="margin-top:6px"><button class="btn" onclick="closeModal();applyLancelotAutoDraw(' + round + ')" style="font-size:12px">← 返回选择模式</button></div>';
 
@@ -5943,11 +6044,13 @@ function lancelotShowManualModal(round) {
 
 function lancelotDoManualDraw(round, isFlip) {
   saveUndo();                       // v252：手动录入（含阵营反转）前建快照
+  // 生效回合＝手选优先，否则按录入时已完成使命任务轮数 clamp 2~5
+  round = flipRoundIdxForUi(round);
   var idx = -1;
   for (var i = 0; i < state.lancelotDeck.length; i++) {
     if (state.lancelotDeck[i] === isFlip) { idx = i; break; }
   }
-  if (idx === -1) return; // Safety guard
+  if (idx === -1) { clearEventRoundSel(); return; } // Safety guard
   state.lancelotDeck.splice(idx, 1);
 
   if (state.lancelotDrawResults.length <= round) {
@@ -5959,8 +6062,10 @@ function lancelotDoManualDraw(round, isFlip) {
     state.lancelotFlipCount++;
     state.lancelotFlipped = (state.lancelotFlipCount % 2 !== 0);
     state.lancelotRoundFlips[round] = true;
+    recordFlipRound(round);         // 逐回合事件，多轮反转各自归位
   }
 
+  clearEventRoundSel();             // v252：写入完成清空手选临时态
   showLancelotDrawToast(isFlip, round);
   checkGameEnd();
   renderGame();
@@ -5969,7 +6074,7 @@ function lancelotDoManualDraw(round, isFlip) {
 function showLancelotDrawToast(card, round) {
   if (card === null) {
     showModal(
-      '<h2>兰斯洛特抽卡</h2>' +
+      '<h2>挡刀判定</h2>' +
       '<p style="font-size:16px;text-align:center;margin:10px 0">第 ' + (round + 1) + ' 轮结束</p>' +
       '<p style="font-size:14px;text-align:center;color:var(--orange)">牌堆已耗尽，本轮无法抽卡</p>' +
       '<div class="modal-actions"><button class="btn" onclick="closeModal()">确定</button></div>'
@@ -5981,15 +6086,15 @@ function showLancelotDrawToast(card, round) {
     ? '<div style="width:100px;height:100px;margin:12px auto;border-radius:50%;overflow:hidden;border:3px solid #ff3030;box-shadow:0 0 30px rgba(255,48,48,0.7);animation:lancelot-draw-reveal 0.6s ease-out"><img src="images/兰斯洛特转移.png?v=3" style="width:100%;height:100%;object-fit:cover"></div>'
     : '<div style="width:100px;height:100px;margin:12px auto;border-radius:50%;background:rgba(150,150,150,0.2);border:3px solid #777;display:flex;align-items:center;justify-content:center;font-size:42px;color:#aaa;animation:lancelot-draw-reveal 0.6s ease-out">&#9675;</div>';
   var msg = isFlip
-    ? '<span style="color:var(--red-bright);font-weight:700">反转卡！阵营反转</span>'
-    : '<span style="color:var(--text-dim)">未反转，无变化</span>';
+    ? '<span style="color:var(--red-bright);font-weight:700">挡刀卡！阵营反转</span>'
+    : '<span style="color:var(--text-dim)">未挡刀，无变化</span>';
   var statusNote = isFlip
     ? (state.lancelotFlipped ? '（当前状态：已反转）' : '（第2次翻转，恢复原阵营）')
     : '';
   var remaining = state.lancelotDeck ? state.lancelotDeck.length : 0;
 
   showModal(
-    '<h2>兰斯洛特抽卡 · 第 ' + (round + 1) + ' 轮结束</h2>' +
+    '<h2>挡刀判定 · 第 ' + (round + 1) + ' 轮结束</h2>' +
     cardDisplay +
     '<p style="font-size:16px;text-align:center;margin:8px 0">' + msg + ' ' + statusNote + '</p>' +
     '<p style="font-size:12px;text-align:center;color:var(--text-dim)">剩余牌堆：' + remaining + ' 张</p>' +
@@ -6072,6 +6177,7 @@ function saveGameRecord() {
     identities: identities,
     lancelotFlips: lancelotFlips,
     lancelotRoundFlips: (state.lancelotRoundFlips || []).slice(),  // v252：逐回合变节标记（下标=回合，0-based）
+    lancelotFlipRounds: (state.lancelotFlipRounds || []).slice(), // 逐回合挡刀事件（生效回合，0-based）
     lancelotFlipCount: state.lancelotFlipCount || 0,               // v252：变节次数（偶数次=最终未变节）
     activeRoles: state.activeRoles.slice(),
     roundTendencies: state.roundTendencies || [],
@@ -6102,7 +6208,9 @@ function saveGameRecord() {
               acc[playerLabel(parseInt(k))] = att.votes[k];
               return acc;
             }, {}),
-            leader: playerLabel(att.leader)
+            leader: playerLabel(att.leader),
+            approved: att.approved === true,
+            ex: att.ex ? { round: att.ex.round, holderName: att.ex.holderName, used: att.ex.used, targetName: att.ex.targetName } : null
           };
         }),
         votes: Object.keys(m.votes || {}).reduce(function(acc, k) {
@@ -6140,7 +6248,8 @@ function saveGameRecord() {
         feedbackRound: e.feedbackRound,
         feedbackSpeaker: e.feedbackSpeaker,
         claimedDirection: e.claimedDirection || '',
-        note: e.note || ''
+        note: e.note || '',
+        flipAfterResult: e.flipAfterResult || null
       };
     })
   };
@@ -7411,11 +7520,253 @@ function missionFailLabel(m) {
   return (t === '票数未记录') ? '失败（票数未记录）' : '失败 ' + t;
 }
 
-/* ==================== v252：兰斯洛特变节标记按回合归位 ====================
-   数据来源：记录内 lancelotRoundFlips（下标 = mission.round，0-based，true 表示该回合结束后抽到反转）。
-   返回 { byRound: {回合下标: [变节条目]}, legacy: [旧记录条目], hasRoundData, lancelotCount }
-   - 有逐回合数据：变节标记落在对应回合单元格内；
-   - 旧记录（无逐回合数据）：只给出 legacy 列表，由调用方标注“回合未记录”，不再单独浮在回合列表外。 */
+/* ==================== v252-本地：三类事件（湖中女神 / 王者之剑 / 挡刀）回合归属 ====================
+   口径（严格按事件生效回合，而非录入时间）：
+   - 湖中女神：第2轮任务结束后开始查验，之后第3、4轮任务结束各一次；
+               生效回合 = 录入时已完成的使命任务轮数，clamp 2~4。
+   - 反转（玩家可见文案统一「挡刀」）：同样在任务结束后进行；
+               生效回合 = 录入时已完成的使命任务轮数，clamp 2~5；多轮反转各自归各自回合。
+   - 王者之剑：每次提出队伍都要记录持剑者（剑交队内另一名玩家）；未发车也要记录。
+   本段提供 0-based 回合下标（mission.round 口径）。 */
+function clampRoundNo(v, lo, hi) {
+  v = parseInt(v, 10);
+  if (isNaN(v)) v = lo;
+  if (v < lo) v = lo;
+  if (v > hi) v = hi;
+  return v;
+}
+
+// 已完成使命任务轮数（以 missions[i].result 是否已记录为准）
+function completedMissionCount() {
+  var ms = (typeof state !== 'undefined' && state && state.missions) ? state.missions : [];
+  var n = 0;
+  for (var i = 0; i < ms.length; i++) { if (ms[i] && ms[i].result) n++; }
+  return n;
+}
+
+/* v252-本地：默认计入回合改为「已完成轮次范围内第一个尚未记录事件的规则回合」
+   —— 跨轮补录（第2轮结束没录、到第3轮才录）时默认值直接落到第2轮结束，不再跑到当前轮。
+   recorded 为「已录事件的 0-based 回合下标」集合；base 为规则基准轮（1-based）。
+   顺延顺序：先在 [lo, base] 内找第一个无记录回合；base 内已录满则继续在 (base, hi] 内顺延；
+   全部录满才回落到 base（与「若 2~4 轮都已有记录则用 base」一致）。 */
+function firstUnrecordedRoundNo(baseNo, lo, hi, recorded) {
+  var base = clampRoundNo(baseNo, lo, hi);
+  var r;
+  for (r = lo; r <= base; r++) { if (!recorded[r - 1]) return r; }
+  for (r = base + 1; r <= hi; r++) { if (!recorded[r - 1]) return r; }
+  return base;
+}
+
+// 已录湖中女神查验的回合集合（0-based）：good/evil/skip/refused/unknown 等任何已录结果都算已录
+function ladyRecordedRoundSet() {
+  var out = {};
+  if (typeof state === 'undefined' || !state) return out;
+  var lists = [];
+  if (state.ladyCheckHistory && state.ladyCheckHistory.length) lists.push(state.ladyCheckHistory);
+  if (state.ladyLakeChecks && state.ladyLakeChecks.length) lists.push(state.ladyLakeChecks);
+  for (var li = 0; li < lists.length; li++) {
+    var arr = lists[li];
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i];
+      if (!it) continue;
+      var rr = parseInt(it.round, 10);
+      if (!isNaN(rr) && rr >= 0) out[rr] = true;
+    }
+  }
+  return out;
+}
+
+// 已录挡刀/反转事件的回合集合（0-based）；兼容仅有下标布尔数组的旧存档
+function flipRecordedRoundSet() {
+  var out = {};
+  if (typeof state === 'undefined' || !state) return out;
+  var rs = state.lancelotFlipRounds || [];
+  for (var i = 0; i < rs.length; i++) {
+    var v = parseInt(rs[i], 10);
+    if (!isNaN(v) && v >= 0) out[v] = true;
+  }
+  var fl = state.lancelotRoundFlips || [];
+  for (var j = 0; j < fl.length; j++) {
+    if (fl[j] && j >= 0) out[j] = true;
+  }
+  return out;
+}
+
+// 湖中女神生效回合（0-based 下标）＝ 第 2~4 轮内第一个尚未记录查验的回合（跨轮补录直接归到最早未记的规则回合）
+function ladyEffectiveRoundIdx() {
+  return firstUnrecordedRoundNo(completedMissionCount(), 2, 4, ladyRecordedRoundSet()) - 1;
+}
+
+// 反转/挡刀生效回合（0-based 下标）＝ 第 2~5 轮内第一个尚未记录挡刀事件的回合（基准轮仍按已完成轮数 clamp 2~5）
+function flipEffectiveRoundIdx(fallbackRound) {
+  var c = completedMissionCount();
+  if (c <= 0 && typeof fallbackRound === 'number' && fallbackRound >= 0) c = fallbackRound + 1;
+  return firstUnrecordedRoundNo(c, 2, 5, flipRecordedRoundSet()) - 1;
+}
+
+// 逐回合反转事件（元素为 0-based 回合下标），支持多轮各自归位
+function recordFlipRound(idx) {
+  if (!state.lancelotFlipRounds || !state.lancelotFlipRounds.length) state.lancelotFlipRounds = [];
+  if (state.lancelotFlipRounds.indexOf(idx) === -1) state.lancelotFlipRounds.push(idx);
+}
+
+/* ---------- v252-本地：事件归属回合可纠正 ----------
+   1) 录入确认面板显式展示「本次计入：第N轮结束」，并允许手动改选（手选优先于规则推断）
+   2) 历史详情 chip 点击即可轻量纠错，改完立刻按新回合重开详情（截图读取同一记录口径）
+   范围：湖中女神 第2~第4轮结束；挡刀/反转 第2~第5轮结束 */
+var EV_LADY_ROUND = { lo: 2, hi: 4, name: '湖中女神' };
+var EV_FLIP_ROUND = { lo: 2, hi: 5, name: '挡刀' };
+
+function evRoundRange(kind) { return (kind === 'flip') ? EV_FLIP_ROUND : EV_LADY_ROUND; }
+
+// 校验手选值（存 0-based 下标）；空/越界视为未手选
+function evSelIdx(v, rg) {
+  if (v === null || v === undefined || v === '') return null;
+  var n = parseInt(v, 10);
+  if (isNaN(n) || n < rg.lo - 1 || n > rg.hi - 1) return null;
+  return n;
+}
+
+// 湖中女神本次记入回合（0-based）：手选优先，否则 ladyEffectiveRoundIdx()
+function ladyRoundIdxForUi() {
+  var s = evSelIdx(state._ladyRoundSel, EV_LADY_ROUND);
+  return (s !== null) ? s : ladyEffectiveRoundIdx();
+}
+
+// 挡刀本次记入回合（0-based）：手选优先，否则 flipEffectiveRoundIdx()
+function flipRoundIdxForUi(fallbackRound) {
+  var s = evSelIdx(state._flipRoundSel, EV_FLIP_ROUND);
+  return (s !== null) ? s : flipEffectiveRoundIdx(fallbackRound);
+}
+
+function clearEventRoundSel() {
+  state._ladyRoundSel = null;
+  state._flipRoundSel = null;
+  state._evSelScope = null;
+}
+
+/* v252-本地：手选回合只在同一录入面板内保留，换一次录入自动回到规则默认值，避免串用上次手选 */
+function evSelScopeBegin(scope) {
+  if (state._evSelScope !== scope) {
+    state._ladyRoundSel = null;
+    state._flipRoundSel = null;
+    state._evSelScope = scope;
+  }
+}
+
+// 录入面板顶部「本次查验/挡刀计入：第N轮结束」+ 手动改选按钮组
+function evRoundPickerHtml(o) {
+  var rg = evRoundRange(o.kind);
+  var cur = (o.cur === null || o.cur === undefined) ? (rg.lo - 1) : o.cur;
+  var args = (o.args && o.args.length) ? (',' + o.args.join(',')) : '';
+  var h = '<div style="margin:12px 0 4px;padding:8px 10px;border:1px dashed rgba(255,255,255,0.18);border-radius:8px;text-align:left">';
+  h += '<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px">' + o.label
+    + '：<b style="color:var(--gold-light);font-size:13px">\u7b2c' + (cur + 1) + '\u8f6e\u7ed3\u675f</b>'
+    + '<span style="font-size:11px;color:var(--text-dim)">（' + (o.hint || '\u9ed8\u8ba4\u6309\u89c4\u5219\u63a8\u65ad\uff0c\u53ef\u624b\u52a8\u6539\u9009') + '）</span></div>';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap">';
+  for (var r = rg.lo; r <= rg.hi; r++) {
+    var on = (r - 1 === cur);
+    h += '<button class="btn ' + (on ? 'primary' : '') + '" style="flex:1;min-width:66px;font-size:12px;padding:6px 4px" '
+      + 'onclick="' + o.fn + '(' + r + args + ')">\u7b2c' + r + '\u8f6e\u7ed3\u675f' + (on ? ' \u2713' : '') + '</button>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+// 手选回合的入口（改选后重开同一面板，流程不中断）
+function setLadyRoundSelCombined(r, targetIdx) {
+  state._ladyRoundSel = parseInt(r, 10) - 1;
+  onCombinedLadyCheck(targetIdx);
+}
+function setLadyRoundSelPlain(r, targetIdx) {
+  state._ladyRoundSel = parseInt(r, 10) - 1;
+  doLadyCheck(targetIdx);
+}
+function setLadyRoundSelHolder(r, round) {
+  state._ladyRoundSel = parseInt(r, 10) - 1;
+  showExcaliburHolderModal(round, state._ladyHolderTarget);
+}
+function setFlipRoundSelMode(r) {
+  state._flipRoundSel = parseInt(r, 10) - 1;
+  applyLancelotAutoDraw(state._flipModeRound || 0);
+}
+function setFlipRoundSelManual(r) {
+  state._flipRoundSel = parseInt(r, 10) - 1;
+  lancelotShowManualModal(state._flipModeRound || 0);
+}
+function setLadyRoundSelSpeech(r) {
+  state._ladyRoundSel = parseInt(r, 10) - 1;
+  renderStepPanel();
+}
+
+/* 历史记录原始存储形态（v2 短键 lch/lfr/lrf 或长字段）的回合读写 */
+function recordFlipRoundsRead(raw) {
+  if (!raw) return [];
+  var src2 = (raw.lfr && raw.lfr.length) ? raw.lfr : ((raw.lancelotFlipRounds && raw.lancelotFlipRounds.length) ? raw.lancelotFlipRounds : []);
+  var out = [];
+  for (var i = 0; i < src2.length; i++) {
+    var v = parseInt(src2[i], 10);
+    if (!isNaN(v) && v >= 0) out.push(v);
+  }
+  return out;
+}
+function recordFlipRoundsWrite(raw, rounds) {
+  var arr = rounds.slice();
+  if ((raw.lfr !== undefined) || (raw.lancelotFlipRounds === undefined)) raw.lfr = arr; else raw.lancelotFlipRounds = arr;
+  var nf = [];
+  for (var i = 0; i < arr.length; i++) {
+    var q = parseInt(arr[i], 10);
+    if (!isNaN(q) && q >= 0) nf[q] = true;
+  }
+  if ((raw.lrf !== undefined) || (raw.lancelotRoundFlips === undefined)) raw.lrf = nf; else raw.lancelotRoundFlips = nf;
+}
+function recordLadyRoundWrite(raw, i, nr) {
+  if (raw.lch && raw.lch[i]) { raw.lch[i].r = nr; return true; }
+  if (raw.ladyCheckHistory && raw.ladyCheckHistory[i]) { raw.ladyCheckHistory[i].round = nr; return true; }
+  return false;
+}
+
+/* 哪些回合的 chips 会被任务卡消费；未被消费的回合不允许丢弃（截图/详情共用） */
+function consumedChipRounds(rec, ev) {
+  var used = {};
+  var ms = (rec && rec.missions) ? rec.missions : [];
+  for (var i = 0; i < ms.length; i++) {
+    var m = ms[i];
+    if (!m) continue;
+    var r = (m.round != null) ? m.round : i;
+    var chips = ev.byRound[r] || ev.byRound[i] || null;
+    var hasAtt = !!(m.launchAttempts && m.launchAttempts.length);
+    if (!m.result && !hasAtt && !(chips && chips.length)) continue;
+    used[String(r)] = true;
+    used[String(i)] = true;
+  }
+  return used;
+}
+function orphanEventChips(rec, ev) {
+  var e = ev || roundEventChips(rec);
+  var used = consumedChipRounds(rec, e);
+  var out = [];
+  for (var k in e.byRound) {
+    if (used[String(k)]) continue;
+    var arr = e.byRound[k];
+    var rn = parseInt(k, 10);
+    for (var i = 0; i < arr.length; i++) out.push({ round: rn, chip: arr[i] });
+  }
+  out.sort(function(a, b) { return a.round - b.round; });
+  return out;
+}
+
+// 「4号 阿弟」→「4号」，用于紧凑 chip 文案
+function numLabelOf(label) {
+  if (label === null || label === undefined) return '';
+  var t = String(label);
+  var m = t.match(/^(\d+)\s*号/);
+  return m ? (m[1] + '号') : t;
+}
+
+/* 兰斯洛特反转（玩家可见文案统一「挡刀」，不输出角色名）按回合归位
+   数据来源优先级：lancelotFlipRounds（逐回合事件） > lancelotRoundFlips（下标布尔） > lancelotFlips（旧记录最终状态）
+   返回 { byRound: {回合下标: [条目]}, legacy: [旧记录条目], hasRoundData, lancelotCount } */
 function lancelotFlipInfo(rec) {
   var out = { byRound: {}, legacy: [], hasRoundData: false, lancelotCount: 0 };
   if (!rec) return out;
@@ -7431,24 +7782,31 @@ function lancelotFlipInfo(rec) {
     }
   }
   out.lancelotCount = lant.length;
+  // 玩家可见文案：不泄露角色名，统一「挡刀」
   function mk(p) {
-    var origF = ROLE_CATEGORY[p.role] || getPlayerFaction(p.role);
-    var afterL = (origF === 'good') ? '红方（坏人）' : (origF === 'evil') ? '蓝方（好人）' : '?';
-    return { num: p.num, role: p.role, name: p.name, after: afterL,
-             text: p.num + '号 ' + p.role + ' → ' + afterL };
+    return { num: p.num, name: p.name, text: p.num + '号 挡刀（阵营被反转）' };
   }
-  var rf = rec.lancelotRoundFlips;
-  if (rf && rf.length) {
+  var rounds = [];
+  if (rec.lancelotFlipRounds && rec.lancelotFlipRounds.length) {
+    for (var q = 0; q < rec.lancelotFlipRounds.length; q++) {
+      var qv = parseInt(rec.lancelotFlipRounds[q], 10);
+      if (!isNaN(qv) && qv >= 0) rounds.push(qv);
+    }
+  } else if (rec.lancelotRoundFlips && rec.lancelotRoundFlips.length) {
+    for (var rr = 0; rr < rec.lancelotRoundFlips.length; rr++) {
+      if (rec.lancelotRoundFlips[rr]) rounds.push(rr);
+    }
+  }
+  if (rounds.length) {
     out.hasRoundData = true;
-    for (var rr = 0; rr < rf.length; rr++) {
-      if (!rf[rr]) continue;
+    for (var r2 = 0; r2 < rounds.length; r2++) {
       var list = [];
       for (var li = 0; li < lant.length; li++) list.push(mk(lant[li]));
-      out.byRound[rr] = list;
+      out.byRound[rounds[r2]] = (out.byRound[rounds[r2]] || []).concat(list);
     }
     return out;
   }
-  // 旧记录兜底：仅有最终变节状态，无回合信息
+  // 旧记录兜底：仅有最终反转状态，无回合信息
   if (rec.lancelotFlips) {
     for (var key in rec.lancelotFlips) {
       if (!rec.lancelotFlips[key]) continue;
@@ -7466,6 +7824,106 @@ function lancelotFlipInfo(rec) {
   return out;
 }
 
+/* 单回合事件 chips：历史记录详情与截图共用同一口径，保证两处一致
+   返回 { byRound: { 回合下标: [chip] }, legacy: [chip] }
+   chip = { kind: 'lady'|'sword'|'flip', text: 展示文本, tip: title 提示 } */
+// v252-本地：把任务卡统一映射为「0-based 轮次索引」作为 chip 归档键。
+// 记录态 missions[i].round 为 1-based（j+1）；对局态 state.missions[i] 无 round 字段（用数组下标）。
+// 湖中女神 / 挡刀 chip 一律以 0-based 轮次索引归档，故此处统一转换，避免 1-based 与 0-based 混用导致
+// 同一 chip 在下一张任务卡重复出现、或本卡 chip 被 1-based 键遮蔽。
+function evMissionRoundKey(m, qi) {
+  var r = (m && m.round != null) ? parseInt(m.round, 10) : NaN;
+  if (isNaN(r)) return qi;          // 对局态：无 round 字段，直接用卡片下标
+  if (r === qi + 1) return qi;      // 记录态：1-based 轮号 -> 0-based 轮次索引
+  if (r === qi) return qi;          // 已是 0-based
+  return Math.max(0, r - 1);        // 轮次不连续（缺轮）时按 1-based 轮号折算
+}
+
+function roundEventChips(rec) {
+  var out = { byRound: {}, legacy: [] };
+  if (!rec) return out;
+  function pushAt(idx, chip) {
+    var i = parseInt(idx, 10);
+    if (isNaN(i) || i < 0) { out.legacy.push(chip); return; }
+    if (!out.byRound[i]) out.byRound[i] = [];
+    out.byRound[i].push(chip);
+  }
+  // ① 湖中女神（生效回合已在录入时按规则落格）
+  var lch = rec.ladyCheckHistory || [];
+  for (var a = 0; a < lch.length; a++) {
+    var lc = lch[a];
+    if (!lc) continue;
+    var hTxt = numLabelOf(lc.holderName) || ((lc.holder != null && lc.holder >= 0) ? (lc.holder + 1) + '号' : '?号');
+    var tTxt = numLabelOf(lc.targetName) || ((lc.target != null && lc.target >= 0) ? (lc.target + 1) + '号' : '?号');
+    var rl = lc.result === 'good' ? '好人' : (lc.result === 'evil' ? '反方' : (lc.result === 'skip' ? '不报' : (lc.result === 'unknown' ? '未说明' : (lc.result === 'refused' ? '拒绝说明' : '未记录'))));
+    var lchip = { kind: 'lady', text: '湖女 ' + hTxt + '→' + tTxt + ' ' + rl,
+      tip: '湖中女神：' + hTxt + ' 查验 ' + tTxt + ' → ' + rl,
+      fix: { kind: 'lady', arg: a } };   // v252-本地：arg = ladyCheckHistory 下标，供点击纠错
+    if (lc.round === null || lc.round === undefined) lchip.text = '湖女 ' + hTxt + '→' + tTxt + ' ' + rl;
+    pushAt(lc.round, lchip);
+  }
+  // ② 王者之剑：每次组队都记持剑者，未发车也标注
+  var ex = rec.excaliburHistory || [];
+  var ms = rec.missions || [];
+  var usedRec = {};
+  for (var e = 0; e < ex.length; e++) {
+    var er = ex[e];
+    if (!er) continue;
+    var eri = parseInt(er.round, 10);
+    if (!isNaN(eri) && eri >= 0 && !usedRec[eri]) usedRec[eri] = er;
+  }
+  for (var qi = 0; qi < ms.length; qi++) {
+    var m = ms[qi];
+    if (!m) continue;
+    var ridx = evMissionRoundKey(m, qi);   // v252-本地：统一为 0-based 轮次索引
+    var atts = m.launchAttempts || [];
+    for (var k = 0; k < atts.length; k++) {
+      var ee = atts[k] ? atts[k].ex : null;
+      if (!ee || !ee.holderName) continue;
+      var passed = (atts[k].approved === true);
+      if (passed) continue;   // 发车成功的持剑者由该回合最终记录统一输出，避免重复
+      pushAt(ridx, { kind: 'sword', text: '剑 ' + numLabelOf(ee.holderName) + ' · 未发车',
+        tip: '王者之剑：' + ee.holderName + ' 持剑（该次组队未发车）' });
+    }
+    var fin = usedRec[ridx] || null;
+    if (fin) {
+      var fh = fin.holderName || ((fin.holder != null && fin.holder >= 0) ? playerLabel(fin.holder) : '');
+      var ftxt = '剑 ' + (numLabelOf(fh) || '待指定');
+      var ftip = '王者之剑：' + (fh || '待指定') + ' 持剑';
+      if (fin.used === true) {
+        var ftn = fin.targetName || ((fin.target != null && fin.target >= 0) ? playerLabel(fin.target) : '');
+        ftxt += ' → ' + (numLabelOf(ftn) || '?号') + ' 已用';
+        ftip += '，对 ' + (ftn || '?') + ' 使用';
+      } else if (fin.used === false) {
+        ftxt += ' 未用';
+        ftip += '，未使用';
+      }
+      pushAt(ridx, { kind: 'sword', text: ftxt, tip: ftip });
+      delete usedRec[ridx];
+    }
+  }
+  // 无法归到任务卡的王者之剑记录（异常/旧记录）→ legacy
+  for (var ek in usedRec) {
+    var or = usedRec[ek];
+    var oh = or.holderName || ((or.holder != null && or.holder >= 0) ? playerLabel(or.holder) : '');
+    out.legacy.push({ kind: 'sword', text: '剑 ' + (numLabelOf(oh) || '待指定'),
+      tip: '王者之剑：' + (oh || '待指定') + '（回合未记录）' });
+  }
+  // ③ 反转 / 挡刀
+  var fi = lancelotFlipInfo(rec);
+  for (var rk in fi.byRound) {
+    var arr = fi.byRound[rk];
+    for (var x = 0; x < arr.length; x++) {
+      pushAt(rk, { kind: 'flip', text: '\u21A9 ' + arr[x].num + '号 挡刀',
+        tip: '第' + (parseInt(rk, 10) + 1) + '轮任务结束后挡刀：' + arr[x].num + '号（阵营被反转）',
+        fix: { kind: 'flip', arg: parseInt(rk, 10) } });   // v252-本地：arg = 原归属回合，供点击纠错
+    }
+  }
+  for (var lg = 0; lg < fi.legacy.length; lg++) {
+    out.legacy.push({ kind: 'flip', text: '挡刀 ' + fi.legacy[lg].num + '号', tip: '挡刀：' + fi.legacy[lg].num + '号（阵营被反转）' });
+  }
+  return out;
+}
 
 // v234：失败描述 + 归属括号，例「失败 ×1（1号 名字）」；无归属记录时只返回「失败 ×1」
 function missionFailLabelWithVoters(m) {
@@ -9519,6 +9977,54 @@ function closeHistoryModal() {
   if (overlay) overlay.remove();
 }
 
+/* v252-本地：历史详情 chip 轻量纠错——点击改事件归属回合，改完立即重开详情（截图读同一记录口径） */
+function fixEventChipRound(key, kind, arg) {
+  var rg = evRoundRange(kind);
+  var name = (kind === 'flip') ? '挡刀 / 反转' : '湖中女神验人';
+  var html = '<h2>纠正归属回合</h2>'
+    + '<p style="font-size:13px;text-align:center;color:var(--text-dim);margin:10px 0">' + name
+    + '：实际计入哪一轮任务结束？</p>'
+    + '<p style="font-size:12px;text-align:center;color:var(--text-dim);margin:0 0 8px">可选范围：第' + rg.lo + '~第' + rg.hi + '轮结束</p>'
+    + '<div class="modal-actions" style="justify-content:center;gap:8px;flex-wrap:wrap">';
+  for (var r = rg.lo; r <= rg.hi; r++) {
+    html += '<button class="btn" style="min-width:82px" onclick="applyEventChipFix(\'' + key + '\',\'' + kind + '\',' + parseInt(arg, 10) + ',' + r + ')">第' + r + '轮结束</button>';
+  }
+  html += '</div>'
+    + '<div class="modal-actions" style="margin-top:10px"><button class="btn" onclick="closeModal();openHistoryModal(\'' + key + '\')">取消</button></div>';
+  showModal(html);
+}
+
+function applyEventChipFix(key, kind, arg, r) {
+  var history = loadHistory();
+  var idx = resolveHistoryIdx(key, history);
+  if (idx < 0) { closeModal(); toast('未找到该条记录（可能已被删除）', 'warn'); return; }
+  var raw = history[idx];
+  var nr = parseInt(r, 10) - 1;
+  var done = false;
+  if (kind === 'lady') {
+    done = recordLadyRoundWrite(raw, parseInt(arg, 10), nr);
+  } else {
+    var from = parseInt(arg, 10);
+    var rounds = recordFlipRoundsRead(raw);
+    if (!rounds.length && from >= 0) rounds = [from];
+    var nrs = [];
+    for (var i = 0; i < rounds.length; i++) {
+      if (rounds[i] === from) continue;          // 移除旧归属回合
+      if (nrs.indexOf(rounds[i]) === -1) nrs.push(rounds[i]);
+    }
+    if (nrs.indexOf(nr) === -1) nrs.push(nr);    // 加入新归属回合（同一回合多次挡刀不重复建格）
+    nrs.sort(function(a, b) { return a - b; });
+    recordFlipRoundsWrite(raw, nrs);
+    done = true;
+  }
+  if (!done) { closeModal(); toast('该条记录无法修改归属回合', 'warn'); return; }
+  saveHistory(history);                          // 本地持久化（不涉及云端推送）
+  closeModal();
+  toast('已改为：第' + (nr + 1) + '轮结束');
+  openHistoryModal(key);                         // 立即按新回合重渲染详情（截图读同一记录）
+  if (typeof renderStats === 'function') renderStats();
+}
+
 function openHistoryModal(ref) {
   var history = loadHistory();
   var idx = resolveHistoryIdx(ref, history);
@@ -9591,28 +10097,53 @@ function openHistoryModal(ref) {
     h += '</div></div>';
   }
 
-  // c) Mission review
+  // c) Mission review（湖中女神 / 王者之剑 / 挡刀统一按回合集中在任务卡内展示）
+  var _evChips = roundEventChips(rec);
+  var _evLegacyHtml = '';
+  if (_evChips.legacy.length > 0) {
+    // v252-本地：旧记录逐项降级展示；挡刀等无回合项给出「补录回合」入口（湖女由下方独立区块处理）
+    var _lgRows = [];
+    for (var _lgi = 0; _lgi < _evChips.legacy.length; _lgi++) {
+      var _lgt = _evChips.legacy[_lgi] || {};
+      if (_lgt.kind === 'lady') continue;
+      var _lgBt = '';
+      if (_lgt.kind === 'flip') {
+        _lgBt = '<button class="btn small" style="margin-left:6px;font-size:11px;padding:2px 6px"'
+          + ' onclick="fixEventChipRound(\'' + _hKey + '\',\'flip\',-1)">补录回合</button>';
+      }
+      _lgRows.push(escAttr(_lgt.text || '') + '（旧记录未记录回合）' + _lgBt);
+    }
+    if (_lgRows.length > 0) {
+      _evLegacyHtml = '<div class="hci-flip-legacy-note">' + _lgRows.join('<br>') + '</div>';
+    }
+  }
   if (rec.missions && rec.missions.length > 0) {
     h += '<div>';
-    var _flipInfo = lancelotFlipInfo(rec);
     h += '<div class="hci-modal-section-title">任务回顾</div>';
-    if (_flipInfo.legacy.length > 0) {
-      var _lg = _flipInfo.legacy.map(function(it) { return it.num + '号'; }).join('、');
-      h += '<div class="hci-flip-legacy-note">兰斯洛特 ' + _lg + ' 变节（旧记录未记录回合）</div>';
-    }
+    h += _evLegacyHtml;
     h += '<div class="hci-mission-list">';
     for (var mi = 0; mi < rec.missions.length; mi++) {
       var m = rec.missions[mi];
-      if (!m.result && (!m.launchAttempts || m.launchAttempts.length === 0)) continue;
+      var _fRound = evMissionRoundKey(m, mi);
+      var _mChips = _evChips.byRound[_fRound] || null;
+      if (!m.result && (!m.launchAttempts || m.launchAttempts.length === 0) && !(_mChips && _mChips.length)) continue;
       h += '<div class="hci-mission-card">';
       h += '<div class="hci-mission-round">';
       h += '第' + (mi + 1) + '轮';
-      var _fRound = (m.round != null) ? m.round : mi;
-      var _fItems = _flipInfo.byRound[_fRound] || _flipInfo.byRound[mi] || null;
-      if (_fItems && _fItems.length) {
-        var _fNums = _fItems.map(function(it) { return it.num + '号'; }).join('、');
-        var _fTip = _fItems.map(function(it) { return it.text; }).join('；');
-        h += ' <span class="hci-flip-chip" title="' + escAttr(_fTip) + '">&#8617; ' + _fNums + ' 变节</span>';
+      if (_mChips && _mChips.length) {
+        for (var _ci = 0; _ci < _mChips.length; _ci++) {
+          var _ck = _mChips[_ci];
+          var _cls = 'hci-flip-chip' + (_ck.kind === 'lady' ? ' hci-ev-lady' : (_ck.kind === 'sword' ? ' hci-ev-sword' : ''));
+          // v252-本地：湖中女神 / 挡刀 chip 点击即可纠正归属回合，改完按新回合重开详情
+          var _fixAttr = '';
+          if (_ck.fix) {
+            // 内联样式保底（不依赖 style.css 是否被浏览器缓存）
+            _cls += ' hci-ev-fixable';
+            _fixAttr = ' style="cursor:pointer;text-decoration:underline dotted"'
+              + ' onclick="fixEventChipRound(\'' + _hKey + '\',\'' + _ck.fix.kind + '\',' + _ck.fix.arg + ')"';
+          }
+          h += ' <span class="' + _cls + '" title="' + escAttr(_ck.tip + (_ck.fix ? '（点击可修正归属回合）' : '')) + '"' + _fixAttr + '>' + escAttr(_ck.text) + '</span>';
+        }
       }
       if (m.result) {
         if (m.result === 'success' && m.shieldedFails) {
@@ -9709,17 +10240,26 @@ function openHistoryModal(ref) {
     h += '</div></div>';
   }
 
-  // d) Lady check
-  if (rec.ladyCheckHistory && rec.ladyCheckHistory.length > 0) {
+  // d) 湖中女神：已并入「任务回顾」各回合（chip）；无回合归属的旧记录在此降级展示
+  var _orphanLady = [];
+  if (rec.ladyCheckHistory) {
+    for (var li = 0; li < rec.ladyCheckHistory.length; li++) {
+      var _lc = rec.ladyCheckHistory[li];
+      if (!_lc) continue;
+      if (_lc.round === null || _lc.round === undefined || _lc.round === '') _orphanLady.push(_lc);
+    }
+  }
+  if (_orphanLady.length > 0) {
     h += '<div>';
     h += '<div class="hci-modal-section-title">湖中女神验人</div>';
-    for (var li = 0; li < rec.ladyCheckHistory.length; li++) {
-      var lc = rec.ladyCheckHistory[li];
+    for (var li2 = 0; li2 < _orphanLady.length; li2++) {
+      var lc = _orphanLady[li2];
       var holderNum = (lc.holder != null) ? (lc.holder + 1) + '号 ' : '';
       var targetNum = (lc.target != null) ? (lc.target + 1) + '号 ' : '';
-      var roundLabel = lc.round ? '第' + lc.round + '轮：' : '';
       var resultLabel = lc.result === 'good' ? '好人' : lc.result === 'evil' ? '反方' : (lc.result === 'skip' ? '不报' : (lc.result || '?'));
-      h += '<div class="hci-detail-row">' + roundLabel + holderNum + lc.holderName + ' 查验 ' + targetNum + lc.targetName + ' &#8594; <strong>' + resultLabel + '</strong></div>';
+      var _orphanFixIdx = (rec.ladyCheckHistory && rec.ladyCheckHistory.indexOf) ? rec.ladyCheckHistory.indexOf(lc) : li2;
+      h += '<div class="hci-detail-row">' + holderNum + lc.holderName + ' 查验 ' + targetNum + lc.targetName + ' &#8594; <strong>' + resultLabel + '</strong>（旧记录未记录回合）'
+        + '<button class="btn small" style="margin-left:6px;font-size:11px;padding:2px 6px" onclick="fixEventChipRound(\'' + _hKey + '\',\'lady\',' + _orphanFixIdx + ')">补录回合</button></div>';
     }
     h += '</div>';
   }
@@ -9736,18 +10276,16 @@ function openHistoryModal(ref) {
     h += '</div>';
   }
 
-  // f) Excalibur
-  if (rec.excaliburHistory && rec.excaliburHistory.length > 0) {
+  // f) 王者之剑：已并入「任务回顾」各回合（chip，含未发车持剑者）；
+  //    无法归到任务卡的记录走 _evLegacyHtml 降级展示，此处不再单独成段
+
+  // g) 挡刀（阵营反转）不再单独成段，已随 roundEventChips 移入「任务回顾」对应回合
+  if ((!rec.missions || rec.missions.length === 0) && _evLegacyHtml) {
     h += '<div>';
-    h += '<div class="hci-modal-section-title">王者之剑</div>';
-    for (var exIdx = 0; exIdx < rec.excaliburHistory.length; exIdx++) {
-      var ex = rec.excaliburHistory[exIdx];
-      h += '<div class="hci-detail-row">' + (ex.holderName || ex.holder) + ' &#8594; ' + (ex.targetName || ex.target) + (ex.used ? '（已使用）' : '（未使用）') + '</div>';
-    }
+    h += '<div class="hci-modal-section-title">回合事件</div>';
+    h += _evLegacyHtml;
     h += '</div>';
   }
-
-  // g) v252：兰斯洛特变节不再单独成段，已移入「任务回顾」对应回合单元格（见上）
 
   // h) Assassin
   if (rec.assassinTarget) {
@@ -9852,13 +10390,114 @@ function prPlayersOf(rec) {
   return list;
 }
 
+/* v252 修复：互评条目与历史记录身份绑定（健壮键）
+   Bug：评审记录以 recKeyOf(rec) 为键写入，而该键会漂移——
+        离线/未同步的记录是 u|<uuid> 或 f|<指纹>，云端同步回填 _sid 后变成 s|<sid>；
+        云端合并还会给缺 _uuid 的旧记录随机生成 uuid（f|<指纹> → u|<uuid>）。
+        键一变，旧键下的评分就读不到，面板显示「已录 0/N」+ 全「—」，用户即认为评分丢失。
+   修复：条目内冗余存 _rec{sid,uuid,fp}；读取时先按当前键命中，未命中则按 uuid→sid→指纹
+        反查旧条目，命中后迁移（并合并）到当前键，实现自动自愈。 */
+function prRecordIds(rec) {
+  var sid = '', uuid = '', fp = '';
+  if (rec) {
+    if (rec._sid !== undefined && rec._sid !== null && rec._sid !== '') sid = String(rec._sid);
+    if (!sid && rec._supabaseId !== undefined && rec._supabaseId !== null && rec._supabaseId !== '') sid = String(rec._supabaseId);
+    if (rec._uuid) uuid = String(rec._uuid);
+  }
+  try { fp = makeRecordKey(rec) || ''; } catch (e) { fp = ''; }
+  return { sid: sid, uuid: uuid, fp: fp };
+}
+
+// 在全部条目里按记录身份反查旧键（仅在按当前键直接命中失败时调用）
+function prFindEntryKeyByName(all, ids) {
+  if (!all || !ids) return '';
+  var ks = Object.keys(all), i, e, rid;
+  if (ids.uuid) {
+    for (i = 0; i < ks.length; i++) {
+      e = all[ks[i]];
+      if (!e || typeof e !== 'object') continue;
+      rid = e._rec || {};
+      if (rid.uuid && String(rid.uuid) === ids.uuid) return ks[i];
+    }
+  }
+  if (ids.sid) {
+    for (i = 0; i < ks.length; i++) {
+      e = all[ks[i]];
+      if (!e || typeof e !== 'object') continue;
+      rid = e._rec || {};
+      if (rid.sid && String(rid.sid) === ids.sid) return ks[i];
+    }
+  }
+  // 指纹兜底：仅当两边都没有 sid/uuid 时才用（避免同日期同配置的不同对局被误合并）
+  if (!ids.sid && !ids.uuid && ids.fp) {
+    for (i = 0; i < ks.length; i++) {
+      e = all[ks[i]];
+      if (!e || typeof e !== 'object') continue;
+      rid = e._rec || {};
+      if (!rid.sid && !rid.uuid && rid.fp && String(rid.fp) === ids.fp) return ks[i];
+    }
+  }
+  // 兼容旧版本写入的条目（无 _rec 字段）：键本身形如 u|<uuid> / s|<sid> / f|<指纹>，直接按键串反查
+  if (ids.uuid) {
+    for (i = 0; i < ks.length; i++) { if (ks[i] === 'u|' + ids.uuid) return ks[i]; }
+  }
+  if (ids.sid) {
+    for (i = 0; i < ks.length; i++) { if (ks[i] === 's|' + ids.sid) return ks[i]; }
+  }
+  if (!ids.sid && !ids.uuid && ids.fp) {
+    for (i = 0; i < ks.length; i++) { if (ks[i] === 'f|' + ids.fp) return ks[i]; }
+  }
+  return '';
+}
+
+// 同一条记录出现两个键时合并：分数逐玩家补空缺，确认标记取并集
+function prMergeEntry(base, extra) {
+  if (!extra || typeof extra !== 'object') return base;
+  var out = base || {};
+  if (!out.scores || typeof out.scores !== 'object') out.scores = {};
+  var es = extra.scores || {};
+  Object.keys(es).forEach(function(r) {
+    var a = out.scores[r], b = es[r] || {};
+    if (!a || typeof a !== 'object') { out.scores[r] = b; return; }
+    Object.keys(b).forEach(function(pidx) {
+      var va = a[pidx];
+      var hasA = !(va === null || va === undefined || va === '');
+      if (!hasA) a[pidx] = b[pidx];
+    });
+  });
+  if (extra.confirmed && typeof extra.confirmed === 'object') {
+    if (!out.confirmed || typeof out.confirmed !== 'object') out.confirmed = {};
+    Object.keys(extra.confirmed).forEach(function(r) {
+      if (extra.confirmed[r] === true) out.confirmed[r] = true;
+    });
+  }
+  if (extra.lastRev && !out.lastRev) out.lastRev = extra.lastRev;
+  if (!out.date && extra.date) out.date = extra.date;
+  if (!out.playerCount && extra.playerCount) out.playerCount = extra.playerCount;
+  if ((!out.players || !out.players.length) && extra.players && extra.players.length) out.players = extra.players;
+  return out;
+}
+
 // 读取或补齐某局的互评条目（不落盘，由 prPersist 统一写入）
 function prEntryOf(key, rec) {
   var all = prLoadAll();
+  var ids = prRecordIds(rec);
   var e = all ? all[key] : null;
   var players = prPlayersOf(rec);
   var n = prPlayerCountOf(rec);
+  if (!e || typeof e !== 'object') {
+    // 键漂移自愈：按 uuid / sid / 指纹找回旧键下的评分，合并后迁到当前键
+    var oldKey = prFindEntryKeyByName(all, ids);
+    if (oldKey && oldKey !== key) {
+      e = prMergeEntry(all[oldKey], all[key]);
+      try { delete all[oldKey]; } catch (e0) { /* ignore */ }
+      all[key] = e;
+      prSaveAll(all);
+    }
+  }
   if (!e || typeof e !== 'object') e = {};
+  // 始终把条目绑定到记录当前身份，供日后键再次变化时反查
+  e._rec = { sid: ids.sid, uuid: ids.uuid, fp: ids.fp };
   if (!e.date) e.date = (rec && rec.date) ? rec.date : '';
   if (!e.playerCount) e.playerCount = n;
   if (!e.players || !e.players.length) e.players = players;
@@ -9999,11 +10638,34 @@ function openPeerRatingPanel(ref) {
   _prState.rec = rec;
   _prState.entry = prEntryOf(key, rec);
 
-  // 默认选中第一个未录完的评审人，全部录完则回到 1 号
+  // v252 修复：优先回到「上次录入/查看的评审人」，把刚保存的评分直接回显出来；
+  // 旧逻辑「默认第一个未完成评审人」会在 1 号确认后一重开就跳到 2 号空面板，
+  // 已录分数被藏在别的分组里，用户看到全「—」即判定「评分记录丢失」。
   var n = _prState.entry.playerCount || (_prState.entry.players || []).length;
+  var lastRev = parseInt(_prState.entry.lastRev, 10) || 0;
   var pick = 0;
-  for (var r = 1; r <= n; r++) {
-    if (!prIsDone(_prState.entry, r)) { pick = r; break; }
+  // 仅当该评审人确实留有评分时才回显，避免「上次只是切过去看了空面板」导致重开仍显示空
+  if (lastRev >= 1 && lastRev <= n) {
+    var lsc = (_prState.entry.scores && _prState.entry.scores[String(lastRev)]) || null;
+    if (lsc) {
+      for (var lk in lsc) {
+        if (Object.prototype.hasOwnProperty.call(lsc, lk)) {
+          var lv = lsc[lk];
+          if (!(lv === null || lv === undefined || lv === '')) { pick = lastRev; break; }
+        }
+      }
+    }
+  }
+  // 其次回到任一已确认/已录满的评审人，确保重开后第一眼看到的就是已保存的评分
+  if (!pick) {
+    for (var rd = 1; rd <= n; rd++) {
+      if (prIsDone(_prState.entry, rd)) { pick = rd; break; }
+    }
+  }
+  if (!pick) {
+    for (var r = 1; r <= n; r++) {
+      if (!prIsDone(_prState.entry, r)) { pick = r; break; }
+    }
   }
   _prState.reviewer = pick || 1;
   _prState.clearArm = 0;
@@ -10031,6 +10693,11 @@ function prSelectReviewer(r) {
   _prState.reviewer = r;
   // 切换评审人即退出「评分清零」的二次确认态，避免误清另一位
   _prState.clearArm = 0;
+  // 记住最后查看的评审人，下次打开面板直接回显该评审人的已录评分
+  if (_prState.entry && r) {
+    _prState.entry.lastRev = r;
+    prPersist();
+  }
   prRenderPanel();
 }
 
@@ -10053,6 +10720,8 @@ function prStep(playerIdx, delta) {
 
 function prPersist() {
   if (!_prState.key || !_prState.entry) return;
+  // 记录最后一次操作的评审人（整位清零会临时置 0，此时保留原值）
+  if (_prState.reviewer) _prState.entry.lastRev = _prState.reviewer;
   var all = prLoadAll();
   all[_prState.key] = _prState.entry;
   prSaveAll(all);
@@ -10200,6 +10869,11 @@ function prRenderPanel() {
   h += prReviewerGroupHtml(done, st, 'done', '已完成');
 
   h += '<div class="peer-sub">给本场玩家打分（1~10，步进 0.5）</div>';
+  // 当前评审人还没有分数、但本局已有确认记录时，明示数据仍在，避免误判为「记录丢失」
+  if (st.reviewer && !Object.keys(sc).length && done.length) {
+    h += '<div class="peer-tip" id="pr-elsewhere-hint">' + st.reviewer + '号当前尚无评分；本局 ' + done.join('、')
+      + '号已确认的评分已保存在上方「已完成」分组，点对应编号即可回看与修改。</div>';
+  }
   // reviewer=0：尚未选择评审人（面板初始提示态，整位清零后回到这里），不渲染打分控件
   if (!st.reviewer) {
     h += '<div class="peer-noselect" id="pr-noselect">尚未选择评审人<br>请先在上方「待评分 / 已完成」中点选一位评审人，再给玩家打分</div>';
@@ -10555,10 +11229,11 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   var hasExcalibur = rec.excaliburHistory && rec.excaliburHistory.length > 0;
   var hasLancelot = rec.lancelotFlips && Object.keys(rec.lancelotFlips).length > 0;
   var flipInfo = lancelotFlipInfo(rec);   // v252：变节标记按回合归位
+  var evChips = roundEventChips(rec);     // 湖中女神 / 王者之剑 / 挡刀：统一按回合聚集
   var hasAssassin = !!rec.assassinTarget;
   var hasForceEnd = !!rec.forceEnded;
   var hasIdentityMarks = rec.identityMarks && rec.identityMarks.length > 0;
-  var hasAnyRule = hasLady || hasExcalibur || hasAssassin || hasForceEnd || hasIdentityMarks;   // v252：兰斯洛特变节已并入任务卡，不再单列规则区
+  var hasAnyRule = hasAssassin || hasForceEnd || hasIdentityMarks || (evChips.legacy.length > 0);   // 湖女/王剑/挡刀已并入任务卡，不再单列
 
   var goodPlayers = [], evilPlayers = [];
   for (var pi = 0; pi < ids.length; pi++) {
@@ -10626,10 +11301,33 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   }
   function voteLinesHeight(lines) { return lines.length * 16; }
 
-  function calcMissionCardH(m) {
+  // 事件 chip 布局：按可用宽度换行，空间不足不丢弃（宁换行不省略）
+  function chipRows(items, maxW) {
+    var rows = [], cur = [], curW = 0;
+    for (var i = 0; i < items.length; i++) {
+      var w = tw(items[i].text, 10) + 14;
+      var add = (cur.length ? 6 : 0) + w;
+      if (cur.length > 0 && curW + add > maxW) { rows.push(cur); cur = []; curW = 0; add = w; }
+      cur.push({ text: items[i].text, kind: items[i].kind, w: w });
+      curW += add;
+    }
+    if (cur.length > 0) rows.push(cur);
+    return rows;
+  }
+  function dtChip(chip, x, y) {
+    var bg = chip.kind === 'lady' ? 'rgba(14,90,82,0.12)' : (chip.kind === 'sword' ? 'rgba(35,69,110,0.12)' : 'rgba(230,81,0,0.12)');
+    var bd = chip.kind === 'lady' ? 'rgba(62,144,134,0.55)' : (chip.kind === 'sword' ? 'rgba(90,127,174,0.55)' : 'rgba(230,81,0,0.45)');
+    var tx = chip.kind === 'lady' ? '#0e5a52' : (chip.kind === 'sword' ? '#23456e' : '#e65100');
+    ctx.fillStyle = bg; rr(x, y, chip.w, 16, 8); ctx.fill();
+    ctx.strokeStyle = bd; ctx.lineWidth = 1; rr(x, y, chip.w, 16, 8); ctx.stroke();
+    dt(chip.text, x + chip.w / 2, y + 2, 10, tx, 'center', true);
+  }
+
+  function calcMissionCardH(m, chips) {
     var attempts = m.launchAttempts || [];
     if (attempts.length === 0) attempts = [{ leader: m.leader, team: m.team, votes: m.votes || {} }];
-    var h = 10 + 18 + 6;
+    var _rows = (chips && chips.length) ? chipRows(chips, contentW - 40) : [];
+    var h = 10 + 18 + 6 + _rows.length * 18;
     for (var a = 0; a < attempts.length; a++) {
       var att = attempts[a];
       h += 18;
@@ -10653,8 +11351,11 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   var questH = 20 + 12;
   if (rec.missions) {
     for (var qi = 0; qi < rec.missions.length; qi++) {
-      if (!rec.missions[qi].result) continue;
-      questH += calcMissionCardH(rec.missions[qi]) + 8;
+      var _qm = rec.missions[qi];
+      var _qc = evChips.byRound[(_qm.round != null) ? _qm.round : qi] || evChips.byRound[qi] || null;
+      var _qa = !!(_qm.launchAttempts && _qm.launchAttempts.length);
+      if (!_qm.result && !_qa && !(_qc && _qc.length)) continue;
+      questH += calcMissionCardH(_qm, _qc) + 8;
     }
     questH -= 8;
   }
@@ -10662,8 +11363,7 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   var rulesH = 0;
   if (hasAnyRule) {
     rulesH += 20 + 8;
-    if (hasLady) rulesH += 18 * rec.ladyCheckHistory.length + 4;
-    if (hasExcalibur) rulesH += 18 * rec.excaliburHistory.length + 4;
+    if (evChips.legacy.length > 0) rulesH += 18 + 4;
     if (hasAssassin) rulesH += 18 + 18 + 18 + 10 + 4;
     if (hasForceEnd) rulesH += 18 + 4;
     if (hasIdentityMarks) rulesH += 18 * rec.identityMarks.length + 4;
@@ -10759,42 +11459,38 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   (function() {
     ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(PAD + 3, y + 7, 3, 0, Math.PI * 2); ctx.fill();
     dt('\u4efb\u52a1\u5386\u7a0b', PAD + 12, y + 1, 13, TXT_SEC, 'left');
-    if (flipInfo.legacy.length > 0) {   // v252\uff1a\u65e7\u8bb0\u5f55\u672a\u8bb0\u5f55\u53d8\u8282\u56de\u5408\uff0c\u5728\u533a\u5757\u6807\u9898\u4fa7\u6ce8\u660e
-      var _lgTxt = '\uff08\u53d8\u8282 ' + flipInfo.legacy.map(function(it) { return it.num + '\u53f7'; }).join('\u3001') + ' \u00b7 \u65e7\u8bb0\u5f55\u672a\u8bb0\u5f55\u56de\u5408\uff09';
-      dt(_lgTxt, PAD + 12 + tw('\u4efb\u52a1\u5386\u7a0b', 13) + 8, y + 3, 10, '#e65100', 'left');
-    }
     var qy = y + 20 + 12;
     for (var qi = 0; qi < rec.missions.length; qi++) {
       var m = rec.missions[qi];
-      if (!m.result) { qy += 8; continue; }
+      var _mChips = evChips.byRound[evMissionRoundKey(m, qi)] || null;
+      var _mHasAtt = !!(m.launchAttempts && m.launchAttempts.length);
+      if (!m.result && !_mHasAtt && !(_mChips && _mChips.length)) { qy += 8; continue; }
       var isSuc = m.result === 'success', isShielded = m.result === 'success' && m.shieldedFails, isPureSuc = m.result === 'success' && !m.failCount && !m.shieldedFails;
       var attempts = m.launchAttempts || [];
       if (attempts.length === 0) attempts = [{ leader: m.leader, team: m.team, votes: m.votes || {} }];
-      var cardH = calcMissionCardH(m);
+      var cardH = calcMissionCardH(m, _mChips);
+      var _chipTxtSet = {};
+      for (var _ct = 0; _ct < (_mChips ? _mChips.length : 0); _ct++) { _chipTxtSet[_mChips[_ct].text] = true; }
       var cx = PAD + 16;
       ctx.fillStyle = 'rgba(230,81,0,0.05)'; rr(PAD, qy, contentW, cardH, 8); ctx.fill();
       // \u6210\u529f\u8f6e\u6b21\u7528\u91d1\u8272\u5de6\u8fb9\u6761+\u91d1\u8272\u8fb9\u6846\u9ad8\u4eae
       ctx.fillStyle = isSuc ? GOLD : RED; rr(PAD, qy + 10, 3, cardH - 20, 1.5); ctx.fill();
       if (isSuc) { ctx.strokeStyle = 'rgba(201,168,76,0.35)'; ctx.lineWidth = 1; rr(PAD, qy, contentW, cardH, 8); ctx.stroke(); }
       dt('\u4efb\u52a1 ' + (qi + 1) + ' \u00b7 ' + m.size + '\u4eba\u51fa\u6218', cx, qy + 10, 13, TXT_SEC, 'left');
-      var tagText = isShielded ? ('\u2713 \u6210\u529f\uff08\u542b' + m.shieldedFails + '\u5f20\u5931\u8d25\u7968\uff09') : isPureSuc ? '\u2713 \u6210\u529f\uff08\u5168\u7968\u901a\u8fc7\uff09' : isSuc ? '\u2713 \u6210\u529f' : ('\u2717 ' + missionFailLabel(m));
+      var tagText = !m.result ? '\u672a\u53d1\u8f66' : (isShielded ? ('\u2713 \u6210\u529f\uff08\u542b' + m.shieldedFails + '\u5f20\u5931\u8d25\u7968\uff09') : isPureSuc ? '\u2713 \u6210\u529f\uff08\u5168\u7968\u901a\u8fc7\uff09' : isSuc ? '\u2713 \u6210\u529f' : ('\u2717 ' + missionFailLabel(m)));
       var tagW = tw(tagText, 11) + 16, tagX = PAD + contentW - 16 - tagW;
       ctx.fillStyle = isSuc ? 'rgba(30,142,62,0.14)' : 'rgba(211,47,47,0.14)'; rr(tagX, qy + 9, tagW, 18, 9); ctx.fill();
       dt(tagText, PAD + contentW - 16 - tagW / 2, qy + 11, 11, isSuc ? GREEN_BRIGHT : RED, 'center');
-      // v252\uff1a\u5170\u65af\u6d1b\u7279\u53d8\u8282\u6807\u8bb0\u843d\u5165\u5bf9\u5e94\u56de\u5408\u5355\u5143\u683c
-      var fRound = (m.round != null) ? m.round : qi;
-      var fItems = flipInfo.byRound[fRound] || flipInfo.byRound[qi] || null;
-      if (fItems && fItems.length) {
-        var chipTxt = '\u21a9 ' + fItems.map(function(it) { return it.num + '\u53f7'; }).join('\u3001') + ' \u53d8\u8282';
-        var chipW = tw(chipTxt, 10) + 12, chipX = tagX - 6 - chipW;
-        var titleW = tw('\u4efb\u52a1 ' + (qi + 1) + ' \u00b7 ' + m.size + '\u4eba\u51fa\u6218', 13);
-        if (chipX > cx + titleW + 6) {
-          ctx.fillStyle = 'rgba(230,81,0,0.12)'; rr(chipX, qy + 9, chipW, 18, 9); ctx.fill();
-          ctx.strokeStyle = 'rgba(230,81,0,0.45)'; ctx.lineWidth = 1; rr(chipX, qy + 9, chipW, 18, 9); ctx.stroke();
-          dt(chipTxt, chipX + chipW / 2, qy + 11, 10, '#e65100', 'center', true);
+      // 本回合事件 chips（湖中女神 / 王者之剑 / 挡刀）：换行绘制，空间不足不丢弃
+      var _chipRows = (_mChips && _mChips.length) ? chipRows(_mChips, contentW - 40) : [];
+      for (var _ri = 0; _ri < _chipRows.length; _ri++) {
+        var _rowY = qy + 30 + _ri * 18, _rowX = cx;
+        for (var _rj = 0; _rj < _chipRows[_ri].length; _rj++) {
+          dtChip(_chipRows[_ri][_rj], _rowX, _rowY);
+          _rowX += _chipRows[_ri][_rj].w + 6;
         }
       }
-      var ay = qy + 10 + 18 + 8;
+      var ay = qy + 36 + _chipRows.length * 18;
       for (var a = 0; a < attempts.length; a++) {
         var att = attempts[a], isLast = (a === attempts.length - 1);
         var approves = 0, rejects = 0;
@@ -10813,7 +11509,12 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
           if (ti > 0) hSegs.push({ text: '\u3001', color: TXT_DIM });
           hSegs.push({ text: pnShort(tiVal), color: evilColor(tiVal), bold: isEvil(tiVal) });
         }
-        dtSegments(cx, ay, hSegs, 11);
+        var _attEndX = dtSegments(cx, ay, hSegs, 11);
+        if (att && att.ex && att.ex.holderName && att.approved !== true) {
+          var _swTxt = '\u5251 ' + (numLabelOf(att.ex.holderName) || '?\u53f7') + ' \u00b7 \u672a\u53d1\u8f66';
+          // 本回合 chip 已标注同一未发车持剑者时不再重复绘制，避免同卡出现两条相同文案
+          if (!_chipTxtSet[_swTxt]) dt(_swTxt, _attEndX + 8, ay + 1, 10, '#23456e', 'left', true);
+        }
         ay += 18;
         // v230：投票改为「先赞成、后反对」（与页面 voteSeqRow 一致）
         var vLines = voteLineSegs(att, pc, 10, contentW - 28,
@@ -10863,28 +11564,11 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
       ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(PAD + 3, y + 7, 3, 0, Math.PI * 2); ctx.fill();
       dt(hasAssassin ? '\u523a\u6740\u9636\u6bb5' : '\u53ef\u9009\u89c4\u5219', PAD + 12, y + 1, 13, TXT_SEC, 'left');
       var ry = y + 20 + 8;
-      if (hasLady) {
-        for (var li = 0; li < rec.ladyCheckHistory.length; li++) {
-          var lc = rec.ladyCheckHistory[li];
-          var hldr = (lc.holder != null) ? lc.holder : 0, tgt = (lc.target != null) ? lc.target : 0;
-          var rl = lc.round ? '\u7b2c' + lc.round + '\u8f6e\u540e\uff1a' : '';
-          var resultLabel2 = lc.result === 'good' ? '好人' : lc.result === 'evil' ? '反方' : (lc.result === 'skip' ? '不报' : (lc.result || '?'));
-          dt(rl + pn(hldr) + ' \u67e5\u9a8c ' + pn(tgt) + ' \u2192 ', PAD + 12, ry, 12, TXT, 'left');
-          dt(resultLabel2, PAD + 12 + tw(rl + pn(hldr) + ' \u67e5\u9a8c ' + pn(tgt) + ' \u2192 ', 12), ry, 12, resultLabel2 === '反方' ? RED : GREEN_BRIGHT, 'left', true);
-          ry += 18;
-        }
-        ry += 4;
-      }
-      if (hasExcalibur) {
-        for (var exi = 0; exi < rec.excaliburHistory.length; exi++) {
-          var ex = rec.excaliburHistory[exi];
-          var exName2 = ex.holderName || (ex.holder >= 0 ? playerLabel(ex.holder) : '');
-          var desc = '\u738b\u8005\u4e4b\u5251 \u00b7 \u7b2c' + ((ex.round || 0) + 1) + '\u8f6e\u6301\u5251\u8005\uff1a' + (exName2 || '\u5f85\u6307\u5b9a')
-            + (ex.used && ex.targetName ? '\uff0c\u5bf9 ' + ex.targetName + ' \u4f7f\u7528' : '')
-            + (ex.used ? '\uff08\u5df2\u4f7f\u7528\uff09' : '\uff08\u672a\u4f7f\u7528\uff09');
-          dt(desc, PAD + 12, ry, 12, TXT_SEC, 'left'); ry += 18;
-        }
-        ry += 4;
+      // 无法归到任务卡的旧记录（湖女/王剑/挡刀）统一降级展示，不臆造回合
+      if (evChips.legacy.length > 0) {
+        var _lgLine = '\u56de\u5408\u672a\u8bb0\u5f55\uff1a' + evChips.legacy.map(function(it) { return it.text; }).join('\u3001');
+        dt(_lgLine, PAD + 12, ry, 11, '#e65100', 'left');
+        ry += 18 + 4;
       }
       if (hasAssassin) {
         var aboxY = ry - 4, aboxH = 18 + 18 + 18 + 10;
