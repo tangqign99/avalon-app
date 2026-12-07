@@ -1,3 +1,15 @@
+/* ==================== v252 ==================== */
+// v252（八项改动发版，本地全量校验后发布）：
+//   ①王者之剑 / 湖中女神道具卡选中态高亮（日 #F4C975 / 夜 #E8B95F，取自 #sel-unify --sel-fill）；
+//   ②兰斯洛特反转后「撤销」回退修复（round/flipCount/modalOpen 同步回滚，可重复撤销不异常）；
+//   ③截图与界面对局信息显示「今日第 N 局」（bumpTodayGameNo + cnNumText，刷新后计数保持）；
+//   ④对局与截图显示王者之剑持有者（「王者之剑 · 持剑者：N号 姓名」）；
+//   ⑤互评评分界面移除平均分列与均分提示（保留已录 X/N 与 CSV 导出的平均分统计）；
+//   ⑥兰斯洛特变节标记落格到对应回合任务卡标题（新增 lancelotRoundFlips/lancelotFlipCount，toRecordV2 短键 lrf/lfc），删除独立变节段与身份卡浮标；截图同步行内绘制；
+//   ⑦历史记录变节标记同样落格（lancelotFlipInfo 统一 DOM/canvas 口径）；
+//   ⑧个人数据表玩家姓名列 sticky 左冻结（表头 z-index:4 / 容器 3 / 行首 2，窄屏 background-clip:padding-box）；
+//   ⑨index.html：引用 app-v252.min.js、style.css?v=v252，window.SW_VERSION 升 'v252'；
+//   ⑩sw.js：CACHE_NAME 升 avalon-pwa-v252，预缓存清单同步 './app-v252.min.js' 与 './style.css?v=v252'，缓存策略与路由逻辑不变。
 /* ==================== v251 ==================== */
 // v251（Bug 修复发版，除版本号外仅一行改动，不动任何视觉与流程）：
 //   ①修复 applyLancelotAutoDraw() 内误用未定义变量：showModal(modeHtml) -> showModal(html)。
@@ -121,6 +133,106 @@ function _bjDate() {
 function _bjFileStamp() {
   var b = _bjNow();
   return b.getUTCFullYear() + '-' + String(b.getUTCMonth() + 1).padStart(2, '0') + '-' + String(b.getUTCDate()).padStart(2, '0') + '-' + String(b.getUTCHours()).padStart(2, '0') + '-' + String(b.getUTCMinutes()).padStart(2, '0') + '-' + String(b.getUTCSeconds()).padStart(2, '0');
+}
+
+/* ==================== v252：今日局次 / 持剑者 / 选中态 helper ==================== */
+
+// 中文数字（1-99：11=十一、20=二十、21=二十一）
+function cnNumText(n) {
+  n = parseInt(n, 10);
+  if (!isFinite(n) || n <= 0) return '';
+  var d = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  if (n < 10) return d[n];
+  if (n < 20) return '十' + (n % 10 === 0 ? '' : d[n % 10]);
+  if (n < 100) { var t = Math.floor(n / 10), r = n % 10; return d[t] + '十' + (r === 0 ? '' : d[r]); }
+  return String(n);
+}
+
+// 「今日第N局」文案；n 无效返回空串（不显示）
+function todayGameText(n) {
+  var t = cnNumText(n);
+  return t ? ('今日第' + t + '局') : '';
+}
+
+var _DAILY_GAME_KEY = 'avalon_daily_game_no';
+
+// 读取今日已开局次数（按北京日期，跨天归零）
+function getTodayGameCount() {
+  try {
+    var raw = localStorage.getItem(_DAILY_GAME_KEY);
+    if (!raw) return 0;
+    var obj = JSON.parse(raw);
+    if (!obj || obj.date !== _bjDate()) return 0;
+    var cnt = parseInt(obj.count, 10);
+    return isFinite(cnt) && cnt > 0 ? cnt : 0;
+  } catch (e) { return 0; }
+}
+
+// 开新局：今日计数 +1 并写回，返回今日第几局
+function bumpTodayGameNo() {
+  var cnt = getTodayGameCount() + 1;
+  try {
+    localStorage.setItem(_DAILY_GAME_KEY, JSON.stringify({ date: _bjDate(), count: cnt, at: _bjTimestamp() }));
+  } catch (e) {}
+  return cnt;
+}
+
+// v252：王者之剑/湖中女神候选项专用 class —— 复用队长选队员的琥珀黄选中色，不污染真实刺杀目标的红色选中态
+function pickBtnClass(kind, isSel) {
+  return 'assassin-target-btn ' + (kind === 'lady' ? 'lady-pick-btn' : 'excal-pick-btn') + (isSel ? ' selected' : '');
+}
+
+// 被选中项追加勾选标记，保证「谁被选中」一眼可读
+function pickBtnLabel(label, isSel) {
+  return isSel ? (label + ' ✓') : label;
+}
+
+// 琥珀黄信息芯片（持剑者等）
+function pickChip(text, isSel) {
+  return '<span class="pick-chip' + (isSel ? ' selected' : '') + '">' + text + '</span>';
+}
+
+// 当前回合（或最近一回合）的王者之剑持剑者文案；无该角色或无持剑者时返回空串
+function currentExcaliburHolderText() {
+  if (!state.excaliburEnabled) return '';
+  var round = state.currentRound;
+  var rec = null, i, r;
+  if (state.excaliburHistory) {
+    for (i = state.excaliburHistory.length - 1; i >= 0; i--) {
+      r = state.excaliburHistory[i];
+      if (r && r.round === round && r.holder >= 0) { rec = r; break; }
+    }
+    if (!rec) {
+      for (i = state.excaliburHistory.length - 1; i >= 0; i--) {
+        r = state.excaliburHistory[i];
+        if (r && r.round <= round && r.holder >= 0) { rec = r; break; }
+      }
+    }
+  }
+  if (!rec) return '';
+  return '王者之剑 · 持剑者：' + playerLabel(rec.holder)
+    + (rec.round === round ? '' : '（第' + (rec.round + 1) + '轮）')
+    + (rec.used ? '（已使用）' : '');
+}
+
+// 对局界面常驻显示王者之剑持剑者
+function renderExcaliburHolderInfo() {
+  var el = document.getElementById('excalibur-holder-info');
+  if (!el) return;
+  var txt = currentExcaliburHolderText();
+  if (!txt) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+  el.innerHTML = pickChip(txt, true);
+}
+
+// 对局界面常驻显示「今日第N局」
+function renderDailyGameInfo() {
+  var el = document.getElementById('daily-game-info');
+  if (!el) return;
+  var txt = todayGameText(state.dailyGameNo);
+  if (!txt) { el.style.display = 'none'; el.textContent = ''; return; }
+  el.style.display = '';
+  el.textContent = txt;
 }
 
 /* ==================== SUPABASE ==================== */
@@ -406,6 +518,10 @@ function initState(n) {
   state.assassinFromMission = false;
   state.assassinMode = false;
   state.gameStartTime = _bjTimestamp();
+  state.dailyGameNo = 0;         // v252：今日第几局（1 = 今日第一局）
+  state.gameNoText = '';         // v252：局次文案，如「今日第一局」
+  state._autoLeaderPick = false; // v252：渲染阶段自动接任队长（不建撤销快照）
+  state._ladyPickSel = -1;       // v252：湖中女神当前选中项（仅用于高亮）
   state._assassinPickTarget = null;
   state._assassinAfterRound = null;
   state.lancelotFlipped = false;
@@ -886,11 +1002,15 @@ function toRecordV2(record) {
   var v2 = {};
   if (record.date !== undefined) v2.d = record.date;
   if (record.startTime !== undefined) v2.st = record.startTime;
+  if (record.dailyGameNo !== undefined) v2.gn = record.dailyGameNo;   // v252
+  if (record.gameNoText !== undefined) v2.gnt = record.gameNoText;    // v252
   if (record.endTime !== undefined) v2.et = record.endTime;
   if (record.playerCount !== undefined) v2.pc = record.playerCount;
   if (record.winner !== undefined) v2.w = record.winner;
   if (record.identities) v2.ids = record.identities.map(function(id) { return { n: id.name, r: id.role, i: id.index }; });
   if (record.lancelotFlips) v2.lf = record.lancelotFlips;
+  if (record.lancelotRoundFlips) v2.lrf = record.lancelotRoundFlips;   // v252
+  if (record.lancelotFlipCount !== undefined) v2.lfc = record.lancelotFlipCount;   // v252
   if (record.activeRoles) v2.ar = record.activeRoles;
   if (record.roundTendencies) v2.rt = record.roundTendencies;
   if (record.v7Scores) v2.v7s = record.v7Scores;
@@ -945,12 +1065,16 @@ function fromRecordV2(v2) {
   var rec = {};
   rec.date = v2.d || '';
   rec.startTime = v2.st || '';
+  rec.dailyGameNo = v2.gn || 0;      // v252
+  rec.gameNoText = v2.gnt || '';     // v252
   rec.endTime = v2.et || '';
   rec.playerCount = v2.pc || 0;
   rec.winner = v2.w || '';
   // v234：兰斯洛特旧名（蓝兰斯洛特/红兰斯洛特）在读取层归一为「兰斯洛特(蓝)/兰斯洛特(红)」
   rec.identities = (v2.ids || []).map(function(id) { return { name: id.n, role: normRoleName(id.r), index: id.i }; });
   rec.lancelotFlips = v2.lf || {};
+  rec.lancelotRoundFlips = v2.lrf || [];        // v252
+  rec.lancelotFlipCount = v2.lfc || 0;          // v252
   rec.activeRoles = v2.ar || [];
   rec.roundTendencies = v2.rt || [];
   rec.v7Scores = v2.v7s || null;
@@ -1520,12 +1644,21 @@ function doStartGame() {
   state.assassinFromMission = false;
   state.assassinMode = false;
   state.gameStartTime = _bjTimestamp();
+  state.dailyGameNo = 0;         // v252：今日第几局（1 = 今日第一局）
+  state.gameNoText = '';         // v252：局次文案，如「今日第一局」
+  state._autoLeaderPick = false; // v252：渲染阶段自动接任队长（不建撤销快照）
+  state._ladyPickSel = -1;       // v252：湖中女神当前选中项（仅用于高亮）
   state._assassinPickTarget = null;
   state._assassinAfterRound = null;
   state.lancelotFlipped = false;
   state.lancelotFlipCount = 0;
   state.lancelotRoundFlips = [false, false, false, false, false];
   state.lancelotDrawResults = [false]; // index 0 = round 0, no draw before game starts
+  // v252：今日第几局（跨刷新/跨会话当天累加，跨天归零）
+  state.dailyGameNo = bumpTodayGameNo();
+  state.gameNoText = todayGameText(state.dailyGameNo);
+  state._autoLeaderPick = false;
+  state._ladyPickSel = -1;
   var hasLancelot = state.activeRoles.indexOf('兰斯洛特(蓝)') !== -1 || state.activeRoles.indexOf('兰斯洛特(红)') !== -1;
   state.lancelotDeck = hasLancelot ? shuffleLancelotDeck() : null;
   state.autoRoles = null;
@@ -1638,6 +1771,8 @@ function renderGame() {
   renderStepPanel();
   renderLadyLakeResults();
   renderLadyLakeHolderInfo();
+  renderDailyGameInfo();          // v252：今日第几局
+  renderExcaliburHolderInfo();    // v252：王者之剑持剑者
   renderLadyLakeEntry();
   renderTimerDisplay();
   renderAssassinButton();
@@ -1677,6 +1812,8 @@ function _undoReplacer(key, val) {
   if (key === '_assassinTimerInterval' || key === 'timerInterval' ||
       key === '_assassinTimerRemaining' || key === '_assassinTimerEnd' ||
       key === '_undoStack' || key === '_timerEnd') return undefined;
+  // v252：渲染期临时标记不进快照，避免撤销后重复自动接任队长
+  if (key === '_autoLeaderPick' || key === '_ladyPickSel') return undefined;
   return val;
 }
 
@@ -1720,6 +1857,13 @@ function performUndo() {
   // v185：组队阶段撤销 -> 回到「队长已确认 + 播报双按钮」停留界面（不自动重播）
   var backToLeaderStage = false;
   try { backToLeaderStage = restoreLeaderConfirmedStageAfterUndo(); } catch (_) {}
+  // v252：撤销时关闭残留临时弹窗（如兰斯洛特抽卡结果），避免旧弹窗压住已回退的状态
+  try {
+    if (document.getElementById('dynamic-modal-overlay')) {
+      closeModal();
+      state._modalPausedTimer = false;
+    }
+  } catch (_) {}
   renderGame();
   renderUndoButton();
   renderTimerDisplay();
@@ -1946,7 +2090,8 @@ function _renderLiveScreenshot(MAX_SCALE, onDone) {
 
   // Layout sections: header, divider, players, divider, missions, optional rules, bottom divider, footer
   var secH = [];
-  secH.push(28 + 8 + 26 + 4 + 16 + 16); // header
+  var _hasGameNo = !!state.dailyGameNo;  // v252：标题下「今日第N局」行
+  secH.push(28 + 8 + 26 + 4 + 16 + 16 + (_hasGameNo ? 18 : 0)); // header
   secH.push(16); // divider 1
   secH.push(20 + Math.ceil(pc / 2) * 28 + 4); // player list
   secH.push(16); // divider 2
@@ -2004,7 +2149,10 @@ function _renderLiveScreenshot(MAX_SCALE, onDone) {
     dt(badgeText, W/2, y + 6, 15, '#fff', 'center');
     var ty = y + 28 + 8;
     dt('阿瓦隆（进行中）', W/2, ty, 20, '#e65100', 'center');
-    var iy = ty + 26 + 4;
+    var gy = ty + 26 + 2;
+    var gtxt = _hasGameNo ? todayGameText(state.dailyGameNo) : '';
+    if (gtxt) dt(gtxt, W/2, gy, 12, '#96690F', 'center', true);
+    var iy = gtxt ? (gy + 18) : (ty + 26 + 4);
     dt((state.gameStartTime || _bjTimestamp()) + ' · ' + state.playerCount + '人局', W/2, iy, 11, TXT_DIM, 'center');
   })();
   y += secH[si++];
@@ -2151,7 +2299,10 @@ function _renderLiveScreenshot(MAX_SCALE, onDone) {
       if (hasExcalibur) {
         for (var exi = 0; exi < state.excaliburHistory.length; exi++) {
           var ex = state.excaliburHistory[exi];
-          var desc = '王者之剑：' + (ex.holderName || '') + ' 授予 ' + (ex.targetName || '') + (ex.used ? '（已使用）' : '（未使用）');
+          var exName = ex.holderName || (ex.holder >= 0 ? playerLabel(ex.holder) : '');
+          var desc = '王者之剑 · 第' + ((ex.round || 0) + 1) + '轮持剑者：' + (exName || '待指定')
+            + (ex.used && ex.targetName ? '，对 ' + ex.targetName + ' 使用' : '')
+            + (ex.used ? '（已使用）' : '（未使用）');
           dt(desc, PAD + 12, ry, 12, TXT_SEC, 'left'); ry += 18;
         }
         ry += 4;
@@ -2491,6 +2642,7 @@ function renderStepPanel() {
   if (m.leader === null) {
     if (state._firstLeaderPicked) {
       var nextLeader = (state._lastLeaderIdx + 1) % pc;
+      state._autoLeaderPick = true;   // v252：标记为渲染期自动接任
       selectLeader(nextLeader);
       return;
     }
@@ -2679,10 +2831,10 @@ function showExcaliburWithLady(round) {
   for (var i = 0; i < m.team.length; i++) {
     var pi = m.team[i];
     if (pi === m.leader) continue;
-    h += '<button class="assassin-target-btn" onclick="onExcaliburInCombinedModal(' + round + ',' + pi + ')">' + playerLabel(pi) + '</button>';
+    h += '<button class="' + pickBtnClass('excal', rec.holder === pi) + '" data-pick="' + pi + '" onclick="onExcaliburInCombinedModal(' + round + ',' + pi + ')">' + pickBtnLabel(playerLabel(pi), rec.holder === pi) + '</button>';
   }
   h += '</div>';
-  if (rec.holder >= 0) h += '<p style="font-size:12px;color:var(--text-dim);margin-top:10px">当前持剑者：' + playerLabel(rec.holder) + '</p>';
+  if (rec.holder >= 0) h += '<p class="pick-chip-row" style="margin-top:10px">' + pickChip('当前持剑者：' + playerLabel(rec.holder), true) + '</p>';
   h += '<div style="text-align:center;margin-top:12px"><button class="btn" onclick="closeModal()">稍后指定</button></div>';
   // 湖中验人记录已合并至女神系谱栏，此处仅保留容器清理
   h += '<hr style="margin:16px 0;border-color:var(--border-dim)">';
@@ -2693,7 +2845,7 @@ function showExcaliburWithLady(round) {
   var pc = state.playerCount;
   for (var j = 0; j < pc; j++) {
     if (j === state.ladyLakeHolder && state.ladyLakeHolder >= 0) continue;
-    h += '<button class="assassin-target-btn" onclick="doLadyCheck(' + j + ')">' + playerLabel(j) + '</button>';
+    h += '<button class="' + pickBtnClass('lady', state._ladyPickSel === j) + '" data-pick="' + j + '" onclick="doLadyCheck(' + j + ')">' + pickBtnLabel(playerLabel(j), state._ladyPickSel === j) + '</button>';
   }
   h += '</div>';
   h += '<div style="text-align:center;margin-top:12px"><button class="btn" onclick="closeModal()" style="color:var(--text-dim)">不报（放弃本次验人）</button></div>';
@@ -2703,6 +2855,7 @@ function showExcaliburWithLady(round) {
 // Combined modal: after Excalibur pick, transition to Lady check
 function onExcaliburInCombinedModal(round, pi) {
   if (state.currentRound < 2) { closeModal(); return; }
+  saveUndo();                        // v252：指定持剑者（合并弹窗路径）前建快照，保证可撤销
   var rec = ensureExcaliburRecord(round);
   rec.holder = pi;
   rec.used = rec.used === undefined ? null : rec.used;
@@ -2718,7 +2871,7 @@ function onExcaliburInCombinedModal(round, pi) {
   var pc = state.playerCount;
   for (var j = 0; j < pc; j++) {
     if (j === state.ladyLakeHolder && state.ladyLakeHolder >= 0) continue;
-    h += '<button class="assassin-target-btn" onclick="doLadyCheck(' + j + ')">' + playerLabel(j) + '</button>';
+    h += '<button class="' + pickBtnClass('lady', state._ladyPickSel === j) + '" data-pick="' + j + '" onclick="doLadyCheck(' + j + ')">' + pickBtnLabel(playerLabel(j), state._ladyPickSel === j) + '</button>';
   }
   h += '</div>';
   h += '<div style="text-align:center;margin-top:12px"><button class="btn" onclick="closeModal()" style="color:var(--text-dim)">不报（放弃本次验人）</button></div>';
@@ -2768,7 +2921,7 @@ function showExcaliburFeedbackWithLady(rec) {
   var pc = state.playerCount;
   for (var j = 0; j < pc; j++) {
     if (j === state.ladyLakeHolder && state.ladyLakeHolder >= 0) continue;
-    h += '<button class="assassin-target-btn" onclick="onLadyCheckWithExcalFeedback(' + j + ',' + rec.round + ')">' + playerLabel(j) + '</button>';
+    h += '<button class="' + pickBtnClass('lady', state._ladyPickSel === j) + '" data-pick="' + j + '" onclick="onLadyCheckWithExcalFeedback(' + j + ',' + rec.round + ')">' + pickBtnLabel(playerLabel(j), state._ladyPickSel === j) + '</button>';
   }
   h += '</div>';
   h += '<div style="text-align:center;margin-top:12px"><button class="btn" onclick="skipLadyWithExcalFeedback(' + rec.round + ')" style="color:var(--text-dim)">不报（放弃本次验人）</button></div>';
@@ -2829,10 +2982,10 @@ function showCombinedConfirmModal() {
       for (var i = 0; i < m.team.length; i++) {
         var pi = m.team[i];
         if (pi === m.leader) continue;
-        h += '<button class="assassin-target-btn" onclick="onCombinedSetHolder(' + round + ',' + pi + ')">' + playerLabel(pi) + '</button>';
+        h += '<button class="' + pickBtnClass('excal', rec.holder === pi) + '" data-pick="' + pi + '" onclick="onCombinedSetHolder(' + round + ',' + pi + ')">' + pickBtnLabel(playerLabel(pi), rec.holder === pi) + '</button>';
       }
       h += '</div>';
-      h += '<p id="combined-holder-info" style="font-size:12px;color:var(--text-dim);margin-top:10px">' + (rec.holder >= 0 ? '当前持剑者：' + playerLabel(rec.holder) : '') + '</p>';
+      h += '<p id="combined-holder-info" class="pick-chip-row" style="margin-top:10px">' + (rec.holder >= 0 ? pickChip('当前持剑者：' + playerLabel(rec.holder), true) : '') + '</p>';
     }
   // 湖中验人记录已合并至女神系谱栏，此处仅保留容器清理
     if (showPrevFeedback) {
@@ -2860,7 +3013,7 @@ function showCombinedConfirmModal() {
       var pc = state.playerCount;
       for (var j = 0; j < pc; j++) {
         if (j === state.ladyLakeHolder && state.ladyLakeHolder >= 0) continue;
-        h += '<button class="assassin-target-btn" onclick="onCombinedLadyCheck(' + j + ')">' + playerLabel(j) + '</button>';
+        h += '<button class="' + pickBtnClass('lady', state._ladyPickSel === j) + '" data-pick="' + j + '" onclick="onCombinedLadyCheck(' + j + ')">' + pickBtnLabel(playerLabel(j), state._ladyPickSel === j) + '</button>';
       }
       h += '</div>';
     }
@@ -2877,13 +3030,21 @@ function showCombinedConfirmModal() {
 }
 
 function onCombinedSetHolder(round, holderIdx) {
+  saveUndo();                       // v252：指定持剑者可撤销
   var rec = ensureExcaliburRecord(round);
   rec.holder = holderIdx;
   rec.used = null;
   rec.target = null;
   toast('王者之剑持剑者：' + playerLabel(holderIdx));
+  // v252：同步「谁被选中」的高亮与持剑者芯片
   var infoEl = document.getElementById('combined-holder-info');
-  if (infoEl) infoEl.textContent = '当前持剑者：' + playerLabel(holderIdx);
+  if (infoEl) infoEl.innerHTML = pickChip('当前持剑者：' + playerLabel(holderIdx), true);
+  var btns = document.querySelectorAll('#temp-modal .excal-pick-btn');
+  for (var i = 0; i < btns.length; i++) {
+    var sel = (String(btns[i].getAttribute('data-pick')) === String(holderIdx));
+    if (sel) btns[i].classList.add('selected'); else btns[i].classList.remove('selected');
+    btns[i].innerHTML = pickBtnLabel(playerLabel(parseInt(btns[i].getAttribute('data-pick'), 10)), sel);
+  }
 }
 
 function _saveCombinedFeedback() {
@@ -2946,6 +3107,7 @@ function reopenCombinedModal() {
 }
 
 function onCombinedLadyCheck(targetIdx) {
+  state._ladyPickSel = targetIdx;   // v252：供选中高亮
   _saveCombinedFeedback();
   closeModal();
   var h = '<h2>湖中女神验人结果</h2>';
@@ -2960,6 +3122,7 @@ function onCombinedLadyCheck(targetIdx) {
 }
 
 function onCombinedRecordLady(targetIdx, result) {
+  saveUndo();                        // v252：合并弹窗记录验人结果前建快照
   closeModal();
   var holderIdx = state.ladyLakeHolder;
   state.ladyLakeChecks.push({
@@ -2997,7 +3160,7 @@ function showLadyCheck() {
   h += '<div style="display:flex;flex-direction:column;gap:8px">';
   for (var i = 0; i < pc; i++) {
     if (i === state.ladyLakeHolder && state.ladyLakeHolder >= 0) continue;
-    h += '<button class="assassin-target-btn" onclick="doLadyCheck(' + i + ')">' + playerLabel(i) + '</button>';
+    h += '<button class="' + pickBtnClass('lady', state._ladyPickSel === i) + '" data-pick="' + i + '" onclick="doLadyCheck(' + i + ')">' + pickBtnLabel(playerLabel(i), state._ladyPickSel === i) + '</button>';
   }
   h += '</div>';
   h += '<div style="text-align:center;margin-top:12px"><button class="btn" onclick="skipLadyCheck()" style="color:var(--text-dim)">不报（放弃本次验人）</button></div>';
@@ -3010,6 +3173,7 @@ function skipLadyCheck() {
 }
 
 function doLadyCheck(targetIdx) {
+  state._ladyPickSel = targetIdx;   // v252：供选中高亮
   closeModal();
   var pc = state.playerCount;
   // Determine faction: we need to simulate - in the assistant context we don't know real roles
@@ -3359,7 +3523,7 @@ function showExcaliburHolderModal(round, ladyTarget) {
       var _pc = state.playerCount;
       for (var _j = 0; _j < _pc; _j++) {
         if (_j === state.ladyLakeHolder && state.ladyLakeHolder >= 0) continue;
-        h += '<button class="assassin-target-btn" onclick="onLadyCheckFromHolder(' + _j + ',' + round + ')" style="font-size:14px">' + playerLabel(_j) + '</button>';
+        h += '<button class="' + pickBtnClass('lady', state._ladyPickSel === _j) + '" data-pick="' + _j + '" onclick="onLadyCheckFromHolder(' + _j + ',' + round + ')" style="font-size:14px">' + pickBtnLabel(playerLabel(_j), state._ladyPickSel === _j) + '</button>';
       }
       h += '</div>';
     }
@@ -3369,15 +3533,16 @@ function showExcaliburHolderModal(round, ladyTarget) {
   for (var i = 0; i < m.team.length; i++) {
     var pi = m.team[i];
     if (pi === m.leader) continue;
-    h += '<button class="assassin-target-btn" onclick="setExcaliburHolder(' + round + ',' + pi + ')">' + playerLabel(pi) + '</button>';
+    h += '<button class="' + pickBtnClass('excal', rec.holder === pi) + '" data-pick="' + pi + '" onclick="setExcaliburHolder(' + round + ',' + pi + ')">' + pickBtnLabel(playerLabel(pi), rec.holder === pi) + '</button>';
   }
   h += '</div>';
-  if (rec.holder >= 0) h += '<p style="font-size:12px;color:var(--text-dim);margin-top:10px">当前持剑者：' + playerLabel(rec.holder) + '</p>';
+  if (rec.holder >= 0) h += '<p class="pick-chip-row" style="margin-top:10px">' + pickChip('当前持剑者：' + playerLabel(rec.holder), true) + '</p>';
   h += '<div style="text-align:center;margin-top:12px"><button class="btn" onclick="skipExcaliburHolder()">稍后指定</button></div>';
   showModal(h);
 }
 
 function recordLadyCheckFromHolder(targetIdx, result, round) {
+  saveUndo();                        // v252：持剑者弹窗记录验人结果前建快照
   var holderIdx = state.ladyLakeHolder;
   var holderLabel = playerLabel(holderIdx);
   // 记录验人
@@ -3409,6 +3574,7 @@ function recordLadyCheckFromHolder(targetIdx, result, round) {
 
 function onLadyCheckFromHolder(targetIdx, round) {
   // 在持剑者弹窗内联显示验人结果选择
+  state._ladyPickSel = targetIdx;   // v252：供选中高亮
   showExcaliburHolderModal(round, targetIdx);
 }
 
@@ -4475,7 +4641,8 @@ function toggleReviewCard(header) {
 
 /* ==================== GAME ACTIONS ==================== */
 function selectLeader(idx) {
-  saveUndo();
+  if (!state._autoLeaderPick) saveUndo();   // v252：渲染期自动接任队长不建快照，避免撤销后被覆盖
+  state._autoLeaderPick = false;
   var m = state.missions[state.currentRound];
   m.leader = idx;
   m.team = [];
@@ -4948,6 +5115,7 @@ function checkGameEnd() {
   state.currentRound++;
   if (state.currentRound >= 5) state.currentRound = 4;
   state._ladyCheckTriggeredThisRound = false;
+  state._ladyPickSel = -1;           // v252：进入新回合重置湖中女神选中高亮
 }
 
 /* ==================== ASSASSIN PHASE (inline on end page) ==================== */
@@ -5679,6 +5847,7 @@ function shuffleLancelotDeck() {
 }
 
 function applyLancelotAutoDraw(round) {
+  saveUndo();                       // v252：进入抽卡阶段前建快照（牌堆耗尽分支也能回退）
   if (!state.lancelotDeck || state.lancelotDeck.length === 0) {
     showLancelotDrawToast(null, round);
     checkGameEnd();
@@ -5716,6 +5885,7 @@ function applyLancelotAutoDraw(round) {
 }
 
 function lancelotDoAutoDraw(round) {
+  saveUndo();                       // v252：抽卡（含阵营反转）前建快照，保证可撤销回退
   var card = state.lancelotDeck.shift();
   if (state.lancelotDrawResults.length <= round) {
     for (var i = state.lancelotDrawResults.length; i <= round; i++) state.lancelotDrawResults.push(null);
@@ -5772,6 +5942,7 @@ function lancelotShowManualModal(round) {
 }
 
 function lancelotDoManualDraw(round, isFlip) {
+  saveUndo();                       // v252：手动录入（含阵营反转）前建快照
   var idx = -1;
   for (var i = 0; i < state.lancelotDeck.length; i++) {
     if (state.lancelotDeck[i] === isFlip) { idx = i; break; }
@@ -5894,10 +6065,14 @@ function saveGameRecord() {
     date: _bjDate(),
     startTime: state.gameStartTime || '',
     endTime: _bjTimestamp(),
+    dailyGameNo: state.dailyGameNo || 0,   // v252：今日第几局
+    gameNoText: state.gameNoText || '',    // v252：局次文案
     playerCount: state.playerCount,
     winner: state.winner,
     identities: identities,
     lancelotFlips: lancelotFlips,
+    lancelotRoundFlips: (state.lancelotRoundFlips || []).slice(),  // v252：逐回合变节标记（下标=回合，0-based）
+    lancelotFlipCount: state.lancelotFlipCount || 0,               // v252：变节次数（偶数次=最终未变节）
     activeRoles: state.activeRoles.slice(),
     roundTendencies: state.roundTendencies || [],
     assassinTarget: state.assassinTarget !== null ? playerLabel(state.assassinTarget) : null,
@@ -7235,6 +7410,62 @@ function missionFailLabel(m) {
   var t = failTicketText(m);
   return (t === '票数未记录') ? '失败（票数未记录）' : '失败 ' + t;
 }
+
+/* ==================== v252：兰斯洛特变节标记按回合归位 ====================
+   数据来源：记录内 lancelotRoundFlips（下标 = mission.round，0-based，true 表示该回合结束后抽到反转）。
+   返回 { byRound: {回合下标: [变节条目]}, legacy: [旧记录条目], hasRoundData, lancelotCount }
+   - 有逐回合数据：变节标记落在对应回合单元格内；
+   - 旧记录（无逐回合数据）：只给出 legacy 列表，由调用方标注“回合未记录”，不再单独浮在回合列表外。 */
+function lancelotFlipInfo(rec) {
+  var out = { byRound: {}, legacy: [], hasRoundData: false, lancelotCount: 0 };
+  if (!rec) return out;
+  var ids = rec.identities || [];
+  var lant = [];
+  for (var i = 0; i < ids.length; i++) {
+    var idt = ids[i];
+    if (!idt) continue;
+    var rl = idt.role || '';
+    if (rl.indexOf('兰斯洛特') === 0) {
+      var idxNum = (idt.index != null) ? idt.index : i;
+      lant.push({ idx: idxNum, num: idxNum + 1, role: rl, name: idt.name || '' });
+    }
+  }
+  out.lancelotCount = lant.length;
+  function mk(p) {
+    var origF = ROLE_CATEGORY[p.role] || getPlayerFaction(p.role);
+    var afterL = (origF === 'good') ? '红方（坏人）' : (origF === 'evil') ? '蓝方（好人）' : '?';
+    return { num: p.num, role: p.role, name: p.name, after: afterL,
+             text: p.num + '号 ' + p.role + ' → ' + afterL };
+  }
+  var rf = rec.lancelotRoundFlips;
+  if (rf && rf.length) {
+    out.hasRoundData = true;
+    for (var rr = 0; rr < rf.length; rr++) {
+      if (!rf[rr]) continue;
+      var list = [];
+      for (var li = 0; li < lant.length; li++) list.push(mk(lant[li]));
+      out.byRound[rr] = list;
+    }
+    return out;
+  }
+  // 旧记录兜底：仅有最终变节状态，无回合信息
+  if (rec.lancelotFlips) {
+    for (var key in rec.lancelotFlips) {
+      if (!rec.lancelotFlips[key]) continue;
+      var pid = parseInt(key, 10);
+      if (isNaN(pid)) continue;
+      var found = null;
+      for (var l2 = 0; l2 < lant.length; l2++) { if (lant[l2].idx === pid) { found = lant[l2]; break; } }
+      if (!found) {
+        var idt2 = ids[key] || null;
+        found = { idx: pid, num: pid + 1, role: (idt2 && idt2.role) || '', name: (idt2 && idt2.name) || '' };
+      }
+      out.legacy.push(mk(found));
+    }
+  }
+  return out;
+}
+
 
 // v234：失败描述 + 归属括号，例「失败 ×1（1号 名字）」；无归属记录时只返回「失败 ×1」
 function missionFailLabelWithVoters(m) {
@@ -9350,9 +9581,8 @@ function openHistoryModal(ref) {
     for (var j = 0; j < rec.identities.length; j++) {
       var id = rec.identities[j];
       var faction = getPlayerFaction(id.role || '');
-      var flipped = rec.lancelotFlips && rec.lancelotFlips[id.index != null ? id.index : j];
+      // v252：身份卡不再挂「变节」浮标，变节信息统一落到「任务回顾」对应回合
       var roleText = id.role || '--';
-      if (flipped) roleText += ' <span style="color:var(--orange);font-size:10px">&#8617;变节</span>';
       h += '<div class="hci-player-card ' + faction + '">';
       h += '<div class="hci-pc-name">' + (id.index != null ? (id.index + 1) + '号 ' : '') + id.name + '</div>';
       h += '<div class="hci-pc-role">' + roleText + '</div>';
@@ -9364,7 +9594,12 @@ function openHistoryModal(ref) {
   // c) Mission review
   if (rec.missions && rec.missions.length > 0) {
     h += '<div>';
+    var _flipInfo = lancelotFlipInfo(rec);
     h += '<div class="hci-modal-section-title">任务回顾</div>';
+    if (_flipInfo.legacy.length > 0) {
+      var _lg = _flipInfo.legacy.map(function(it) { return it.num + '号'; }).join('、');
+      h += '<div class="hci-flip-legacy-note">兰斯洛特 ' + _lg + ' 变节（旧记录未记录回合）</div>';
+    }
     h += '<div class="hci-mission-list">';
     for (var mi = 0; mi < rec.missions.length; mi++) {
       var m = rec.missions[mi];
@@ -9372,6 +9607,13 @@ function openHistoryModal(ref) {
       h += '<div class="hci-mission-card">';
       h += '<div class="hci-mission-round">';
       h += '第' + (mi + 1) + '轮';
+      var _fRound = (m.round != null) ? m.round : mi;
+      var _fItems = _flipInfo.byRound[_fRound] || _flipInfo.byRound[mi] || null;
+      if (_fItems && _fItems.length) {
+        var _fNums = _fItems.map(function(it) { return it.num + '号'; }).join('、');
+        var _fTip = _fItems.map(function(it) { return it.text; }).join('；');
+        h += ' <span class="hci-flip-chip" title="' + escAttr(_fTip) + '">&#8617; ' + _fNums + ' 变节</span>';
+      }
       if (m.result) {
         if (m.result === 'success' && m.shieldedFails) {
           h += ' <span style="color:var(--green-bright)">&#10003; 成功（含' + m.shieldedFails + '张失败票）</span>';
@@ -9505,24 +9747,7 @@ function openHistoryModal(ref) {
     h += '</div>';
   }
 
-  // g) Lancelot flips
-  if (rec.lancelotFlips && Object.keys(rec.lancelotFlips).length > 0) {
-    h += '<div>';
-    h += '<div class="hci-modal-section-title">兰斯洛特变节</div>';
-    for (var lfIdx in rec.lancelotFlips) {
-      if (rec.identities && rec.identities[lfIdx]) {
-        var player = rec.identities[lfIdx];
-        var playerNum = (player.index != null ? player.index : parseInt(lfIdx)) + 1;
-        var origRole = player.role || '';
-        var origFaction = ROLE_CATEGORY[origRole] || '';
-        // v234：记录内角色名已统一为「兰斯洛特(蓝/红)」，此处按原始角色名显示，不再转回旧短名
-        var shortRole = origRole;
-        var afterLabel = (origFaction === 'good') ? '红方（坏人）' : (origFaction === 'evil') ? '蓝方（好人）' : '?';
-        h += '<div class="hci-detail-row" style="color:var(--orange)">' + playerNum + '号 ' + shortRole + ' &#8594; ' + afterLabel + '</div>';
-      }
-    }
-    h += '</div>';
-  }
+  // g) v252：兰斯洛特变节不再单独成段，已移入「任务回顾」对应回合单元格（见上）
 
   // h) Assassin
   if (rec.assassinTarget) {
@@ -9958,7 +10183,7 @@ function prRenderPanel() {
   var players = entry.players || [];
   var n = entry.playerCount || players.length;
   var done = prDoneList(entry);
-  var avg = prAvgMap(entry);
+  // v252：评审过程中不再展示任何平均分（避免干扰评审人独立打分）；均值仅保留在导出 CSV 中
   var sc = entry.scores[String(st.reviewer)] || {};
 
   var h = '';
@@ -9983,10 +10208,9 @@ function prRenderPanel() {
     var p = players[i];
     var v = sc[String(p.idx)];
     var hasV = !(v === null || v === undefined || v === '');
-    var av = avg[p.idx];
     h += '<div class="peer-row">';
     h += '<span class="peer-pname">' + p.idx + '号 ' + escAttr(p.name) + '</span>';
-    h += '<span class="peer-avg">平均 ' + (av && av.avg !== null ? prNumText(av.avg) : '—') + '</span>';
+    // v252：移除「平均 X」列，评审过程不显示任何均分
     h += '<span class="peer-ctrl">';
     h += '<button class="peer-step" onclick="prStep(' + p.idx + ',-0.5)" aria-label="减分">&minus;</button>';
     h += '<span class="peer-val' + (hasV ? ' tap' : ' empty') + '" id="pr-val-' + p.idx + '" role="button" tabindex="0"'
@@ -10025,7 +10249,7 @@ function prRenderPanel() {
     h += '<button class="btn small" id="pr-clearrev-btn" onclick="prClearReviewer()">评分清零</button>';
   }
   h += '</div>';
-  h += '<div class="peer-tip">当前评审人：' + (st.reviewer ? st.reviewer + '号' : '未选择') + ' · 打完分后点「确认评分」才计入「已录」；点分数数值本身可清零单个玩家；「评分清零」清空当前评审人的全部评分并回到未选择状态（两步确认，不可恢复）；「导出全部」一次导出一份 CSV（明细+平均分，只统计已确认评审人）；数据自动保存在本机浏览器。</div>';
+  h += '<div class="peer-tip">当前评审人：' + (st.reviewer ? st.reviewer + '号' : '未选择') + ' · 打完分后点「确认评分」才计入「已录」；点分数数值本身可清零单个玩家；「评分清零」清空当前评审人的全部评分并回到未选择状态（两步确认，不可恢复）；「导出全部」一次导出一份 CSV（明细，只统计已确认评审人）；数据自动保存在本机浏览器。</div>';
   h += '</div>';
 
   var prevScroll = 0;
@@ -10330,10 +10554,11 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   var hasLady = rec.ladyCheckHistory && rec.ladyCheckHistory.length > 0;
   var hasExcalibur = rec.excaliburHistory && rec.excaliburHistory.length > 0;
   var hasLancelot = rec.lancelotFlips && Object.keys(rec.lancelotFlips).length > 0;
+  var flipInfo = lancelotFlipInfo(rec);   // v252：变节标记按回合归位
   var hasAssassin = !!rec.assassinTarget;
   var hasForceEnd = !!rec.forceEnded;
   var hasIdentityMarks = rec.identityMarks && rec.identityMarks.length > 0;
-  var hasAnyRule = hasLady || hasExcalibur || hasLancelot || hasAssassin || hasForceEnd || hasIdentityMarks;
+  var hasAnyRule = hasLady || hasExcalibur || hasAssassin || hasForceEnd || hasIdentityMarks;   // v252：兰斯洛特变节已并入任务卡，不再单列规则区
 
   var goodPlayers = [], evilPlayers = [];
   for (var pi = 0; pi < ids.length; pi++) {
@@ -10420,7 +10645,8 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   }
 
   var secH = [];
-  secH.push(28 + 8 + 26 + 4 + 16 + 16);
+  var _hasGameNo = !!(rec.gameNoText || rec.dailyGameNo);  // v252
+  secH.push(28 + 8 + 26 + 4 + 16 + 16 + (_hasGameNo ? 18 : 0));
   secH.push(16);
   secH.push(20 + Math.ceil(pc / 2) * 28 + 4);
   secH.push(16);
@@ -10438,7 +10664,6 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
     rulesH += 20 + 8;
     if (hasLady) rulesH += 18 * rec.ladyCheckHistory.length + 4;
     if (hasExcalibur) rulesH += 18 * rec.excaliburHistory.length + 4;
-    if (hasLancelot) { var lfc = 0; for (var k in rec.lancelotFlips) lfc++; rulesH += 18 * lfc + 4; }
     if (hasAssassin) rulesH += 18 + 18 + 18 + 10 + 4;
     if (hasForceEnd) rulesH += 18 + 4;
     if (hasIdentityMarks) rulesH += 18 * rec.identityMarks.length + 4;
@@ -10485,7 +10710,10 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
     dt(badgeText, W/2, y + 6, 15, '#fff', 'center');
     var ty = y + 28 + 8;
     dt('\u963f\u74e6\u9686', W/2, ty, 20, '#e65100', 'center');
-    var iy = ty + 26 + 4;
+    var gy = ty + 26 + 2;
+    var gtxt2 = rec.gameNoText || (rec.dailyGameNo ? todayGameText(rec.dailyGameNo) : '');
+    if (gtxt2) dt(gtxt2, W/2, gy, 12, '#96690F', 'center', true);
+    var iy = gtxt2 ? (gy + 18) : (ty + 26 + 4);
     dt((rec.date || '--') + ' \u00b7 ' + (rec.playerCount || '?') + '\u4eba\u5c40', W/2, iy, 11, TXT_DIM, 'center');
   })();
   y += secH[si++];
@@ -10531,6 +10759,10 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
   (function() {
     ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(PAD + 3, y + 7, 3, 0, Math.PI * 2); ctx.fill();
     dt('\u4efb\u52a1\u5386\u7a0b', PAD + 12, y + 1, 13, TXT_SEC, 'left');
+    if (flipInfo.legacy.length > 0) {   // v252\uff1a\u65e7\u8bb0\u5f55\u672a\u8bb0\u5f55\u53d8\u8282\u56de\u5408\uff0c\u5728\u533a\u5757\u6807\u9898\u4fa7\u6ce8\u660e
+      var _lgTxt = '\uff08\u53d8\u8282 ' + flipInfo.legacy.map(function(it) { return it.num + '\u53f7'; }).join('\u3001') + ' \u00b7 \u65e7\u8bb0\u5f55\u672a\u8bb0\u5f55\u56de\u5408\uff09';
+      dt(_lgTxt, PAD + 12 + tw('\u4efb\u52a1\u5386\u7a0b', 13) + 8, y + 3, 10, '#e65100', 'left');
+    }
     var qy = y + 20 + 12;
     for (var qi = 0; qi < rec.missions.length; qi++) {
       var m = rec.missions[qi];
@@ -10549,6 +10781,19 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
       var tagW = tw(tagText, 11) + 16, tagX = PAD + contentW - 16 - tagW;
       ctx.fillStyle = isSuc ? 'rgba(30,142,62,0.14)' : 'rgba(211,47,47,0.14)'; rr(tagX, qy + 9, tagW, 18, 9); ctx.fill();
       dt(tagText, PAD + contentW - 16 - tagW / 2, qy + 11, 11, isSuc ? GREEN_BRIGHT : RED, 'center');
+      // v252\uff1a\u5170\u65af\u6d1b\u7279\u53d8\u8282\u6807\u8bb0\u843d\u5165\u5bf9\u5e94\u56de\u5408\u5355\u5143\u683c
+      var fRound = (m.round != null) ? m.round : qi;
+      var fItems = flipInfo.byRound[fRound] || flipInfo.byRound[qi] || null;
+      if (fItems && fItems.length) {
+        var chipTxt = '\u21a9 ' + fItems.map(function(it) { return it.num + '\u53f7'; }).join('\u3001') + ' \u53d8\u8282';
+        var chipW = tw(chipTxt, 10) + 12, chipX = tagX - 6 - chipW;
+        var titleW = tw('\u4efb\u52a1 ' + (qi + 1) + ' \u00b7 ' + m.size + '\u4eba\u51fa\u6218', 13);
+        if (chipX > cx + titleW + 6) {
+          ctx.fillStyle = 'rgba(230,81,0,0.12)'; rr(chipX, qy + 9, chipW, 18, 9); ctx.fill();
+          ctx.strokeStyle = 'rgba(230,81,0,0.45)'; ctx.lineWidth = 1; rr(chipX, qy + 9, chipW, 18, 9); ctx.stroke();
+          dt(chipTxt, chipX + chipW / 2, qy + 11, 10, '#e65100', 'center', true);
+        }
+      }
       var ay = qy + 10 + 18 + 8;
       for (var a = 0; a < attempts.length; a++) {
         var att = attempts[a], isLast = (a === attempts.length - 1);
@@ -10633,20 +10878,11 @@ function _renderGameScreenshot(ref, MAX_SCALE, onDone) {
       if (hasExcalibur) {
         for (var exi = 0; exi < rec.excaliburHistory.length; exi++) {
           var ex = rec.excaliburHistory[exi];
-          var desc = '\u738b\u8005\u4e4b\u5251\uff1a' + (ex.holderName || '') + ' \u6388\u4e88 ' + (ex.targetName || '') + (ex.used ? '\uff08\u5df2\u4f7f\u7528\uff09' : '\uff08\u672a\u4f7f\u7528\uff09');
+          var exName2 = ex.holderName || (ex.holder >= 0 ? playerLabel(ex.holder) : '');
+          var desc = '\u738b\u8005\u4e4b\u5251 \u00b7 \u7b2c' + ((ex.round || 0) + 1) + '\u8f6e\u6301\u5251\u8005\uff1a' + (exName2 || '\u5f85\u6307\u5b9a')
+            + (ex.used && ex.targetName ? '\uff0c\u5bf9 ' + ex.targetName + ' \u4f7f\u7528' : '')
+            + (ex.used ? '\uff08\u5df2\u4f7f\u7528\uff09' : '\uff08\u672a\u4f7f\u7528\uff09');
           dt(desc, PAD + 12, ry, 12, TXT_SEC, 'left'); ry += 18;
-        }
-        ry += 4;
-      }
-      if (hasLancelot) {
-        for (var lfKey in rec.lancelotFlips) {
-          if (ids[lfKey]) {
-            var pIdx = (ids[lfKey].index != null ? ids[lfKey].index : parseInt(lfKey));
-            var origF = getPlayerFaction(ids[lfKey].role);
-            var afterL = (origF === 'good') ? '\u7ea2\u65b9(\u574f\u4eba)' : (origF === 'evil') ? '\u84dd\u65b9(\u597d\u4eba)' : '?';
-            dt('\u5170\u65af\u6d1b\u7279\u53d8\u8282: ' + pn(pIdx) + ' ' + ids[lfKey].role + ' \u2192 ' + afterL, PAD + 12, ry, 12, '#e65100', 'left');
-            ry += 18;
-          }
         }
         ry += 4;
       }

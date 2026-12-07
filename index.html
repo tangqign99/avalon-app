@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v251">
+<link rel="stylesheet" href="./style.css?v=v252">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,10 +28,10 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v251';</script>
-<script defer src="./app-v251.min.js"></script>
+<script>window.SW_VERSION = 'v252';</script>
+<script defer src="./app-v252.min.js"></script>
 
-<!-- v251：修复兰斯洛特抽卡弹窗变量名（第二回合后进不去第三回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
+<!-- v252：八项改动发版（王者之剑/湖中女神选中高亮、反转后撤销修复、截图今日局次、持剑者显示、评分去均分、变节落格、姓名列固定；另含 v251 抽卡弹窗变量名修复）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>
 (function () {
   try {
@@ -691,6 +691,30 @@ html[data-theme="night"]{
   border-style:dashed;
 }
 /* ==================== HISTORY-CARD END ==================== */
+
+/* ==================== v252：王者之剑 / 湖中女神 选中态豁免 ====================
+   上方「红色语义组」把 .assassin-target-btn.selected 统一按刺杀目标处理（红底白字），
+   该组特异性 (0,3,2) 且带 !important，会压过 style.css 里道具选中态的琥珀金规则。
+   这里单独豁免两个道具按钮：选中态回到 --sel-fill 琥珀金，绝不使用红底白字
+   （红=任务失败票 / 刺杀目标）。日间走 body 分支，夜间走 html[data-theme] 分支。 */
+:is(body,html[data-theme="night"] body) .assassin-target-btn.excal-pick-btn.selected{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border:1.5px solid var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+}
+:is(body,html[data-theme="night"] body) .assassin-target-btn.lady-pick-btn.selected{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border:1.5px dashed var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+}
 </style>
 
 </head>
@@ -853,9 +877,13 @@ html[data-theme="night"]{
 
     <div style="font-size:15px;color:var(--gold);letter-spacing:2px">全场唯一真亚瑟版</div>
 
+    <div id="daily-game-info" style="display:none"></div>
+
   </div>
 
   <div class="round-tracker" id="round-tracker"></div>
+
+  <div id="excalibur-holder-info" style="display:none"></div>
 
   <div class="lancelot-flip-tracker" id="lancelot-flip-tracker" style="display:none"></div>
 

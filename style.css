@@ -3267,3 +3267,144 @@ body::before{
   }
 }
 /* ==================== 概览B end ==================== */
+
+
+/* ==================== v252：王者之剑 / 湖中女神 选中态（琥珀黄）+ 局次与持剑者信息 ==================== */
+/* 说明（v252）：index.html 内联 #sel-unify 已把全站 --sel-fill 系列统一为
+   日间 #F4C975 / 夜间 #E8B95F（描边 #96690F、字色 #3B342D、硬投影 0 2px 0 #96690F），
+   内联块特异性更高且更晚生效，此处取值与之对齐，避免日后误改出现双份配色。 */
+:root{
+  --sel-fill:#F4C975;
+  --sel-line:#96690F;
+  --sel-ink:#3B342D;
+  --sel-hard:0 2px 0 #96690F;
+}
+[data-theme="night"]{
+  --sel-fill:#E8B95F;
+  --sel-line:#96690F;
+  --sel-ink:#3B342D;
+  --sel-hard:0 2px 0 #96690F;
+}
+
+/* 候选项：未选中 = 米黄纸底深褐描边（R3 基线）；选中 = 琥珀黄实底，绝不使用红底白字（红为失败票/刺杀目标语义） */
+.assassin-target-btn.excal-pick-btn,
+.assassin-target-btn.lady-pick-btn{
+  background:var(--r3-surface,#FAF5E9)!important;
+  background-image:none!important;
+  border:1.5px solid var(--r3-line,#615751)!important;
+  border-radius:6px!important;
+  color:var(--r3-ink,#2F2724)!important;
+  box-shadow:0 2px 0 var(--r3-shadow1,#C9B894)!important;
+  text-shadow:none!important;
+  font-weight:600!important;
+}
+.assassin-target-btn.excal-pick-btn:hover,
+.assassin-target-btn.lady-pick-btn:hover{
+  background:var(--r3-surface,#FAF5E9)!important;
+  border-color:var(--r3-line,#615751)!important;
+  color:var(--r3-ink,#2F2724)!important;
+  opacity:1!important;
+}
+.assassin-target-btn.excal-pick-btn.selected,
+.assassin-target-btn.lady-pick-btn.selected,
+[data-theme="night"] .assassin-target-btn.excal-pick-btn.selected,
+[data-theme="night"] .assassin-target-btn.lady-pick-btn.selected{
+  background:var(--sel-fill)!important;
+  background-image:none!important;
+  border-color:var(--sel-line)!important;
+  color:var(--sel-ink)!important;
+  box-shadow:var(--sel-hard)!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+}
+/* 两类道具各自可辨：王者之剑实线描边，湖中女神虚线描边 */
+.assassin-target-btn.excal-pick-btn.selected{ border-style:solid!important; }
+.assassin-target-btn.lady-pick-btn.selected{ border-style:dashed!important; }
+
+/* 琥珀黄信息芯片（持剑者等） */
+.pick-chip{
+  display:inline-block;
+  padding:3px 10px;
+  border-radius:6px;
+  background:var(--r3-surface,#FAF5E9);
+  border:1.5px solid var(--r3-line,#615751);
+  color:var(--r3-ink,#2F2724);
+  font-size:12px;
+  line-height:1.5;
+  box-shadow:0 2px 0 var(--r3-shadow1,#C9B894);
+  text-shadow:none;
+}
+.pick-chip.selected{
+  background:var(--sel-fill);
+  border-color:var(--sel-line);
+  color:var(--sel-ink);
+  font-weight:700;
+  box-shadow:var(--sel-hard);
+}
+.pick-chip-row{
+  margin-top:10px;
+  font-size:12px;
+  text-align:center;
+}
+
+/* 对局界面：今日第几局 / 王者之剑持剑者 */
+#daily-game-info{
+  margin-top:4px;
+  font-size:13px;
+  letter-spacing:2px;
+  font-weight:700;
+  color:var(--sel-line,#96690F);
+  text-align:center;
+}
+#excalibur-holder-info{
+  margin:6px 0 2px;
+  text-align:center;
+}
+
+/* ==================== v252 三项改动（展示层） start ====================
+   ① 互评评分界面不展示均分（仅删展示，不动统计/导出）
+   ② 历史记录「兰斯洛特变节」标记落入对应回合单元格
+   ③ 个人数据玩家姓名列 sticky 左冻结
+   视觉：R3 复古桌游战报（米黄纸底 / 深褐描边 / 小圆角 / 硬投影，无渐变无毛玻璃） */
+/* ② 变节标记落格：回合标题行内标签，橙色描边小圆角，与成功/失败标签同高不撑行 */
+.hci-mission-round{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.hci-mission-round .hci-flip-chip{
+  display:inline-flex;align-items:center;gap:2px;
+  padding:1px 7px;border-radius:7px;
+  font-size:10.5px;font-weight:800;letter-spacing:0;
+  color:#8A4A06;background:#FBE8CF;border:1px solid #D08A3A;
+  box-shadow:0 1.5px 0 #E3C49B;
+  white-space:nowrap;
+}
+.hci-flip-legacy-note{
+  margin:-2px 0 6px;padding:3px 8px;
+  font-size:10.5px;color:#8A4A06;background:#FBE8CF;
+  border:1px dashed #D08A3A;border-radius:7px;
+}
+/* ③ 个人数据表：姓名列 sticky 左冻结（横向滑动时始终可见）
+   层级：表头首列 z=4 > 表头 z=3 > 行首列 z=2 > 行
+   背景：均使用不透明实色，避免透底；右侧 1px 描边 + 短距投影与滚动内容衔接 */
+#page-stats #personal-data-list{position:relative}
+#page-stats .pd-thead{position:relative;z-index:3}
+#page-stats .pd-thead .pd-th:first-child{
+  position:sticky;left:0;z-index:4;
+  background:#F3E7CE;
+  border-right:1px solid #B9A88A;
+  box-shadow:5px 0 7px -6px rgba(90,81,72,.42);
+}
+#page-stats .pd-tbody .pd-tr>.pd-td-name{
+  position:sticky;left:0;z-index:2;
+  background:var(--st-card);
+  box-shadow:1px 0 0 #E6D9BE,5px 0 7px -6px rgba(90,81,72,.26);
+}
+#page-stats .pd-tbody .pd-tr:active>.pd-td-name{background:#FBF3E2}
+@media (hover:hover){
+  #page-stats .pd-tbody .pd-tr:hover>.pd-td-name{background:#FBF3E2}
+}
+/* 窄屏（手机）同样生效：锁定首列宽度与横向滚动容器一致，防止错位 */
+@media (max-width:560px){
+  #page-stats .pd-thead{background:#F3E7CE}
+  #page-stats .pd-thead .pd-th:first-child,
+  #page-stats .pd-tbody .pd-tr>.pd-td-name{left:0;background-clip:padding-box}
+}
+/* ==================== v252 三项改动 end ==================== */
