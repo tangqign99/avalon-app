@@ -1,4 +1,8 @@
-﻿/* ==================== Service Worker v265 ==================== */
+﻿/* ==================== Service Worker v266 ==================== */
+// v266：湖中女神回合归属口径修正（详见 app-v266.js 头部注释）——新增 ladyRoundIdxBySeq(seq) 按「第几次查验」固定归属
+//   （第1次=第2轮结束前、第2次=第3轮、第3次及以后=第4轮），历史详情/截图/实时页/编辑面板统一该口径，旧数据错存 round 不再影响展示。
+//   CACHE_NAME 升 avalon-pwa-v266；预缓存清单同步为 './app-v266.min.js' 与 './style.css?v=v266'；缓存策略/路由行为不变。
+/* ==================== Service Worker v265 ==================== */
 // v265：修复历史对局「编辑」打不开/内容空白——v264 重构历史详情时误删顶部 var HCE_ROLES 定义，hceRenderBody 抛 ReferenceError: HCE_ROLES is not defined；本次补回该常量。
 //   CACHE_NAME 升 avalon-pwa-v265；预缓存清单同步为 './app-v265.min.js' 与 './style.css?v=v265'；缓存策略/路由行为不变。
 // v264：发版（详见 app-v264.js 头部注释）：①修复历史记录「删除」点了没反应（块注释漏收尾吞掉整个删除链路）；
@@ -147,15 +151,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v265';
+var CACHE_NAME = 'avalon-pwa-v266';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v265',
-  './app-v265.min.js',
+  './style.css?v=v266',
+  './app-v266.min.js',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
