@@ -1,4 +1,8 @@
-﻿/* ==================== Service Worker v253 ==================== */
+﻿/* ==================== Service Worker v264 ==================== */
+// v264：发版（详见 app-v264.js 头部注释）：①修复历史记录「删除」点了没反应（块注释漏收尾吞掉整个删除链路）；
+//   ②历史详情旧局/新局统一结构（反转按轮归属、剑/反转同结构 chip）；③截图复用记录详情 DOM（本地 html2canvas）；
+//   ④截图任务行绿色改浅色方案 C。CACHE_NAME 升 avalon-pwa-v264；预缓存清单同步为 './app-v264.min.js' 与 './style.css?v=v264'；
+//   缓存策略/路由行为与 NV_AUDIO_CACHE 音频缓存逻辑完全不变。
 // v253：三项改动发版（详见 app-v253.js 头部注释：评分记录丢失修复 + 道具事件按回合归属 + 默认回合跨轮补录）。
 //   ①CACHE_NAME 升 avalon-pwa-v253；预缓存清单同步为 './app-v253.min.js' 与 './style.css?v=v253'；
 //   ②缓存策略/路由行为与 NV_AUDIO_CACHE 音频缓存逻辑完全不变，纯版本推进，保证旧缓存按既有 prefix 逻辑被清理。
@@ -141,15 +145,16 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v253';
+var CACHE_NAME = 'avalon-pwa-v264';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v253',
-  './app-v253.min.js',
+  './style.css?v=v264',
+  './app-v264.min.js',
+  './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
   './images/knight-character.webp',
@@ -157,6 +162,34 @@ var ASSETS = [
   './icon-512.png',
   './manifest.json',
   './voice/manifest.json'
+];
+// v254（本地加固，CACHE_NAME 保持 avalon-pwa-v253 不变）：
+// 最后 10 秒倒数（十…一）与「三十秒」提示属于时间敏感音频，冷启动首次点击若还要现场 fetch，
+// 弱网/冷缓存下那一秒就直接没声（Safari 不会排队等它）。这 11 段×2 音色合计约 110KB，
+// 纳入 install 预缓存即可保证倒数首次点击即出声；其余语音片段仍按需下载（不进这里）。
+var COUNTDOWN_ASSETS = [
+  './voice/xiaoxiao/3kirmp.mp3',
+  './voice/xiaoxiao/49gm.mp3',
+  './voice/xiaoxiao/48hu.mp3',
+  './voice/xiaoxiao/493k.mp3',
+  './voice/xiaoxiao/48fc.mp3',
+  './voice/xiaoxiao/493m.mp3',
+  './voice/xiaoxiao/48jd.mp3',
+  './voice/xiaoxiao/4a68.mp3',
+  './voice/xiaoxiao/48fi.mp3',
+  './voice/xiaoxiao/48j5.mp3',
+  './voice/xiaoxiao/48f9.mp3',
+  './voice/yunyang/3kirmp.mp3',
+  './voice/yunyang/49gm.mp3',
+  './voice/yunyang/48hu.mp3',
+  './voice/yunyang/493k.mp3',
+  './voice/yunyang/48fc.mp3',
+  './voice/yunyang/493m.mp3',
+  './voice/yunyang/48jd.mp3',
+  './voice/yunyang/4a68.mp3',
+  './voice/yunyang/48fi.mp3',
+  './voice/yunyang/48j5.mp3',
+  './voice/yunyang/48f9.mp3'
 ];
 
 function isVoiceRequest(req) {
@@ -192,7 +225,8 @@ self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       // v202：只预缓存核心壳（7 项，约 0.5MB），install 秒级完成，不再与首屏抢带宽
-      return Promise.allSettled(ASSETS.map(function (url) {
+      // v254：额外预缓存倒数 11 段×2 音色（约 110KB），保证最后 10 秒数字首次点击即出声
+      return Promise.allSettled(ASSETS.concat(COUNTDOWN_ASSETS).map(function (url) {
         return cache.add(url).catch(function (err) {
           console.warn('[SW] Failed to cache:', url, err && (err.message || err));
         });

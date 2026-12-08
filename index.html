@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v253">
+<link rel="stylesheet" href="./style.css?v=v264">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,8 +28,9 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v253';</script>
-<script defer src="./app-v253.min.js"></script>
+<script>window.SW_VERSION = 'v264';</script>
+<script defer src="./vendor/html2canvas.min.js"></script>
+<script defer src="./app-v264.min.js"></script>
 
 <!-- v253：三项改动发版（评分记录丢失修复 + 互评默认评审人不跳空面板；湖中女神/王者之剑/兰斯洛特挡刀按规则回合归属并支持 chip 纠错；默认记入回合改为最早未记录回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>
@@ -634,17 +635,7 @@ html[data-theme="night"]{
   overflow:hidden;
   box-sizing:border-box;
 }
-:is(body,html[data-theme="night"] body) #page-stats .ms-chip::before{
-  content:'';
-  position:absolute;
-  left:4px;
-  right:4px;
-  top:5px;
-  bottom:5px;
-  border-radius:2px;
-  border:1px solid rgba(255,255,255,.72);
-  box-sizing:border-box;
-}
+/* v261：用户要求去掉牌内那圈内描边小框，牌面只保留底色 + 外框 + 硬投影 + ✓/✕ */
 :is(body,html[data-theme="night"] body) #page-stats .ms-chip.ok{
   background:var(--r3-green)!important;
   border:1.1px solid var(--r3-green-line)!important;
@@ -685,10 +676,6 @@ html[data-theme="night"]{
   background:var(--r3-cream-3)!important;
   border:1.1px dashed var(--r3-line-soft)!important;
   box-shadow:0 2px 0 var(--r3-shadow3)!important;
-}
-:is(body,html[data-theme="night"] body) #page-stats .ms-chip.na::before{
-  border-color:rgba(124,115,105,.55);
-  border-style:dashed;
 }
 /* ==================== HISTORY-CARD END ==================== */
 
