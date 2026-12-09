@@ -1,3 +1,6 @@
+// v270：任务结果口径——结果行只显示王者之剑改完之后的最终结果（净失败票决定「成功」/「成功（含N张失败票）」），
+//   改票过程改为独立说明行（复盘/回放/回合详情），失败票归属与票型汇总按净数判断（详见 app-v270.js 头部注释）；
+//   CACHE_NAME 升 avalon-pwa-v270；预缓存清单同步为 './app-v270.min.js' 与 './style.css?v=v270'；缓存策略/路由行为不变。
 // v269：王者之剑「改票」入账——结算时把剑目标打出的失败票从 failCount 扣掉并改判成功（不再误记成保护轮抵消）；
 //   复盘/历史详情/回合详情/结束页录入统一显示「王者之剑对 X号 使用，N 张失败票改成成功票」；
 //   顺带回填历史记录里 launchAttempts 的剑快照（不再停在未确认态）（详见 app-v269.js 头部注释）；
@@ -158,15 +161,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v269';
+var CACHE_NAME = 'avalon-pwa-v270';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v269',
-  './app-v269.min.js',
+  './style.css?v=v270',
+  './app-v270.min.js',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
