@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="zh-CN">
 
@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v271">
+<link rel="stylesheet" href="./style.css?v=v280k">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,9 +28,9 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v271';</script>
+<script>window.SW_VERSION = 'v280k';</script>
 <script defer src="./vendor/html2canvas.min.js"></script>
-<script defer src="./app-v271.min.js"></script>
+<script defer src="./app-v280.min.js?v=v280k"></script>
 
 <!-- v253：三项改动发版（评分记录丢失修复 + 互评默认评审人不跳空面板；湖中女神/王者之剑/兰斯洛特挡刀按规则回合归属并支持 chip 纠错；默认记入回合改为最早未记录回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>
@@ -365,7 +365,7 @@ html[data-theme="night"]{
 /* ⑦ 互评面板「已完成」组内的评审人 —— 撤销上一轮的视觉下沉方案
       撤销项：translateY(3px) 位移、opacity .55 降透明、虚线弱化边、去投影
       现方案：「分组另起一行」负责结构区分（.peer-group-done），组内评审人仅做轻度视觉区分：
-      浅色底 + 平投影（0 1px 而非 0 2px）+ 右上 ✓ 角标，不位移、不降透明、仍可点击再修改 */
+      浅色底 + 平投影（0 1px 而非 0 2px）+ 右上 ? 角标，不位移、不降透明、仍可点击再修改 */
 :is(body,html[data-theme="night"] body) .peer-group-done .peer-rbtn.done:not(.on){
   transform:none!important;
   opacity:1!important;
@@ -613,7 +613,7 @@ html[data-theme="night"]{
 /* v247：统计页历史记录里的回合成功/失败由文字胶囊改为「卡牌 + 颜色」：
    牌面形状（小圆角竖牌 + 内描边）表达「一回合一张牌」，
    绿色=成功（--r3-green #07C160 系），红色=失败（--r3-red 系），未记录=米黄空牌。
-   不再显示任何文字或 ✓/✕ 字符，文字仅保留在 title/aria-label 供无障碍与长按查看。
+   不再显示任何文字或 ?/? 字符，文字仅保留在 title/aria-label 供无障碍与长按查看。
    牌宽固定 22px，靠 .ms-chips 的 flex-wrap 换行，不会挤压玩家名与日期行。 */
 :is(body,html[data-theme="night"] body) #page-stats .ms-chips{
   display:flex;
@@ -635,7 +635,7 @@ html[data-theme="night"]{
   overflow:hidden;
   box-sizing:border-box;
 }
-/* v261：用户要求去掉牌内那圈内描边小框，牌面只保留底色 + 外框 + 硬投影 + ✓/✕ */
+/* v261：用户要求去掉牌内那圈内描边小框，牌面只保留底色 + 外框 + 硬投影 + ?/? */
 :is(body,html[data-theme="night"] body) #page-stats .ms-chip.ok{
   background:var(--r3-green)!important;
   border:1.1px solid var(--r3-green-line)!important;
@@ -647,7 +647,7 @@ html[data-theme="night"]{
   box-shadow:0 2px 0 #7A1830!important;
 }
 /* v248：牌内加符号——用内联 SVG 作为 background-image，跨端（Windows/Android/iOS）
-   字形完全一致，不依赖系统字体 ✓/✕；颜色沿用 R3 米白 ink #FFF8E8，
+   字形完全一致，不依赖系统字体 ?/?；颜色沿用 R3 米白 ink #FFF8E8，
    绿牌、红牌同色，绝对定位居中，不受父级 text-indent:-9999px 影响；
    无渐变、无毛玻璃、无滤镜，牌尺寸仍为 22×29，符号位于内描边（4/5px inset）之内。 */
 :is(body,html[data-theme="night"] body) #page-stats .ms-chip.ok::after,

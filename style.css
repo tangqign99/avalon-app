@@ -1151,11 +1151,43 @@ background:linear-gradient(180deg,var(--gold),rgba(201,168,76,0.1))
 .hci-detail-content.open{display:block}
 .hci-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn 0.2s ease}
 .hci-modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);max-width:500px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,0.6);animation:slideUp 0.25s ease}
-.hci-modal-header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(201,168,76,0.15);flex-shrink:0}
+.hci-modal-header{display:flex;align-items:center;gap:10px;padding:10px 16px 8px;flex-shrink:0}
+.hci-modal-header--last{padding-bottom:14px;border-bottom:1px solid rgba(201,168,76,0.15)}
+/* v280b：结果单独一行，「好人方胜」与「3 成 1 败」同排 */
+.hci-modal-result-row{display:flex;align-items:center;gap:10px;padding:0 16px 12px;border-bottom:1px solid rgba(201,168,76,0.15);flex-shrink:0}
+/* v280：复盘弹窗顶部大标题（字号加大，参考截图「阿瓦隆对局复盘」样式） */
+/* v280e：标题条 = 标题 + 右上胜负徽标 + 操作按钮，同一行（参考截图顶部结构） */
+.hci-modal-title-bar{display:flex;align-items:center;gap:8px;padding:14px 16px 6px;font-size:18px;font-weight:800;letter-spacing:1px;color:var(--gold-light);flex-shrink:0;line-height:1.3}
+.hci-modal-title-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hci-modal-title-badge{flex:0 0 auto;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:700;letter-spacing:0;line-height:18px;white-space:nowrap}
+.hci-modal-title-badge.good{background:rgba(74,201,74,0.16);color:#5FE07A;border:1px solid rgba(74,201,74,0.45)}
+.hci-modal-title-badge.evil{background:rgba(196,74,74,0.18);color:#FF7A8A;border:1px solid rgba(196,74,74,0.45)}
+.hci-modal-title-badge.live{background:#FFE9A8;color:#8a5a00;border:1px solid #D9A93C}
+.hci-modal-title-ops{margin-left:auto;display:flex;align-items:center;gap:4px;flex:0 0 auto}
+/* v280e：基础信息 2×2 带标签网格（时间 / 人数 / 时长 / 结果） */
+.hci-kv-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;row-gap:7px;padding:4px 16px 12px;border-bottom:1px solid rgba(201,168,76,0.15);flex-shrink:0}
+.hci-kv{display:flex;align-items:baseline;gap:6px;min-width:0}
+.hci-kv-k{flex:0 0 auto;font-size:12px;color:var(--text-dim);letter-spacing:0.5px;line-height:1.4}
+.hci-kv-v{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;color:#DCD3C0;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hci-kv-v.good{color:#5FE07A}
+.hci-kv-v.evil{color:#FF7A8A}
+@media (max-width:380px){
+  .hci-modal-title-bar{font-size:15px;gap:6px;padding:12px 12px 6px;letter-spacing:0.5px}
+  .hci-modal-title-badge{font-size:11px;padding:1px 6px;line-height:17px}
+  .hci-modal-title-ops{gap:2px}
+}
+@media (max-width:360px){
+  .hci-kv-grid{column-gap:8px;padding-left:12px;padding-right:12px}
+  .hci-kv-k{font-size:11px}
+  .hci-kv-v{font-size:12px}
+}
 .hci-modal-date{font-size:14px;color:var(--text-dim)}
-.hci-modal-result{padding:2px 10px;border-radius:10px;font-size:12px;font-weight:700;line-height:20px}
+.hci-modal-result{padding:2px 12px;border-radius:10px;font-size:14px;font-weight:700;line-height:22px}
 .hci-modal-result.good{background:rgba(74,201,74,0.15);color:var(--green-bright)}
 .hci-modal-result.evil{background:rgba(196,74,74,0.15);color:var(--red-bright)}
+/* v280f：胜负汇总（3 成 1 败）随圆点一起缩小，跟「身份」标题同排不抢视线 */
+.hci-round-sum{margin-left:5px;font-size:13px;font-weight:800;color:#04692F;white-space:nowrap;line-height:1}
+[data-theme="night"] .hci-round-sum{color:#6FD48F}
 .hci-modal-close{margin-left:auto;width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,255,255,0.06);color:var(--text-dim);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;transition:background 0.15s}
 .hci-modal-close:hover{background:rgba(255,255,255,0.12);color:var(--text)}
 .hci-modal-del-btn{background:none;border:none;color:var(--text-dim);font-size:11px;cursor:pointer;padding:2px 6px;opacity:0.4;transition:opacity 0.15s;line-height:1}
@@ -1163,6 +1195,50 @@ background:linear-gradient(180deg,var(--gold),rgba(201,168,76,0.1))
 .hci-modal-body{padding:14px 16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px}
 .hci-modal-footer{padding:12px 16px;border-top:1px solid rgba(201,168,76,0.1);flex-shrink:0;display:flex;justify-content:flex-end}
 .hci-modal-section-title{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+/* ===== v280：身份区「5 轮任务结果」标志（方案 C · 圆点勾叉） ===== */
+/* v280f：圆点回到「身份」标题行内联，尺寸整体缩小（22px 圆 / 12px 勾叉 / 10px 未进行） */
+.hci-modal-section-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:nowrap}
+.hci-modal-section-head .hci-modal-section-title{margin-bottom:0;flex:0 0 auto;font-size:14px;font-weight:800;color:#04692F;text-transform:none;letter-spacing:1px}
+[data-theme="night"] .hci-modal-section-head .hci-modal-section-title{color:#6FD48F}
+/* v280h：圆点 + 汇总独占一行在上，「身份」标题单独一行在下 */
+.hci-marks-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;margin:0 0 5px}
+.hci-modal-section-title.hci-sec-title-line{margin:0 0 7px;font-size:14px;font-weight:800;color:#04692F;text-transform:none;letter-spacing:1px}
+[data-theme="night"] .hci-modal-section-title.hci-sec-title-line{color:#6FD48F}
+@media (max-width:360px){.hci-modal-section-title.hci-sec-title-line{font-size:13px}}
+.hci-round-dots{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;flex:0 0 auto}
+.hci-round-dots .rd{width:22px;height:22px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;line-height:1;flex:0 0 auto}
+.hci-round-dots .rd.ok{background:#1F9D55;border:0;color:#fff}
+.hci-round-dots .rd.bad{background:#BE002F;border:0;color:#fff}
+.hci-round-dots .rd.na{background:transparent;border:1.5px dashed rgba(124,115,105,.55);color:rgba(90,82,74,.8);font-size:10px}
+[data-theme="night"] .hci-round-dots .rd.na{color:rgba(200,192,180,.75)}
+@media (max-width:359px){
+  .hci-round-dots{gap:4px}
+  .hci-round-dots .rd{width:20px;height:20px;font-size:11px}
+  .hci-round-dots .rd.na{font-size:9px}
+  .hci-round-sum{font-size:11.5px;margin-left:3px}
+}
+/* v280f：身份卡一行 3 个，卡内竖排（姓名 / 角色），窄屏也不挤 */
+.hci-id-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hci-id-card{display:flex;align-items:center;gap:5px;padding:6px 7px;border-radius:9px;min-width:0}
+.hci-id-card.good{background:rgba(46,109,180,.26);border:1px solid rgba(46,109,180,.50)}
+.hci-id-card.evil{background:rgba(190,0,47,.24);border:1px solid rgba(190,0,47,.50)}
+.hci-id-card.neutral{background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.45)}
+[data-theme="night"] .hci-id-card.good{background:rgba(46,109,180,.40);border-color:rgba(94,147,208,.60)}
+[data-theme="night"] .hci-id-card.evil{background:rgba(190,0,47,.38);border-color:rgba(217,86,111,.60)}
+[data-theme="night"] .hci-id-card.neutral{background:var(--r3-purple-soft);border-color:var(--r3-purple-line)}
+.hci-id-no{flex:0 0 auto;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;line-height:1}
+.hci-id-card.good .hci-id-no{background:rgba(46,109,180,.90)}
+.hci-id-card.evil .hci-id-no{background:rgba(190,0,47,.90)}
+.hci-id-card.neutral .hci-id-no{background:rgba(140,110,40,.88)}
+.hci-id-main{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;line-height:1.15}
+.hci-id-name{min-width:0;font-weight:700;color:var(--text-bright);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hci-id-role{min-width:0;font-size:10.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){
+  .hci-id-card{padding:5px 6px;gap:4px}
+  .hci-id-no{width:16px;height:16px;font-size:9.5px}
+  .hci-id-name{font-size:11px}
+  .hci-id-role{font-size:9.5px}
+}
 .hci-modal-meta{display:flex;gap:12px;font-size:13px;color:var(--text-dim)}
 .hci-modal-meta span{display:flex;align-items:center;gap:4px}
 .hci-player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
@@ -3486,7 +3562,7 @@ body::before{
 .sv-tiles{display:inline-flex;align-items:center;gap:5px;margin-left:2px}
 .sv-tile{
   display:inline-flex;align-items:center;justify-content:center;
-  width:22px;height:26px;border-radius:4px;
+  width:24px;height:30px;border-radius:4px;
   border:2px solid var(--r3-line,#615751);
   box-shadow:0 2px 0 rgba(97,87,81,.24);
   font-size:12px;font-weight:700;line-height:1;letter-spacing:-.2px;
@@ -3500,6 +3576,10 @@ body::before{
   border-radius:6px;padding:1px 5px;margin-left:2px;white-space:nowrap}
 /* v257：一轮任务牌组——红=失败票在前，绿=成功票在后，独占一行挂在最后一次组队下面 */
 .sv-tiles-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 3px 2px}
+/* v272：王者之剑说明——紧跟在任务牌组后面的短括号，弱化不抢牌面 */
+.sv-tiles-excal{font-size:11px;font-weight:600;color:#8A6A1F;background:rgba(201,168,76,.14);
+  border:1px solid rgba(201,168,76,.38);border-radius:5px;padding:1px 5px;white-space:nowrap}
+[data-theme="night"] .sv-tiles-excal{color:#E8C97A;background:rgba(201,168,76,.16);border-color:rgba(232,201,122,.42)}
 /* 夜间主题：座位/纸片改半透明底 + 亮字，避免刺眼 */
 [data-theme="night"] .sv-seat{background:rgba(255,255,255,.06);color:#E6DCCB;border-color:rgba(255,255,255,.26);box-shadow:none}
 [data-theme="night"] .sv-seat.sv-leader{background:rgba(150,105,15,.26);border-color:rgba(232,185,95,.72);color:#F0D8A0}
@@ -3655,3 +3735,24 @@ body::before{
   font-size:11px;font-weight:700;font-family:var(--r3-font,inherit);
 }
 .lady-ck-undo:active{transform:translateY(1px)}
+
+/* ==================== v278：发言阶段「信息记录」框（对局回顾同风格） ==================== */
+/* 外壳复用 .review-card / .rc-header / .rc-body；卡片本体沿用 .lady-ck 纸片风，这里只补容器与卡内细节 */
+.si-panel{margin:0 0 10px}
+.si-panel .si-head{cursor:default}
+.si-panel .si-head:hover{background:var(--parchment)}
+.si-panel .si-head .rc-title{font-size:14px}
+.si-panel .si-body{padding:10px 10px 4px;background:transparent}
+.si-panel .si-body .speech-info-card{margin:0 0 8px}
+.si-excal{border-left-color:var(--gold,#96690F)}
+.si-excal .si-sv{margin:8px 0 2px}
+.si-dirs{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.si-dirs .si-dir{flex:1 1 calc(50% - 3px);min-height:36px;font-size:12.5px}
+/* 记录框内的卡片在纸片卡上排版，座位数字号牌跟随对局回顾口径 */
+.si-panel .sv-turn{color:#7C7369}
+/* v280i：身份卡内改为竖向——序号左上角不居中，姓名与身份居中 */
+.hci-id-card{position:relative;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:6px 6px;text-align:center}
+.hci-id-no{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:24px;height:24px;font-size:13px}
+.hci-id-main{align-items:center;justify-content:center;width:100%;text-align:center;min-width:0}
+.hci-id-name,.hci-id-role{width:100%;text-align:center}
+@media (max-width:360px){.hci-id-card{padding:5px 5px}.hci-id-no{left:4px;top:50%;transform:translateY(-50%);width:21px;height:21px;font-size:12px}}

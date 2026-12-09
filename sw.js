@@ -1,8 +1,14 @@
+/* v280k：复盘弹窗顶部改为参考截图结构——
+   ①标题条内「阿瓦隆对局复盘」+ 右上胜负徽标（好人方胜利/反方胜利）+ 删除/关闭按钮同排；
+   ②基础信息改为 2×2 带标签网格（时间/人数/时长/结果），body 内旧「N 分钟」行移除；
+   ③5 轮圆点与「N 成 N 败」回到「身份」标题行内联并整体缩小（22px 圆 / 12px 勾叉 / 12.5px 汇总）；
+   ④身份卡改方案 C 单行卡（序号圆 + 姓名 + 角色靠右），2 列网格。
+   CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' 与 './app-v280.min.js?v=v280k'。 */
 // v271：任务结果彻底改为「王者之剑用完之后」的最终结果（详见 app-v271.js 头部注释）——
 //   ①新增 missionFinalResult/missionFinalSuccess：旧记录若剑已把失败票改成成功（净失败票 0），对外一律按成功；
 //   ②全站结果出口（回合面板/复盘/回合详情/回放/历史卡/任务牌组/翻牌结果/战报/结算标题/CSV）统一走净结果，
 //     屏蔽 shieldedFails 过程量回退分支；③exFlipInfo 支持传入 rec 读历史剑记录，兼容 m.result='fail' 的旧记录；
-//   CACHE_NAME 升 avalon-pwa-v271；预缓存清单同步为 './app-v271.min.js' 与 './style.css?v=v271'；缓存策略/路由行为不变。
+//   CACHE_NAME 升 avalon-pwa-v280k；预缓存清单同步为 './app-v280.min.js?v=v280k' 与 './style.css?v=v280k'；缓存策略/路由行为不变。
 // v270：任务结果口径——结果行只显示王者之剑改完之后的最终结果（净失败票决定「成功」/「成功（含N张失败票）」），
 //   改票过程改为独立说明行（复盘/回放/回合详情），失败票归属与票型汇总按净数判断（详见 app-v270.js 头部注释）；
 //   CACHE_NAME 升 avalon-pwa-v270；预缓存清单同步为 './app-v270.min.js' 与 './style.css?v=v270'；缓存策略/路由行为不变。
@@ -166,15 +172,15 @@
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v271';
+var CACHE_NAME = 'avalon-pwa-v280k';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v271',
-  './app-v271.min.js',
+  './style.css?v=v280k',
+  './app-v280.min.js?v=v280k',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
