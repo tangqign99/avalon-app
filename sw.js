@@ -1,5 +1,8 @@
+/* v282：历史空轮被写成「成功」的修复（编辑弹窗任务结果补「未进行」空值项 + 保存时空队强制清结果），
+   并把历史列表比分与任务牌统一收口到 recEnteredRoundLimit 口径，与复盘详情一致。
+   CACHE_NAME 升 avalon-pwa-v282；预缓存清单同步 './style.css?v=v282' 与 './app-v282.min.js?v=v282'。 */
 /* v281k：历史记录根治修复（删除黑名单改唯一标识 / 去重指纹补起止时间 / 编辑同步写回 game_data）。
-   CACHE_NAME 升 avalon-pwa-v281k；预缓存清单同步 './style.css?v=v281k' 与 './app-v281.min.js?v=v281k'。 */
+   CACHE_NAME 升 avalon-pwa-v282；预缓存清单同步 './style.css?v=v282' 与 './app-v282.min.js?v=v282'。 */
 /* v280k：复盘弹窗顶部改为参考截图结构——
    ①标题条内「阿瓦隆对局复盘」+ 右上胜负徽标（好人方胜利/反方胜利）+ 删除/关闭按钮同排；
    ②基础信息改为 2×2 带标签网格（时间/人数/时长/结果），body 内旧「N 分钟」行移除；
@@ -174,15 +177,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v281k';
+var CACHE_NAME = 'avalon-pwa-v282';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v281k',
-  './app-v281.min.js?v=v281k',
+  './style.css?v=v282',
+  './app-v282.min.js?v=v282',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
