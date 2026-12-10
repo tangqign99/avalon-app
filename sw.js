@@ -1,3 +1,11 @@
+// v285：三处修正——
+//   ①修复「游戏中王者之剑 / 湖中女神反馈不见了」：v278 把发言阶段信息记录框改渲染到 #speech-info-area，
+//     但 index.html 里从来没有这个节点，getElementById 取到 null 后直接 return，湖女查验卡与用剑反馈卡整块不显示；
+//     本次补上容器，并在 renderSpeechPhaseInfoPanel 增加 ensureSpeechInfoArea() 运行期兜底补建；
+//   ②删除对局界面顶部的「今日第 N 局」显示（renderDailyGameInfo 只隐藏不再写入），
+//     dailyGameNo / gameNoText 计数与记录字段保持原样，历史数据与统计口径不变；
+//   ③同时把任务回顾相关配色核对为与视口无关（214 条 .hci-* 规则全部不在任何 @media 内，393 / 834 视口最终色值一致）。
+//   CACHE_NAME 升 avalon-pwa-v285；预缓存清单同步 './style.css?v=v285' 与 './app-v285.min.js?v=v285'。
 // v284：截图出图倍率全设备固定（目标宽 1560px / 整数 3 倍），修掉「手机保存的图比电脑/iPad 更糊、颜色更淡」——
 //   ①旧逻辑按 16M 面积动态收敛得 4.10 倍，画布 2156x7404 顶到 iOS 上限，失败后被降倍重试腰斩到 0.6 倍只出 1279px；
 //   ②改为 Math.round(1560/w) 固定整数倍率，面积上限降到 12M 兜底，两端出图尺寸一致；
@@ -181,15 +189,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v284';
+var CACHE_NAME = 'avalon-pwa-v285';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v284',
-  './app-v284.min.js?v=v284',
+  './style.css?v=v285',
+  './app-v285.min.js?v=v285',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',

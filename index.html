@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v284">
+<link rel="stylesheet" href="./style.css?v=v285">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -30,7 +30,7 @@
 
 <script>window.SW_VERSION = 'v284';</script>
 <script defer src="./vendor/html2canvas.min.js"></script>
-<script defer src="./app-v284.min.js?v=v284"></script>
+<script defer src="./app-v285.min.js?v=v285"></script>
 
 <!-- v253：三项改动发版（评分记录丢失修复 + 互评默认评审人不跳空面板；湖中女神/王者之剑/兰斯洛特挡刀按规则回合归属并支持 chip 纠错；默认记入回合改为最早未记录回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>
@@ -931,6 +931,11 @@ html[data-theme="night"]{
         </div>
 
       </div>
+
+      <!-- v285：发言阶段信息记录框容器（湖中女神查验 + 王者之剑用剑反馈）。
+           v278 起 JS 已改为渲染到 #speech-info-area，但页面里一直没有这个节点，
+           导致 getElementById 取到 null 直接 return，湖女查验与王者之剑反馈整块不显示。 -->
+      <div id="speech-info-area"></div>
 
     </div>
 
