@@ -1,3 +1,12 @@
+// v289：三项改动——
+//   ①删除「今日第几局」设定（localStorage 自增计数 / #daily-game-info / renderDailyGameInfo 全部移除，
+//     新记录不再写 dailyGameNo、gameNoText，旧记录仍兼容读取）；局次改为只按已保存的历史对局推算，
+//     进行中截图的标题栏显示「今日第 N 局」，N = 今日历史已保存局数 + 1。
+//   ②修正游戏过程截图任务牌没有颜色：当轮未结算时整轮被跳过（不是色值丢失），
+//     现在进行中记录/截图会渲染当前进行中的这一轮，未结算牌输出实心米金「待定」牌（.sv-tile-pending），
+//     标题显示「进行中」；已结束对局的历史详情口径不变。
+//   ③发言倒数语音：剩余 10 秒单独提醒一次「十」，最后 3 秒播「三 / 二 / 一」，三条链路统一 0.85 倍速放慢。
+//   CACHE_NAME 升 avalon-pwa-v289；预缓存清单同步 './style.css?v=v289' 与 './app-v289.min.js?v=v289'。
 // v288：时区修正——`_bjNow()` 旧写法在 UTC+8 设备上把 getTimezoneOffset 与 +8h 相互抵消，
 //   等于直接输出 UTC，导致对局开始/结束时间、记录日期整体比北京时间早 8 小时；
 //   现改为 `Date.now() + 8h` 后由 getUTC* 读取，任何系统时区都输出北京时间；
@@ -214,15 +223,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v288';
+var CACHE_NAME = 'avalon-pwa-v289';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v288',
-  './app-v288.min.js?v=v288',
+  './style.css?v=v289',
+  './app-v289.min.js?v=v289',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',

@@ -1163,6 +1163,8 @@ background:linear-gradient(180deg,var(--gold),rgba(201,168,76,0.1))
 .hci-modal-title-badge.good{background:var(--r3-green-soft);color:var(--r3-green-ink);border:1px solid var(--r3-green-line)}
 .hci-modal-title-badge.evil{background:var(--r3-red-soft);color:var(--r3-red-ink);border:1px solid var(--r3-red-line)}
 .hci-modal-title-badge.live{background:#FFE9A8;color:#8a5a00;border:1px solid #D9A93C}
+/* v289：进行中截图标题栏的「今日第N局」（仅按历史记录推算） */
+.hci-modal-title-badge.game-no{background:#F1ECE2;color:#5A5048;border:1px solid #D6CCBE}
 .hci-modal-title-ops{margin-left:auto;display:flex;align-items:center;gap:4px;flex:0 0 auto}
 /* v280e：基础信息 2×2 带标签网格（时间 / 人数 / 时长 / 结果） */
 .hci-kv-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;row-gap:7px;padding:4px 16px 12px;border-bottom:1px solid rgba(201,168,76,0.15);flex-shrink:0}
@@ -3427,15 +3429,7 @@ body::before{
   text-align:center;
 }
 
-/* 对局界面：今日第几局 / 王者之剑持剑者 */
-#daily-game-info{
-  margin-top:4px;
-  font-size:13px;
-  letter-spacing:2px;
-  font-weight:700;
-  color:var(--sel-line,#96690F);
-  text-align:center;
-}
+/* 对局界面：王者之剑持剑者（v289：今日第几局设已删除，不再有 #daily-game-info） */
 #excalibur-holder-info{
   margin:6px 0 2px;
   text-align:center;
@@ -3575,6 +3569,9 @@ body::before{
 .sv-tile-bad{background:#BE002F;border-color:#8B0022}
 /* v286：游戏过程截图票型色卡——全票通过整组绿卡；有失败票时 N 张红卡 + 其余绿卡（v287 起不再有蓝卡） */
 .sv-tile-empty{background:transparent;border-style:dashed;border-color:#B9AFA2;box-shadow:none}
+/* v289：未结算轮（组队/投票进行中）的「待定」牌——实心米金，不再是空白虚线框 */
+.sv-tile-pending{background:#D9B96A;border-color:#B08A2E;box-shadow:0 2px 0 rgba(176,138,46,.28)}
+[data-theme="night"] .sv-tile-pending{background:#B99852;border-color:#8E6F26}
 /* v259：「（剑对❶使用）」只在真正用剑时出现，跟牌组同一行、低强调 */
 .sv-tile-use{font-size:11px;font-weight:600;color:#7E1B33;background:#F7D9E0;border:1px solid #C08A99;
   border-radius:6px;padding:1px 5px;margin-left:2px;white-space:nowrap}
@@ -3760,3 +3757,138 @@ body::before{
 .hci-id-main{align-items:center;justify-content:center;width:100%;text-align:center;min-width:0}
 .hci-id-name,.hci-id-role{width:100%;text-align:center}
 @media (max-width:360px){.hci-id-card{padding:5px 5px}.hci-id-no{left:4px;top:50%;transform:translateY(-50%);width:21px;height:21px;font-size:12px}}
+
+/* ==================== v289：顺序发言 / 调整名单（对局回顾纸片卡风） ==================== */
+/* 卡体沿用 .speech-info-card.lady-ck 纸片底，仅把左侧条改金、头标改金，与对局回顾同族 */
+.so-card{border-left-color:#96690F;padding:12px 12px 13px}
+.so-card .lady-ck-holder{background:var(--r3-cream,#F1E5CA);border-color:#C9A85F;color:#7A5408}
+.so-card .lady-ck-holder b{color:#6B4A06}
+.so-card .lady-ck-tip b{color:#7A5408}
+
+/* 当前发言人：金色虚框大条 + 号码圆牌 */
+.so-now{
+  display:flex;align-items:center;gap:10px;margin:9px 0 2px;padding:9px 11px;
+  border:1.5px dashed #C79A3E;border-radius:9px;
+  background:linear-gradient(180deg,#FCEFD6,#F8E4BE);
+  box-shadow:0 2px 0 #E2CDA6;
+}
+.so-now-no{
+  flex:0 0 auto;width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#F8DC9B,#E0A93B);border:1.5px solid #96690F;
+  color:#3B2A05;font-size:16px;font-weight:900;line-height:1;
+  box-shadow:0 2px 0 rgba(150,105,15,.42);
+}
+.so-now-main{min-width:0;display:flex;flex-direction:column;gap:1px;flex:1 1 auto}
+.so-now-name{
+  font-size:15px;font-weight:900;color:#2E2A26;letter-spacing:.3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.so-now-meta{font-size:11.5px;font-weight:700;color:#7A5408}
+.so-now.is-last{border-style:solid;border-color:#96690F;box-shadow:0 2px 0 #C9A85F}
+
+/* 顺序条：左侧圆牌=发言位次，右侧=号码与名字 */
+.so-flow{display:flex;flex-wrap:wrap;gap:5px}
+.so-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 4px;
+  border:1.5px solid #C9BFAE;border-radius:999px;
+  background:var(--r3-surface,#FEFAEF);color:var(--r3-ink-3,#4F4540);
+  font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;
+  box-shadow:0 2px 0 #E0D6C2;
+}
+.so-chip .so-pos{
+  flex:0 0 auto;width:19px;height:19px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#EFE3C9;border:1px solid #C9BFAE;color:#5B4A36;
+  font-size:11px;font-weight:900;line-height:1;
+}
+.so-chip .so-crown{color:#96690F;font-size:11px;line-height:1}
+.so-chip.is-cur{
+  background:var(--sel-fill,#F4C975);border-color:#96690F;color:#3B2A26;
+  font-weight:900;box-shadow:0 2px 0 #96690F;
+}
+.so-chip.is-cur .so-pos{background:#7A5408;border-color:#6B4A06;color:#FFF3D6}
+.so-chip.is-cur .so-crown{color:#7A5408}
+.so-chip.is-done{
+  background:#F1EDE4;border-color:#D2CBBD;color:#675F55;
+  font-weight:600;box-shadow:0 2px 0 #E2DBCC;
+}
+.so-chip.is-done .so-pos{background:#DFD8C9;border-color:#D2CBBD;color:#615A50}
+.so-chip.is-done .so-nm{text-decoration:line-through;text-decoration-thickness:1px}
+.so-chip.is-done .so-crown{color:#675F55}
+
+/* 卡内次要文字统一提深一档，保证纸底上对比度 ≥4.5 */
+.so-card .lady-ck-tip,.so-card .lady-ck-label i,.so-card .lady-ck-label{color:#7A5408}
+.so-chip .so-crown{color:#7A5408}
+/* 起点选择：两张大号座位卡（复用 .lady-ck-seat） */
+.so-pick .lady-ck-seat{min-height:56px;padding:8px 2px}
+.so-start-hint{font-size:10px;font-weight:800;color:#7A5408;letter-spacing:.5px}
+.so-start:hover{border-color:#96690F;background:var(--r3-cream,#F1E5CA)}
+.so-pick-row{display:flex;flex-wrap:wrap;gap:6px}
+
+/* 动作区：主按钮撑满一行 */
+.so-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.so-actions>.btn,.so-actions>.lady-ck-save{flex:1 1 auto;min-height:46px}
+.so-actions-block{margin-top:14px}
+
+/* 调整名单：在车上=实心金，未上车=虚线灰 */
+.so-team{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.so-team .lady-ck-seat{flex:0 0 calc((100% - 18px) / 4);min-height:52px}
+.so-team .lady-ck-seat.on-team{
+  background:var(--sel-fill,#F4C975)!important;border:1.5px solid #96690F!important;
+  color:var(--sel-ink,#3B2A26)!important;box-shadow:0 2px 0 #96690F!important;
+}
+.so-team .lady-ck-seat.on-team .lady-ck-seat-no{color:#3B2A26}
+.so-team .lady-ck-seat.on-team .lady-ck-seat-name{color:#5B4A36;font-weight:700}
+.so-team .lady-ck-seat.off-team{
+  background:transparent;border:1.5px dashed #C2B9A9;box-shadow:none;opacity:.88;
+}
+.so-team .lady-ck-seat.off-team .lady-ck-seat-no{color:#5E544C}
+.so-team .lady-ck-seat.off-team .lady-ck-seat-name{color:#6E645C}
+.so-team .lady-ck-seat.is-leader .lady-ck-seat-name{font-weight:800}
+
+/* ==================== v290：顺序发言整体收紧，顺序条固定一排 ==================== */
+.so-card{padding:9px 10px 10px}
+.so-card .lady-ck-head{margin-bottom:5px}
+.so-card .lady-ck-title{font-size:13.5px}
+.so-card .lady-ck-holder{font-size:10.5px;padding:1px 7px}
+.so-card .lady-ck-tip{font-size:11px;padding:4px 7px;line-height:1.45}
+.so-card .lady-ck-label{font-size:11.5px;margin:8px 0 4px}
+.so-card .lady-ck-label i{font-size:10.5px}
+.so-now{margin:7px 0 0;padding:6px 8px;gap:8px;border-radius:8px;border-width:1.3px}
+.so-now-no{width:32px;height:32px;font-size:14px;border-width:1.2px;box-shadow:0 1.5px 0 rgba(150,105,15,.42)}
+.so-now-name{font-size:13.5px}
+.so-now-meta{font-size:10.5px}
+/* 顺序条：单行不换行（位次圆牌 + 号码 + 名字），极窄屏可横向轻滑 */
+.so-flow{display:flex;flex-wrap:nowrap;gap:3px;overflow-x:clip;overflow-y:visible;padding-bottom:2px;--so-k:1}
+.so-chip{flex:1 1 0;min-width:0;justify-content:center;padding:2px 3px;gap:1.5px;font-size:calc(var(--so-f,10.5px) * var(--so-k));border-width:1.2px;border-radius:7px;box-shadow:0 1.5px 0 #E0D6C2}
+.so-chip .so-no{font-size:inherit;font-weight:900;color:#6B4A06;letter-spacing:0;line-height:1;flex:0 0 auto}
+.so-chip .so-nm{font-size:inherit;line-height:1.1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-chip.is-cur .so-no{color:#4A3403}
+.so-chip.is-done .so-no{color:#5F584E}
+.so-chip.is-done .so-nm{text-decoration:none}
+.so-pick .lady-ck-seat{min-height:48px;padding:6px 2px}
+.so-start-hint{font-size:9.5px}
+.so-pick-row .lady-ck-res{font-size:11px;padding:4px 9px}
+.so-actions{margin-top:9px}
+.so-actions .lady-ck-save{padding:10px 0;font-size:13.5px;min-height:0}
+.so-team .lady-ck-seat{min-height:46px}
+
+@media (max-width:360px){
+  .so-card{padding:8px 8px 9px}
+  .so-flow{--so-k:.94;gap:2.5px}
+  .so-chip{padding:2px 2.5px;gap:1.2px}
+  .so-now{padding:5px 7px;gap:7px}
+  .so-now-no{width:28px;height:28px;font-size:12.5px}
+  .so-now-name{font-size:12.5px}
+  .so-now-meta{font-size:10px}
+  .so-pick .lady-ck-seat{min-height:44px}
+  .so-team .lady-ck-seat{min-height:42px}
+  .so-card .lady-ck-seat-no{font-size:13px}
+  .so-card .lady-ck-seat-name{font-size:10.5px}
+}
+
+@media (max-width:340px){
+  .so-flow{--so-k:.88;gap:2px}
+  .so-chip{padding:2px 2px;gap:1px}
+}
