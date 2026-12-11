@@ -1,3 +1,19 @@
+// v287：iPhone「倒数计时没有声音、但语音播报正常」的修复——
+//   ①音频播放顺序改为「已解锁的 <audio> 元素 → WebAudio 缓冲 → 系统 TTS」，逐级在本次播报内降级
+//     （旧实现把 WebAudio 放第一，而 iPhone 上 AudioContext 会「state=running 但不出声」，调用不报错，
+//     被误判为成功，元素与 TTS 两条能出声的链路全被跳过 —— 正是「界面在倒数、完全没声音」的原因）；
+//   ②云语音正在播报时仍先用 WebAudio，避免两个媒体流互相打断；
+//   ③30 秒提示音 / 到点提示音改走 <audio> 媒体通道（内嵌极短 WAV，不受静音开关与 AudioContext 打断影响），
+//     元素被拒时回退 WebAudio；
+//   ④新增诊断：Safari 控制台执行 __nvCdDiag() 可查看倒计时每一声实际走通的链路与解锁状态。
+//   CACHE_NAME 升 avalon-pwa-v287；预缓存清单同步 './style.css?v=v287' 与 './app-v287.min.js?v=v287'。
+// v286：两处表现调整——
+//   ①发言阶段信息记录框：湖中女神记录保存后不再重复展示该卡（上方「当前湖中女神」区块已有状态），
+//     与原本就「记录即消失」的王者之剑用剑反馈卡保持一致；两卡都记录完 → 整块 #speech-info-area 自动隐藏。
+//     仅改显示条件，state.ladyCheckHistory / excaliburHistory 的写入与判定口径完全不变。
+//   ②游戏过程截图（进行中，opts.noSeat）票型改为纯色任务牌：全票通过＝整组绿卡（.sv-tile-ok）；
+//     有失败票＝N 张红卡（.sv-tile-bad）+ 其余蓝卡（新增 .sv-tile-neutral）；删掉「（本轮 N 张失败票）/（全票通过）」文字。
+//     复盘/历史详情的带座位号票型不变。CACHE_NAME 升 avalon-pwa-v286；预缓存清单同步 './style.css?v=v286' 与 './app-v286.min.js?v=v286'。
 // v285：三处修正——
 //   ①修复「游戏中王者之剑 / 湖中女神反馈不见了」：v278 把发言阶段信息记录框改渲染到 #speech-info-area，
 //     但 index.html 里从来没有这个节点，getElementById 取到 null 后直接 return，湖女查验卡与用剑反馈卡整块不显示；
@@ -5,7 +21,7 @@
 //   ②删除对局界面顶部的「今日第 N 局」显示（renderDailyGameInfo 只隐藏不再写入），
 //     dailyGameNo / gameNoText 计数与记录字段保持原样，历史数据与统计口径不变；
 //   ③同时把任务回顾相关配色核对为与视口无关（214 条 .hci-* 规则全部不在任何 @media 内，393 / 834 视口最终色值一致）。
-//   CACHE_NAME 升 avalon-pwa-v285；预缓存清单同步 './style.css?v=v285' 与 './app-v285.min.js?v=v285'。
+//   CACHE_NAME 升 avalon-pwa-v285；预缓存清单同步 './style.css?v=v286' 与 './app-v286.min.js?v=v286'。
 // v284：截图出图倍率全设备固定（目标宽 1560px / 整数 3 倍），修掉「手机保存的图比电脑/iPad 更糊、颜色更淡」——
 //   ①旧逻辑按 16M 面积动态收敛得 4.10 倍，画布 2156x7404 顶到 iOS 上限，失败后被降倍重试腰斩到 0.6 倍只出 1279px；
 //   ②改为 Math.round(1560/w) 固定整数倍率，面积上限降到 12M 兜底，两端出图尺寸一致；
@@ -189,15 +205,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v285';
+var CACHE_NAME = 'avalon-pwa-v287';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v285',
-  './app-v285.min.js?v=v285',
+  './style.css?v=v287',
+  './app-v287.min.js?v=v287',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',

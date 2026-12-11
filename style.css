@@ -3573,6 +3573,7 @@ body::before{
 }
 .sv-tile-ok{background:#127A40;border-color:#0B5A2E}
 .sv-tile-bad{background:#BE002F;border-color:#8B0022}
+/* v286：游戏过程截图票型色卡——全票通过整组绿卡；有失败票时 N 张红卡 + 其余绿卡（v287 起不再有蓝卡） */
 .sv-tile-empty{background:transparent;border-style:dashed;border-color:#B9AFA2;box-shadow:none}
 /* v259：「（剑对❶使用）」只在真正用剑时出现，跟牌组同一行、低强调 */
 .sv-tile-use{font-size:11px;font-weight:600;color:#7E1B33;background:#F7D9E0;border:1px solid #C08A99;
