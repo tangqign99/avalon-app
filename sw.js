@@ -1,3 +1,12 @@
+// v288：时区修正——`_bjNow()` 旧写法在 UTC+8 设备上把 getTimezoneOffset 与 +8h 相互抵消，
+//   等于直接输出 UTC，导致对局开始/结束时间、记录日期整体比北京时间早 8 小时；
+//   现改为 `Date.now() + 8h` 后由 getUTC* 读取，任何系统时区都输出北京时间；
+//   同时给新记录打「已是北京时间」标记（v2 `_tm`），并让迁移逻辑识别 `_tm` 后直接跳过，
+//   避免把正确时间再次 +8h。
+// v288：发言阶段新增「顺序轮流发言」——队长先按号码选定发言起点（队长左右两侧邻座二选一），
+//   从该号码起沿座位绕一圈，每人只发言一次，队长固定最后；队长发言结束后可调整上车名单，
+//   调整完直接进入投票（不再走原有自动投票）。CACHE_NAME 升 avalon-pwa-v288；
+//   预缓存清单同步 './style.css?v=v288' 与 './app-v288.min.js?v=v288'。
 // v287：iPhone「倒数计时没有声音、但语音播报正常」的修复——
 //   ①音频播放顺序改为「已解锁的 <audio> 元素 → WebAudio 缓冲 → 系统 TTS」，逐级在本次播报内降级
 //     （旧实现把 WebAudio 放第一，而 iPhone 上 AudioContext 会「state=running 但不出声」，调用不报错，
@@ -6,7 +15,7 @@
 //   ③30 秒提示音 / 到点提示音改走 <audio> 媒体通道（内嵌极短 WAV，不受静音开关与 AudioContext 打断影响），
 //     元素被拒时回退 WebAudio；
 //   ④新增诊断：Safari 控制台执行 __nvCdDiag() 可查看倒计时每一声实际走通的链路与解锁状态。
-//   CACHE_NAME 升 avalon-pwa-v287；预缓存清单同步 './style.css?v=v287' 与 './app-v287.min.js?v=v287'。
+//   v287 上线时 CACHE_NAME 为 avalon-pwa-v287；预缓存清单同步 './style.css?v=v287' 与 './app-v287.min.js?v=v287'。
 // v286：两处表现调整——
 //   ①发言阶段信息记录框：湖中女神记录保存后不再重复展示该卡（上方「当前湖中女神」区块已有状态），
 //     与原本就「记录即消失」的王者之剑用剑反馈卡保持一致；两卡都记录完 → 整块 #speech-info-area 自动隐藏。
@@ -205,15 +214,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v287';
+var CACHE_NAME = 'avalon-pwa-v288';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v287',
-  './app-v287.min.js?v=v287',
+  './style.css?v=v288',
+  './app-v288.min.js?v=v288',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
