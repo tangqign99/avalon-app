@@ -3432,7 +3432,25 @@ body::before{
   text-align:center;
 }
 
-/* 对局界面：王者之剑持剑者（v289：今日第几局设已删除，不再有 #daily-game-info） */
+/* 对局界面：今日第 N 局（v292 恢复）。细边框胶囊，居中，不抢标题视觉 */
+#daily-game-info{
+  margin-top:8px;
+  text-align:center;
+}
+#daily-game-info .daily-game-chip{
+  display:inline-block;
+  padding:3px 14px;
+  border:1px solid currentColor;
+  border-radius:999px;
+  background:transparent;
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:2px;
+  line-height:1.4;
+  color:var(--gold-light);
+}
+
+/* 对局界面：王者之剑持剑者（v289：今日第几局设已删除，v292 恢复于上方） */
 #excalibur-holder-info{
   margin:6px 0 2px;
   text-align:center;
