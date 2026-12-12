@@ -18,7 +18,7 @@
 
 <link rel="manifest" href="./manifest.json">
 
-<link rel="stylesheet" href="./style.css?v=v290">
+<link rel="stylesheet" href="./style.css?v=v291">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -28,9 +28,9 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v290';</script>
+<script>window.SW_VERSION = 'v291';</script>
 <script defer src="./vendor/html2canvas.min.js"></script>
-<script defer src="./app-v290.min.js?v=v290"></script>
+<script defer src="./app-v291.min.js?v=v291"></script>
 
 <!-- v253：三项改动发版（评分记录丢失修复 + 互评默认评审人不跳空面板；湖中女神/王者之剑/兰斯洛特挡刀按规则回合归属并支持 chip 纠错；默认记入回合改为最早未记录回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>

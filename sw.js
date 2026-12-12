@@ -1,3 +1,8 @@
+// v291：三项改动——
+//   ①倒数 10 秒的「十秒」补真实音频（manifest 漏登记，此前一直掉 TTS）；十…一 同批补登记；
+//   ②到点静音：321 后不再有「嘀嘀嘀」与结束叮，只保留震动；
+//   ③历史对局截图局次按所属日期编号（今日第X局 / 当日第X局）。
+//   CACHE_NAME = avalon-pwa-v291；预缓存清单同步 './style.css?v=v291'、'./app-v291.min.js?v=v291' 与两段 3xcag.mp3。
 // v290：两项改动——
 //   ①发言倒数：剩余 10 秒的提醒文案由「十」改为「十秒」，仍每轮只播一次；最后 3 秒「三 / 二 / 一」慢速不变。
 //   ②统计-历史对局-生成截图：在「阿瓦隆对局复盘」标题下一行显示「今日第 X 局」，
@@ -229,15 +234,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v290';
+var CACHE_NAME = 'avalon-pwa-v291';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v290',
-  './app-v290.min.js?v=v290',
+  './style.css?v=v291',
+  './app-v291.min.js?v=v291',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
@@ -273,7 +278,9 @@ var COUNTDOWN_ASSETS = [
   './voice/yunyang/4a68.mp3',
   './voice/yunyang/48fi.mp3',
   './voice/yunyang/48j5.mp3',
-  './voice/yunyang/48f9.mp3'
+  './voice/yunyang/48f9.mp3',
+  './voice/xiaoxiao/3xcag.mp3',
+  './voice/yunyang/3xcag.mp3'
 ];
 
 function isVoiceRequest(req) {
