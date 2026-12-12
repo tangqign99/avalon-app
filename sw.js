@@ -1,3 +1,9 @@
+// v290：两项改动——
+//   ①发言倒数：剩余 10 秒的提醒文案由「十」改为「十秒」，仍每轮只播一次；最后 3 秒「三 / 二 / 一」慢速不变。
+//   ②统计-历史对局-生成截图：在「阿瓦隆对局复盘」标题下一行显示「今日第 X 局」，
+//     只统计未被删除的今日对局并按开局时间升序编号，删除中间某局后其后局次顺延；
+//     仅作用于历史对局截图，历史详情弹窗与进行中截图不受影响。
+//   CACHE_NAME 升 avalon-pwa-v290；预缓存清单同步 './style.css?v=v290' 与 './app-v290.min.js?v=v290'。
 // v289：三项改动——
 //   ①删除「今日第几局」设定（localStorage 自增计数 / #daily-game-info / renderDailyGameInfo 全部移除，
 //     新记录不再写 dailyGameNo、gameNoText，旧记录仍兼容读取）；局次改为只按已保存的历史对局推算，
@@ -223,15 +229,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v289';
+var CACHE_NAME = 'avalon-pwa-v290';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v289',
-  './app-v289.min.js?v=v289',
+  './style.css?v=v290',
+  './app-v290.min.js?v=v290',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
