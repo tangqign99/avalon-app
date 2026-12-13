@@ -1,3 +1,6 @@
+/* v295：反转（兰斯洛特阵营互换）chip 统一前置卡面圆形图标——历史详情、历史对局截图与应用内生成截图
+   三处同口径（图标 base64 内联自 images/兰斯洛特转移.png）；CACHE_NAME 升 avalon-pwa-v295，
+   预缓存清单同步 './style.css?v=v295' 与 './app-v295.min.js?v=v295'。 */
 /* v294：两项改动——
    ①队长必须在车上：组队页与「队长调整上车名单」阶段都不允许取消队长，成队前再做一次兜底校验；
      并避免队伍为空时的脏 flag 清洗把发言/调整中的面板清掉（此前取消已选队员后面板整块消失）。
@@ -244,15 +247,15 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v294';
+var CACHE_NAME = 'avalon-pwa-v295';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v294',
-  './app-v294.min.js?v=v294',
+  './style.css?v=v295',
+  './app-v295.min.js?v=v295',
   './vendor/html2canvas.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
