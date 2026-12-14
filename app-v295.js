@@ -1,4 +1,4 @@
-﻿/* ==================== v293 ==================== */
+/* ==================== v293 ==================== */
 // v293：王者之剑「用剑」图形标识——
 //   ①任务牌组上一行新增一行：圆形剑徽 + 持剑者圈号 → 目标座位圈号（纯图形，无文字），
 //     牌面仍是原来的红/绿牌组，只在该轮「确实用了剑」时出现；
@@ -7758,16 +7758,7 @@ function renderStats() {
     }
   }
 
-    // v187：整条预览格可单独点击进入该局详细参赛记录
-  var h = '<div class="stat-card stat-card-tap" role="button" tabindex="0" onclick="openStatCellRecords(0)"><div class="stat-value">' + total + '</div><div class="stat-label">总对局</div></div>';
-  h += '<div class="stat-card stat-card-tap" role="button" tabindex="0" onclick="openStatCellRecords(1)"><div class="stat-value" style="color:#99ff99">' + goodWins + '</div><div class="stat-label">好人胜场</div>';
-  h += '<div class="stat-sub">' + winRate + '%</div></div>';
-  h += '<div class="stat-card stat-card-tap" role="button" tabindex="0" onclick="openStatCellRecords(2)"><div class="stat-value" style="color:#ff9999">' + evilWins + '</div><div class="stat-label">反方胜场</div>';
-  h += '<div class="stat-sub">' + (total > 0 ? Math.round(evilWins / total * 100) : 0) + '%</div></div>';
-
-  // v216/v234：梅林被刺率（统计页第 4 格）
-  // 分母＝有刺杀环节的对局数（assassinTarget 非空）；分子＝其中刺杀成功的局数（assassinSuccess === true）
-  // v234：与角色战绩榜「刺客命中率」、个人数据「梅林被刺」统一为同一分母口径
+  // ===== v333：统计页主卡重排（胜率环 + 三行指标 + 近 10 局走势） =====
   var merlinGames = 0, merlinKilled = 0;
   var merlinIdxs = [];   // v187：被刺对局索引，供概览格点击
   for (var i = 0; i < history.length; i++) {
@@ -7777,11 +7768,70 @@ function renderStats() {
     if (rec.assassinSuccess === true) { merlinKilled++; merlinIdxs.push(recKeyOf(rec)); }
   }
   state._merlinKilledIdxs = merlinIdxs;
-  if (merlinGames > 0) {
-    var maRate = Math.round(merlinKilled / merlinGames * 100);
-    h += '<div class="stat-card stat-card-tap" role="button" tabindex="0" onclick="openStatCellRecords(3)"><div class="stat-value" style="color:#ff6666">' + maRate + '%</div><div class="stat-label">梅林被刺率</div>';
-    h += '<div class="stat-sub pd-stat-sub" style="font-size:12px">' + merlinKilled + '次被刺 / ' + merlinGames + '局</div></div>';
+  var maRate = merlinGames > 0 ? Math.round(merlinKilled / merlinGames * 100) : 0;
+
+  // 环比：近 10 局 vs 前 10 局的好人胜率差
+  var _trend = null;
+  if (history.length >= 11) {
+    var _r10 = history.slice(0, 10), _p10 = history.slice(10, 20);
+    if (_p10.length) {
+      var _rg = 0, _pg = 0;
+      for (var _ti = 0; _ti < _r10.length; _ti++) if (_r10[_ti].winner === 'good') _rg++;
+      for (var _tj = 0; _tj < _p10.length; _tj++) if (_p10[_tj].winner === 'good') _pg++;
+      var _cur = Math.round(_rg / _r10.length * 100), _old = Math.round(_pg / _p10.length * 100);
+      if (_cur !== _old) _trend = { d: _cur - _old };
+    }
   }
+
+  // 胜率环（r=44 → 周长 276）
+  var _ringC = 276;
+  var _goodRate = total > 0 ? Math.round(goodWins / total * 100) : 0;
+  var _dash = Math.round(_ringC * (total > 0 ? goodWins / total : 0));
+
+  var h = '<div class="st-hero">';
+  h += '<div class="st-hero-l">';
+  h += '<div class="st-ring">';
+  h += '<svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">';
+  h += '<circle cx="52" cy="52" r="44" fill="none" stroke="#EFE0BE" stroke-width="10"/>';
+  h += '<circle cx="52" cy="52" r="44" fill="none" stroke="#3E8F63" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + _ringC + '" stroke-dashoffset="' + (_ringC - _dash) + '"/>';
+  h += '</svg>';
+  h += '<div class="mid"><b>' + _goodRate + '%</b><span>好人胜率</span></div>';
+  h += '</div>';
+  h += '<div class="st-ringcap">';
+  h += '<div class="k">' + (_statsPcSel ? _statsPcSel + ' 人局' : '全部对局') + ' · ' + goodWins + ' 胜 ' + evilWins + ' 负</div>';
+  h += '<div class="v">好人方 <b>' + goodWins + '</b> 胜，反方 <b>' + evilWins + '</b> 胜<br>梅林 ' + merlinKilled + ' 次被刺</div>';
+  h += '<div class="dl"><span><i class="ig"></i>好人 ' + _goodRate + '%</span><span><i class="ir"></i>反方 ' + (total > 0 ? Math.round(evilWins / total * 100) : 0) + '%</span></div>';
+  h += '</div></div>';
+
+  h += '<div class="st-metrics">';
+  h += '<div class="st-mrow" role="button" tabindex="0" onclick="openStatCellRecords(0)"><span class="lab">总对局</span><span class="num">' + total + '<em>局</em></span></div>';
+  h += '<div class="st-mrow" role="button" tabindex="0" onclick="openStatCellRecords(1)"><span class="lab">好人胜场' + (_trend ? '<span class="tg ' + (_trend.d > 0 ? 'up' : 'down') + '">' + (_trend.d > 0 ? '+' : '-') + Math.abs(_trend.d) + '%</span>' : '') + '</span><span class="num">' + goodWins + '<em>局</em></span></div>';
+  h += '<div class="st-mrow" role="button" tabindex="0" onclick="openStatCellRecords(3)"><span class="lab">梅林被刺率</span><span class="num">' + (merlinGames > 0 ? maRate + '%<em>' + merlinKilled + ' / ' + merlinGames + '</em>' : '—<em>暂无</em>') + '</span></div>';
+  h += '</div>';
+
+  // 近 10 局走势（左旧右新）
+  var _s10 = history.slice(0, 10).reverse();
+  if (_s10.length) {
+    var _dots = '', _sg = 0;
+    for (var _si = 0; _si < _s10.length; _si++) {
+      var _isGood = _s10[_si].winner === 'good';
+      if (_isGood) _sg++;
+      _dots += '<i class="' + (_isGood ? 'g' : 'r') + '">' + (_isGood ? '✓' : '✗') + '</i>';
+    }
+    var _lastGood = history[0] && history[0].winner === 'good';
+    var _sk = 0;
+    for (var _kj = 0; _kj < history.length; _kj++) {
+      if ((history[_kj].winner === 'good') === _lastGood) _sk++; else break;
+    }
+    h += '<div class="st-streak">';
+    h += '<span class="lb">近 ' + _s10.length + ' 局</span>';
+    h += '<span class="dots">' + _dots + '</span>';
+    h += '<span class="rt">';
+    if (_sk >= 2) h += '<span class="chip ' + (_lastGood ? 'g' : 'r') + '">' + (_lastGood ? '好人' : '反方') + ' ' + _sk + ' 连胜</span>';
+    h += '<span class="rs">' + _sg + ' 胜 ' + (_s10.length - _sg) + ' 负</span>';
+    h += '</span></div>';
+  }
+  h += '</div>';
 
   $('stats-overview').innerHTML = h;
 
@@ -7848,24 +7898,28 @@ function renderStats() {
       oneLiner += ' · 刺' + _atShort + (rec.assassinSuccess ? '命中' : '未中');
     }
 
-    // v187：整条预览格可单独点击进入该局详细参赛记录
-    // v196：以唯一标识定位，避免数组下标漂移导致点错局
+    // v333：记录卡改「比分优先」——左色带、日期人数做小字、比分与胜负靠右
     var _hKey = recKeyOf(rec) || String(i);
-    h += '<div class="history-compact-item hci-tap" role="button" tabindex="0" onclick="openHistoryModal(\'' + _hKey + '\')">';
-    h += '<div class="hci-header">';
+    var _isGood = rec.winner === 'good';
+    var _dateTxt = (rec.date || '').slice(5);
     var timeStr = rec.startTime ? rec.startTime.slice(11, 16) : '';
-    h += '<span class="hci-date">' + rec.date + (timeStr ? ' ' + timeStr : '') + '</span>';
-    h += '<span class="hci-players">' + (rec.playerCount || '?') + '人</span>';
+    var _dur = 0;
     if (rec.startTime && rec.endTime) {
-      var durMin = Math.round((new Date(rec.endTime.replace(' ', 'T')) - new Date(rec.startTime.replace(' ', 'T'))) / 60000);
-      if (durMin > 0) h += '<span class="hci-duration" style="font-size:11px;color:var(--text-dim);margin-left:4px">' + durMin + '分钟</span>';
+      _dur = Math.round((new Date(rec.endTime.replace(' ', 'T')) - new Date(rec.startTime.replace(' ', 'T'))) / 60000);
     }
-    h += '<div class="hci-right">';
-    h += '<span class="hci-result" style="color:' + winnerColor + '">' + winnerLabel + '</span>';
-    h += '<span style="font-size:11px;color:var(--text-dim);margin:0 6px">' + oneLiner + '</span>';
-    h += '</div></div>';
-    h += missionChipsHTML(rec);
+    h += '<div class="st-rec ' + (_isGood ? 'win' : 'lose') + '" role="button" tabindex="0" onclick="openHistoryModal(\'' + _hKey + '\')">';
+    h += '<div class="st-rec-h">';
+    h += '<span class="d">' + _dateTxt + (timeStr ? ' ' + timeStr : '') + '</span>';
+    h += '<span class="n">' + (rec.playerCount || '?') + ' 人' + (_dur > 0 ? ' · ' + _dur + ' 分钟' : '') + '</span>';
+    h += '<span class="sc">' + successCount + ' : ' + failCount + '</span>';
+    h += '<span class="rs ' + (_isGood ? 'g' : 'r') + '">' + (_isGood ? '好人胜' : '反方胜') + '</span>';
     h += '</div>';
+    h += '<div class="st-rec-b">';
+    h += missionChipsHTML(rec);
+    if (rec.assassinTarget) {
+      h += '<span class="note">刺杀 ' + _atShort + ' · <b class="' + (rec.assassinSuccess ? 'hit' : 'miss') + '">' + (rec.assassinSuccess ? '命中' : '未中') + '</b></span>';
+    }
+    h += '</div></div>';
   }
   cl.innerHTML = h;
   $('no-history').style.display = filtered.length === 0 ? 'block' : 'none';

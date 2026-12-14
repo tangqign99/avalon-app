@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="zh-CN">
 
@@ -141,7 +141,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v332';</script>
+<script>window.SW_VERSION = 'v333';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -280,7 +280,6 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 <!-- v312：html2canvas 不再首屏静态加载，改由 perf-boost.js 在第一次点「截图」时才拉取（省掉每次打开都下载的 198KB） -->
 <link rel="preload" as="script" href="./app-v295.min.js">
 <script defer src="./app-v295.min.js"></script>
-<script defer src="./stats-fx.js"></script>
 <!-- v319：replay.js 回到 defer——它决定「点游戏」能不能立刻进同桌的局，
      放到 load 之后会让手机上一进来就点的人被判成"没有进行中的局"。
      另外三个（概率/离线提示/旁观）仍等 load 之后再取。 -->
@@ -1087,6 +1086,103 @@ html[data-theme="night"]{
   #page-stats .ss-dot{width:16px;height:16px;font-size:10px}
   #page-stats .ss-rate{display:none}
 }
+/* ===================== v333：统计页重排（分段筛选 + 主卡 + 比分优先记录） ===================== */
+#page-stats .st-head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+#page-stats .st-head-l{flex:1;min-width:0}
+#page-stats .st-title{font-family:Georgia,"Songti SC","Times New Roman",serif;font-size:26px;line-height:1.1;letter-spacing:1.5px;margin:0}
+#page-stats .st-sub{font-size:11.5px;color:#7C7369;margin-top:3px;letter-spacing:.2px}
+#page-stats .st-seg{display:inline-flex;padding:3px;border:1.1px solid #6B625D;border-radius:9px;background:#F6EAD1;box-shadow:2px 2px 0 #CDBB99}
+#page-stats .st-seg-btn{appearance:none;border:0;background:transparent;border-radius:7px;padding:5px 10px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;color:#4A423B;min-width:42px;transition:background .15s,box-shadow .15s}
+#page-stats .st-seg-btn b{font-family:Georgia,"Songti SC",serif;font-size:16px;font-weight:700;line-height:1;white-space:nowrap}
+#page-stats .st-seg-btn.all{min-width:58px}
+#history-debug-info{display:none!important}
+#page-stats .st-seg-btn i{font-style:normal;font-size:9px;color:#8A8076;letter-spacing:.2px}
+#page-stats .st-seg-btn.active{background:#FFFDF7;box-shadow:0 0 0 1.1px #C9A84C,1px 1px 0 #CDBB99}
+#page-stats .st-seg-btn.active i{color:#A08A4E}
+
+#page-stats .st-card{border:1.1px solid #6B625D;border-radius:11px;background:#FFFDF7;box-shadow:2px 2px 0 #CDBB99;padding:14px 16px 12px;margin-bottom:18px}
+#page-stats .st-hero{display:grid;grid-template-columns:1.15fr 1fr;grid-template-areas:"l m" "s s";column-gap:20px}
+#page-stats .st-hero-l{grid-area:l;display:flex;gap:14px;align-items:center;padding-bottom:12px;min-width:0}
+#page-stats .st-ring{position:relative;flex:0 0 auto;width:104px;height:104px}
+#page-stats .st-ring svg{display:block;transform:rotate(-90deg)}
+#page-stats .st-ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#page-stats .st-ring .mid b{font-family:Georgia,"Songti SC",serif;font-size:23px;line-height:1;letter-spacing:.5px}
+#page-stats .st-ring .mid span{font-size:9.5px;color:#7C7369;letter-spacing:.6px}
+#page-stats .st-ringcap{min-width:0}
+#page-stats .st-ringcap .k{font-size:11.5px;color:#7C7369;margin-bottom:4px}
+#page-stats .st-ringcap .v{font-size:13px;color:#3B352F;line-height:1.55}
+#page-stats .st-ringcap .v b{font-family:Georgia,serif;font-size:15px}
+#page-stats .st-ringcap .dl{display:flex;gap:12px;margin-top:7px;font-size:10.5px;color:#6B625D}
+#page-stats .st-ringcap .dl i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px}
+#page-stats .st-ringcap .dl i.ig{background:#3E8F63}
+#page-stats .st-ringcap .dl i.ir{background:#B4463C}
+
+#page-stats .st-metrics{grid-area:m;display:flex;flex-direction:column;justify-content:center;padding-bottom:12px}
+#page-stats .st-mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;cursor:pointer;border-bottom:1.1px dashed #DCCFAF}
+#page-stats .st-mrow:last-child{border-bottom:0}
+#page-stats .st-mrow .lab{font-size:12px;color:#5A5249;display:flex;align-items:center;gap:6px}
+#page-stats .st-mrow .num{font-family:Georgia,"Songti SC",serif;font-size:22px;font-weight:700;line-height:1;letter-spacing:.5px}
+#page-stats .st-mrow .num em{font-style:normal;font-family:inherit;font-size:11px;color:#8A8076;margin-left:4px;letter-spacing:0}
+#page-stats .st-mrow .tg{font-size:9.5px;padding:1px 5px;border-radius:4px;border:1px solid}
+#page-stats .st-mrow .tg.up{color:#2F7A54;background:#E6F2E9;border-color:#8FBEA3}
+#page-stats .st-mrow .tg.down{color:#9C3A31;background:#F7E7E4;border-color:#D8ADA6}
+#page-stats .st-mrow:active{background:#FBF3DF}
+
+#page-stats .st-streak{grid-area:s;border-top:1.1px dashed #DCCFAF;padding-top:10px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#page-stats .st-streak .lb{font-size:10.5px;color:#8A8076}
+#page-stats .st-streak .dots{display:flex;gap:4px}
+#page-stats .st-streak .dots i{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
+#page-stats .st-streak .dots i.g{background:#3E8F63}
+#page-stats .st-streak .dots i.r{background:#B4463C}
+#page-stats .st-streak .rt{margin-left:auto;display:flex;align-items:center;gap:8px}
+#page-stats .st-streak .chip{font-size:10px;padding:2px 7px;border-radius:5px;border:1px solid;white-space:nowrap}
+#page-stats .st-streak .chip.g{color:#2F7A54;background:#E6F2E9;border-color:#8FBEA3}
+#page-stats .st-streak .chip.r{color:#9C3A31;background:#F7E7E4;border-color:#D8ADA6}
+#page-stats .st-streak .rs{font-size:11px;color:#6B625D}
+
+#page-stats .st-sec{margin-top:2px}
+#page-stats .st-sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 9px}
+#page-stats .st-sec-h h3{font-family:Georgia,"Songti SC",serif;font-size:17px;letter-spacing:1px;margin:0;padding-left:10px;position:relative;color:#2E2A26}
+#page-stats .st-sec-h h3::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:2px;background:#C9A84C}
+#page-stats .st-sec-sub{font-size:10.5px;color:#8A8076}
+#page-stats .st-list{display:grid;grid-template-columns:1fr;gap:9px}
+#page-stats .st-rec{position:relative;background:#FFFDF7;border:1.05px solid #D8C9AE;border-radius:9px;padding:9px 12px 9px 16px;box-shadow:0 1px 0 rgba(107,98,93,.10);cursor:pointer;transition:box-shadow .15s,transform .1s}
+#page-stats .st-rec::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:#9C938A}
+#page-stats .st-rec.win::before{background:#3E8F63}
+#page-stats .st-rec.lose::before{background:#B4463C}
+#page-stats .st-rec:active{transform:translateY(1px)}
+#page-stats .st-rec-h{display:flex;align-items:center;gap:8px}
+#page-stats .st-rec-h .d{font-size:11.5px;color:#5A5249;letter-spacing:.2px}
+#page-stats .st-rec-h .n{font-size:10.5px;color:#8A8076}
+#page-stats .st-rec-h .sc{margin-left:auto;font-family:Georgia,"Songti SC",serif;font-size:19px;font-weight:700;letter-spacing:1px;color:#2E2A26}
+#page-stats .st-rec-h .rs{font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px solid;white-space:nowrap}
+#page-stats .st-rec-h .rs.g{color:#2F7A54;background:#E6F2E9;border-color:#8FBEA3}
+#page-stats .st-rec-h .rs.r{color:#9C3A31;background:#F7E7E4;border-color:#D8ADA6}
+#page-stats .st-rec-b{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+#page-stats .st-rec-b .ms-chips{margin:0;gap:5px}
+#page-stats .st-rec-b .ms-chip{width:21px;height:21px;border-radius:5px;border-width:1px;font-size:0;line-height:0;text-align:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
+#page-stats .st-rec-b .ms-chip::after{font-size:12px;line-height:19px;font-weight:700;display:block}
+#page-stats .st-rec-b .ms-chip.ok::after{content:"\2713";color:#fff}
+#page-stats .st-rec-b .ms-chip.fail::after{content:"\2717";color:#fff}
+#page-stats .st-rec-b .ms-chip.na::after{content:"\2013";color:#8A8076}
+#page-stats .st-rec-b .note{font-size:11px;color:#7C7369}
+#page-stats .st-rec-b .note .hit{color:#B4463C;font-weight:700}
+#page-stats .st-rec-b .note .miss{color:#5A5249;font-weight:600}
+#page-stats .st-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:12px}
+#page-stats .st-empty{color:#7C7369;text-align:center;padding:16px;font-size:12px}
+
+@media (min-width:900px){
+  #page-stats .st-list{grid-template-columns:1fr 1fr}
+}
+@media (max-width:700px){
+  #page-stats .st-hero{grid-template-columns:1fr;grid-template-areas:"l" "m" "s";column-gap:0}
+  #page-stats .st-metrics{padding-bottom:8px}
+  #page-stats .st-ring{width:96px;height:96px}
+  #page-stats .st-seg{width:100%;justify-content:space-between}
+  #page-stats .st-seg-btn{flex:1;min-width:0;padding:5px 2px 6px}
+  #page-stats .st-tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  #page-stats .st-tools .btn{width:auto;padding:8px 4px;font-size:11.5px;text-align:center}
+}
 </style>
 
 </head>
@@ -1405,67 +1501,49 @@ html[data-theme="night"]{
 
 <section class="page" id="page-stats">
 
-  <div class="stats-head">
+  <div class="st-head">
 
-    <div class="stats-head-row">
+    <div class="st-head-l">
 
-      <h1 class="stats-title">算分台</h1>
+      <h1 class="stats-title st-title">算分台</h1>
 
-      <div class="stats-head-actions" id="stats-head-actions">
-
-        <button class="stats-head-btn" type="button" aria-label="快捷工具" onclick="var t=document.getElementById('stats-tools');if(t){t.scrollIntoView({behavior:'smooth',block:'center'})}"><span></span><span></span><span></span></button>
-
-      </div>
+      <div class="st-sub" id="stats-head-sub">第 1 局以来 · 以 8 人局为主</div>
 
     </div>
 
-    <div class="stats-sub" id="stats-head-sub">第 1 局以来 · 以 8 人局为主</div>
-
-  </div>
-
-  <div class="card stats-overview-card">
-
-    <h2>战绩概览</h2>
-
-    <!-- v331：人数筛圆钮（7 / 8 / 9 / 10 / 全部，默认全部）。点一下，本页局数、胜率、刺杀、个人数据、今日胜率、角色榜全部跟着变 -->
-    <div class="stats-pc-wrap">
-      <div class="stats-pc-row" id="stats-pc-row" role="group" aria-label="按人数筛选">
-        <span class="stats-pc-label">人数</span>
-        <button type="button" class="stats-pc-btn" data-pc="7" onclick="setStatsPc(7)" aria-label="只看 7 人局"><span class="pc-n">7</span><span class="pc-c">0 局</span></button>
-        <button type="button" class="stats-pc-btn" data-pc="8" onclick="setStatsPc(8)" aria-label="只看 8 人局"><span class="pc-n">8</span><span class="pc-c">0 局</span></button>
-        <button type="button" class="stats-pc-btn" data-pc="9" onclick="setStatsPc(9)" aria-label="只看 9 人局"><span class="pc-n">9</span><span class="pc-c">0 局</span></button>
-        <button type="button" class="stats-pc-btn" data-pc="10" onclick="setStatsPc(10)" aria-label="只看 10 人局"><span class="pc-n">10</span><span class="pc-c">0 局</span></button>
-        <button type="button" class="stats-pc-btn all active" data-pc="0" onclick="setStatsPc(0)" aria-label="全部人数"><span class="pc-n">全部</span><span class="pc-c">0 局</span></button>
-      </div>
+    <!-- v333：人数筛选收成一条分段控件，不再和战绩卡抢体量 -->
+    <div class="st-seg" id="stats-pc-row" role="group" aria-label="按人数筛选">
+      <button type="button" class="st-seg-btn stats-pc-btn" data-pc="7" onclick="setStatsPc(7)"><b class="pc-n">7</b><i class="pc-c">0 局</i></button>
+      <button type="button" class="st-seg-btn stats-pc-btn" data-pc="8" onclick="setStatsPc(8)"><b class="pc-n">8</b><i class="pc-c">0 局</i></button>
+      <button type="button" class="st-seg-btn stats-pc-btn" data-pc="9" onclick="setStatsPc(9)"><b class="pc-n">9</b><i class="pc-c">0 局</i></button>
+      <button type="button" class="st-seg-btn stats-pc-btn" data-pc="10" onclick="setStatsPc(10)"><b class="pc-n">10</b><i class="pc-c">0 局</i></button>
+      <button type="button" class="st-seg-btn stats-pc-btn all active" data-pc="0" onclick="setStatsPc(0)"><b class="pc-n">全部</b><i class="pc-c">0 局</i></button>
     </div>
 
-    <div class="stat-grid" id="stats-overview"></div>
-
   </div>
 
-    <div class="card stats-history-card">
+  <div class="st-card" id="stats-overview"></div>
 
-    <h2>对局记录 <span class="card-h2-sub">点击查看详情</span></h2>
+  <div class="st-sec" id="history-card">
 
-    
+    <div class="st-sec-h"><h3>对局记录</h3><span class="st-sec-sub">点开看复盘 ›</span></div>
 
-    <div id="history-compact-list" class="history-compact-list"></div>
+    <div id="history-compact-list" class="st-list"></div>
 
     <div id="pagination-area"></div>
 
-    <div class="btn-row export-action-row" id="stats-tools" style="justify-content:center;margin-top:10px">
+    <div class="st-tools" id="stats-tools">
 
-      <button class="btn small export-btn" onclick="exportData()"><span class="eb-ico">&#128228;</span>导出数据</button>
-    <button class="btn small export-btn export-btn-gold" onclick="exportWinRateList()"><span class="eb-ico">&#128202;</span>导出胜率清单</button>
-    <button class="btn small export-btn export-btn-gold" onclick="exportAllGamesCSV()"><span class="eb-ico">&#129534;</span>导出逐局全量</button>
-    <button class="btn small export-btn export-btn-gold" onclick="exportAllGamesJSON()"><span class="eb-ico">&#129513;</span>导出全量 JSON</button>
-    <button class="btn small export-btn export-btn-gold" onclick="showRoleLeaderboard()"><span class="eb-ico">&#127941;</span>角色战绩榜</button>
-
-      <button class="btn small export-btn" onclick="importData()"><span class="eb-ico">&#128229;</span>导入数据</button>
+      <button class="btn small export-btn" onclick="exportData()">导出数据</button>
+      <button class="btn small export-btn" onclick="exportWinRateList()">胜率清单</button>
+      <button class="btn small export-btn" onclick="exportAllGamesCSV()">逐局全量</button>
+      <button class="btn small export-btn" onclick="exportAllGamesJSON()">全量 JSON</button>
+      <button class="btn small export-btn" onclick="showRoleLeaderboard()">角色榜</button>
+      <button class="btn small export-btn" onclick="importData()">导入</button>
 
     </div>
 
-    <p id="no-history" style="color:var(--text-dim);text-align:center;padding:16px">暂无对局记录</p>
+    <p id="no-history" class="st-empty" style="display:none">暂无对局记录</p>
 
   </div>
 
