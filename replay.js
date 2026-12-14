@@ -641,13 +641,80 @@
 
   /* ── 数据通道 ───────────────────────────────────────── */
   var joined = false;
+  var lastMsgAt = 0, watchTimer = null, sseTry = 0;
 
   function take(s) {
     if (!s || !(s.n | 0)) return false;
+    lastMsgAt = Date.now();
     joined = true;
     setLive(true, ROOM ? '实时同步' : '快照');
     render(s);
     return true;
+  }
+
+  /* 从一个主机的 /json 轮询里取出最新一条（从后往前读，最后写的就是最新） */
+  function readHostOnce(base, done) {
+    try {
+      fetch(base + 'avalon-' + ROOM + '/json?poll=1&since=3h', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
+        .then(function (txt) {
+          var lines = String(txt || '').trim().split('\n').filter(Boolean);
+          for (var i = lines.length - 1; i >= 0; i--) {
+            try {
+              var w = JSON.parse(lines[i]);
+              var s = JSON.parse(w.message);
+              if (s && (s.n | 0)) { done(null, s); return; }
+            } catch (e) {}
+          }
+          done(new Error('empty'));
+        })
+        .catch(function (e) { done(e || new Error('fetch')); });
+    } catch (e) { done(e); }
+  }
+
+  /* 两台主机都问一遍，谁给的数据新就用谁的，并且记住这台 ——
+     v324：SSE 只能连一台，之前固定连"上次成功的那台"，那台可能根本不是主持端在发的那台，
+     于是首屏有盘面、之后再也不动。现在以"谁真给得出数据"为准。 */
+  function pollBoth(quiet, done) {
+    var order = [relayIdx, relayIdx === 0 ? 1 : 0];
+    var best = null, bestHi = -1, left = order.length;
+    order.forEach(function (hi) {
+      readHostOnce(RELAYS[hi], function (err, s) {
+        if (!err && s && (!best || (s.ts || 0) >= (best.ts || 0))) { best = s; bestHi = hi; }
+        if (--left === 0) {
+          if (best) {
+            setRelayIdx(bestHi);
+            if (quiet || !snap || (best.ts || 0) > (snap.ts || 0)) take(best);
+          }
+          if (done) done(!!best);
+        }
+      });
+    });
+  }
+
+  /* SSE：先连当前认定的那台，出错就换另一台；换过两次还不行就交给下面的轮询兜底 */
+  function openSSE(hi) {
+    if (esRef) { try { esRef.close(); } catch (e) {} esRef = null; }
+    try {
+      var es = new EventSource(RELAYS[hi] + 'avalon-' + ROOM + '/sse');
+      esRef = es;
+      es.onopen = function () { setLive(true, joined ? '实时同步' : '已连接'); };
+      es.onmessage = function (e) {
+        try {
+          var w = JSON.parse(e.data);
+          take(JSON.parse(w && w.message ? w.message : e.data));
+        } catch (err) {}
+      };
+      es.onerror = function () {
+        setLive(false, '重连中');
+        try { es.close(); } catch (e) {}
+        esRef = null;
+        sseTry++;
+        if (sseTry <= 2) {
+          setTimeout(function () { openSSE(hi === 0 ? 1 : 0); }, 1200);
+        }
+      };
+    } catch (e) {}
   }
 
   function connect() {
@@ -660,46 +727,22 @@
 
     render(null);
 
-    /* v322：房间数据同样按主机轮询——先问上次成功的那个，没数据再问另一个。
-       两边都问一遍的成本很低，但能躲开某一台抽风/被限流。 */
-    (function pollRoom() {
-      var order = [relayIdx, relayIdx === 0 ? 1 : 0];
-      var k = 0;
-      function next() {
-        if (k >= order.length) return;
-        var base = RELAYS[order[k++]];
-        try {
-          fetch(base + 'avalon-' + ROOM + '/json?poll=1&since=3h', { cache: 'no-store' })
-            .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
-            .then(function (txt) {
-              var lines = String(txt || '').trim().split('\n').filter(Boolean);
-              var got = false;
-              for (var i = lines.length - 1; i >= 0; i--) {
-                try {
-                  var w = JSON.parse(lines[i]);
-                  if (take(JSON.parse(w.message))) { got = true; break; }
-                } catch (e) {}
-              }
-              if (!got) next();
-            })
-            .catch(function () { next(); });
-        } catch (e) { next(); }
-      }
-      next();
-    })();
+    /* ① 先把两台都问一遍，拿到最新盘面，并确定"谁在发" */
+    pollBoth(false, function (ok) {
+      if (ok) openSSE(relayIdx);
+    });
 
-    try {
-      var es = new EventSource(RELAYS[relayIdx] + 'avalon-' + ROOM + '/sse');
-      esRef = es;
-      es.onopen = function () { setLive(true, joined ? '实时同步' : '已连接'); };
-      es.onmessage = function (e) {
-        try {
-          var w = JSON.parse(e.data);
-          take(JSON.parse(w && w.message ? w.message : e.data));
-        } catch (err) {}
-      };
-      es.onerror = function () { setLive(false, '重连中'); };
-    } catch (e) {}
+    /* ② 兜底：SSE 在某些网络里会被掐断（尤其是长连接）。
+          还没拿到任何盘面时每 2 秒补问一次（刚进来的那几秒不用干等）；
+          已经连上后，只要 15 秒没收到新东西，也补问一次。
+          这条保证"主持端一变，这边最多晚十几秒也一定会变"。 */
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = setInterval(function () {
+      if (!ROOM) return;
+      if (!joined) { pollBoth(true, null); return; }
+      if (Date.now() - (lastMsgAt || 0) < 15000) return;
+      pollBoth(true, null);
+    }, 2000);
 
     try {
       if ('BroadcastChannel' in global) {
@@ -719,6 +762,8 @@
   function reset() {
     if (esRef) { try { esRef.close(); } catch (e) {} esRef = null; }
     if (bcRef) { try { bcRef.close(); } catch (e) {} bcRef = null; }
+    if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+    sseTry = 0; lastMsgAt = 0;
     if (wrap) { try { wrap.parentNode.removeChild(wrap); } catch (e) {} wrap = null; }
     var t = document.getElementById('ro-toast');
     if (t) t.className = 'ro-toast';
