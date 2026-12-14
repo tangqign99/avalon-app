@@ -331,10 +331,20 @@
     return host;
   }
 
+  /* 只读模式（同桌在看别人的局）不该出现「概率」按钮：那是主持端算盘面用的工具，
+     而且会压在只读页的「截图」按钮旁边。 */
+  function isReadOnlyView() {
+    try { if (document.documentElement.getAttribute('data-ro') === '1') return true; } catch (e) {}
+    try { if (/[#&]r=[a-z0-9]{4,10}/i.test(location.hash || '')) return true; } catch (e) {}
+    try { if (global.AvalonReplay && typeof AvalonReplay.following === 'function' && AvalonReplay.following()) return true; } catch (e) {}
+    return false;
+  }
+
   /* 自动挂载：主程序是单页应用，state 是全局变量。
      挂上去就常驻，面板打开时才重算，翻牌/换轮都会自动跟上。 */
   function boot() {
     if (!document.body) { setTimeout(boot, 30); return; }
+    if (isReadOnlyView()) return;
     if (!document.getElementById(PANEL_ID)) mount(currentState);
   }
   if (document.readyState === 'loading') {

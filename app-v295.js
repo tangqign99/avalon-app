@@ -12073,11 +12073,8 @@ function buildHistoryModalHtml(rec, hKey, opts) {
       else if (_lgt.kind === 'flip') _lgFlip.push(_lgt);
     }
     var _lgRows = '';
-    if (_lgSword.length) {
-      _lgRows += '<div class="hci-ev-row hci-ev-row-sword">';
-      for (var _ls = 0; _ls < _lgSword.length; _ls++) _lgRows += evChipHTML(_lgSword[_ls], _hKey);
-      _lgRows += '</div>';
-    }
+    /* v329：旧记录里那条「王者之剑」行不再渲染（用剑情况只看组队行上的剑标记与牌组后括号），
+       反转行保留，不再有剑行压在它上面。 */
     if (_lgFlip.length) {
       _lgRows += '<div class="hci-ev-row hci-ev-row-flip">';
       for (var _lf2 = 0; _lf2 < _lgFlip.length; _lf2++) _lgRows += evChipHTML(_lgFlip[_lf2], _hKey);
@@ -12252,14 +12249,9 @@ function buildHistoryModalHtml(rec, hKey, opts) {
           h += '<div style="color:var(--red-bright);font-weight:600;margin-top:4px">失败卡：' + missionEffectiveFailCount(m, rec) + '张（' + evilNames.join('、') + '）</div>';
         }
       }
-      // v255-本地：剑（兜底）→ 湖中女神 → 反转，各自独占一行；剑始终在湖女之前
-      if (_tailSword.length || _tailLady.length || _tailFlip.length) {
+      // v329：剑行不再单列（用剑情况跟在组队行上），这里只剩湖中女神 → 反转
+      if (_tailLady.length || _tailFlip.length) {
         h += '<div class="hci-mission-events">';
-        if (_tailSword.length) {
-          h += '<div class="hci-ev-row hci-ev-row-sword">';
-          for (var _ts = 0; _ts < _tailSword.length; _ts++) h += evChipHTML(_tailSword[_ts], _hKey);
-          h += '</div>';
-        }
         if (_tailLady.length) {
           h += '<div class="hci-ev-row hci-ev-row-lady">';
           for (var _tl = 0; _tl < _tailLady.length; _tl++) h += evChipHTML(_tailLady[_tl], _hKey);
