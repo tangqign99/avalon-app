@@ -9,6 +9,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#EDDFC1">
 
+<!-- v318：首屏骨架。放在最前面，是为了让浏览器刚拿到前几 KB 就能先铺纸色底 + 应用名，
+     不用等 style.css（这条线路单文件要好几秒）也不再是长时间纯白屏。纯内联，不额外发请求。
+     页面 load 完（CSS/主脚本都到齐）就淡出；12 秒兜底，任何资源卡住也不会一直挡着。 -->
+<style>
+html{background:#EDDFC1}
+#boot-splash{position:fixed;inset:0;z-index:99999;background:#EDDFC1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#boot-splash .t{font-size:20px;font-weight:800;color:#2E2A26;letter-spacing:.06em}
+#boot-splash .s{font-size:12px;color:#7C7369;letter-spacing:.02em}
+#boot-splash .d{width:24px;height:24px;border-radius:50%;border:3px solid #CDBB99;border-top-color:#F4C975;animation:bootspin .9s linear infinite}
+@keyframes bootspin{to{transform:rotate(360deg)}}
+</style>
+<div id="boot-splash"><div class="t">阿瓦隆</div><div class="d"></div><div class="s">正在加载…</div></div>
+<script>
+(function () {
+  var gone = false;
+  function hide() {
+    var s = document.getElementById('boot-splash');
+    if (gone || !s) return;
+    gone = true;
+    try { s.style.transition = 'opacity .16s'; s.style.opacity = '0'; } catch (e) {}
+    setTimeout(function () { if (s && s.parentNode) s.parentNode.removeChild(s); }, 200);
+  }
+  if (document.readyState === 'complete') setTimeout(hide, 40);
+  else window.addEventListener('load', function () { setTimeout(hide, 60); }, { once: true });
+  setTimeout(hide, 12000);
+})();
+</script>
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +48,7 @@
 <link rel="manifest" href="./manifest.json">
 
 <link rel="stylesheet" href="./style.css?v=v295">
-<link rel="stylesheet" href="./ui-polish.css?v=v317">
+<link rel="stylesheet" href="./ui-polish.css?v=v318">
 <style>
 /* perf-boost.css 内联：少一个请求，且不占首屏关键路径 */
 /*! 阿瓦隆辅助 · 样式性能补丁 v1.0
@@ -112,7 +140,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v317';</script>
+<script>window.SW_VERSION = 'v318';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -249,14 +277,14 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 })();
 </script>
 <!-- v312：html2canvas 不再首屏静态加载，改由 perf-boost.js 在第一次点「截图」时才拉取（省掉每次打开都下载的 198KB） -->
-<link rel="preload" as="script" href="./app-v295.min.js?v=v317">
-<script defer src="./app-v295.min.js?v=v317"></script>
-<!-- v317：复盘/旁观/离线提示/概率这四个不是首屏必需，改成页面 load 之后再去取。
+<link rel="preload" as="script" href="./app-v295.min.js?v=v318">
+<script defer src="./app-v295.min.js?v=v318"></script>
+<!-- v318：复盘/旁观/离线提示/概率这四个不是首屏必需，改成页面 load 之后再去取。
      以前它们和主脚本一起 defer，在中国连 GitHub Pages 的网络下每个都要 4~8 秒，
      把 DOMContentLoaded 一起拖到了十几秒；现在首屏只等主脚本这一个。 -->
 <script>
 (function () {
-  var srcs = ['./merlin-probability.js', './offline-banner.js', './spectate.js?v=v317', './replay.js?v=v317'];
+  var srcs = ['./merlin-probability.js', './offline-banner.js', './spectate.js?v=v318', './replay.js?v=v318'];
   var fired = false;
   function load() {
     if (fired) return;

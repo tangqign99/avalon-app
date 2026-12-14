@@ -247,7 +247,7 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v317';
+var CACHE_NAME = 'avalon-pwa-v318';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
@@ -257,7 +257,7 @@ var ASSETS = [
   './',
   './index.html',
   './style.css?v=v295',
-  './app-v295.min.js?v=v317',
+  './app-v295.min.js?v=v318',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
   './images/knight-character.webp',
@@ -435,7 +435,7 @@ function networkFirst(cache, request, timeoutMs) {
   });
 }
 
-/* v317：导航改「先给缓存、后台再更新」——修「每次打开都要等好几秒白屏」。
+/* v318：导航改「先给缓存、后台再更新」——修「每次打开都要等好几秒白屏」。
    旧策略是 networkFirst(3s)：即便本地有缓存，也要先等网络最多 3 秒才回落缓存，
    在国内连 GitHub Pages 的情况下等于每次打开都先干等 3 秒（实测 TTFB 1.9s、单文件 4s）。
    现在：缓存命中立刻返回（几十毫秒出页面），同时后台 no-store 拉一次最新 HTML 写回缓存，
