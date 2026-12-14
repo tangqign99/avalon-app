@@ -141,7 +141,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v333';</script>
+<script>window.SW_VERSION = 'v334';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -1171,6 +1171,39 @@ html[data-theme="night"]{
 #page-stats .st-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:12px}
 #page-stats .st-empty{color:#7C7369;text-align:center;padding:16px;font-size:12px}
 
+/* v334：个人数据排行榜行 */
+#page-stats .pdl{margin-top:2px}
+#page-stats .pdl-sorts{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 9px}
+#page-stats .pdl-sort{font-size:11px;padding:4px 10px;border:1.05px solid #D8C9AE;border-radius:999px;background:#FFFDF7;color:#6B625D;cursor:pointer;user-select:none}
+#page-stats .pdl-sort.on{background:#F8EBCB;border-color:#C9A84C;color:#8A6B1E;font-weight:600}
+#page-stats .pdl-row{display:flex;align-items:center;gap:11px;background:#FFFDF7;border:1.05px solid #D8C9AE;border-radius:9px;padding:9px 12px;margin-bottom:8px;box-shadow:0 1px 0 rgba(107,98,93,.10);cursor:pointer;transition:box-shadow .15s,transform .1s}
+#page-stats .pdl-row:active{transform:translateY(1px)}
+#page-stats .pdl-row.top{border-color:#D8BC77}
+#page-stats .pdl-rk{flex:0 0 20px;font-family:Georgia,"Songti SC",serif;font-size:14px;color:#A79C8E;text-align:center}
+#page-stats .pdl-row.top .pdl-rk{color:#B98B2E;font-weight:700}
+#page-stats .pdl-main{flex:1;min-width:0}
+#page-stats .pdl-l1{display:flex;align-items:baseline;gap:7px}
+#page-stats .pdl-nm{font-size:13.5px;font-weight:600;color:#2E2A26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-stats .pdl-g{font-size:10px;color:#8A8076;flex:0 0 auto}
+#page-stats .pdl-bar{height:4px;border-radius:2px;background:#EFE6D2;margin:6px 0 5px;overflow:hidden}
+#page-stats .pdl-bar i{display:block;height:100%;border-radius:2px}
+#page-stats .pdl-bar i.hi{background:#3E8F63}
+#page-stats .pdl-bar i.mid{background:#C9A84C}
+#page-stats .pdl-bar i.low{background:#B4463C}
+#page-stats .pdl-l2{display:flex;gap:10px;font-size:10px;color:#8A8076;flex-wrap:wrap}
+#page-stats .pdl-l2 b{color:#4A423B;font-weight:600}
+#page-stats .pdl-rate{flex:0 0 auto;text-align:right;min-width:44px}
+#page-stats .pdl-rate b{font-family:Georgia,"Songti SC",serif;font-size:19px;line-height:1;color:#2E2A26}
+#page-stats .pdl-rate b em{font-style:normal;font-size:11px;color:#8A8076;margin-left:1px}
+#page-stats .pdl-rate span{display:block;font-size:9px;color:#8A8076;margin-top:3px;letter-spacing:.5px}
+#page-stats .pdl-more{text-align:center;font-size:11px;color:#8A6B1E;padding:7px;border:1px dashed #D8C9AE;border-radius:8px;background:#FBF3DF;cursor:pointer;margin-top:2px}
+#page-stats .pd-filter-note{font-size:10px;color:#8A8076;text-align:center;margin-top:6px}
+
+@media (min-width:900px){
+  #page-stats .pdl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #page-stats .pdl-sorts,#page-stats .pdl-more,#page-stats .pd-filter-note{grid-column:1/-1}
+  #page-stats .pdl-row{margin-bottom:0}
+}
 @media (min-width:900px){
   #page-stats .st-list{grid-template-columns:1fr 1fr}
 }
@@ -1547,11 +1580,11 @@ html[data-theme="night"]{
 
   </div>
 
-<div class="card" id="personal-data-card">
+<div class="st-sec" id="personal-data-card">
 
-    <h2>个人数据 <span class="card-h2-sub">（满 10 场入榜 · 点列头排序 · 左右滑动看全）</span></h2>
+    <div class="st-sec-h"><h3>个人数据</h3><span class="st-sec-sub">满 10 场入榜 · 点人看主页</span></div>
 
-    <div id="personal-data-list" class="personal-data-list"></div>
+    <div id="personal-data-list" class="personal-data-list pdl"></div>
 
   </div>
 

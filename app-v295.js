@@ -8918,33 +8918,40 @@ function renderPersonalDataList() {
   var showAll = !!state._pdShowAll;
   var shown = showAll ? rows : rows.slice(0, PD_DEFAULT_LIMIT);
 
-  var h = '<div class="pd-table"><div class="pd-thead">';
-  for (var ci = 0; ci < PD_COLUMNS.length; ci++) {
-    var col = PD_COLUMNS[ci];
-    var act = (col.key === sortKey);
-    h += '<div class="pd-th' + (col.num ? ' pd-num' : '') + (act ? ' pd-th-active' : '') + '" role="button" tabindex="0" onclick="pdSortBy(\'' + col.key + '\')">'
-      + '<span class="pd-th-lb">' + pdThLabelHTML(col.label) + '</span>'
-      + '<span class="pd-sort">' + (act ? (dir === 1 ? '\u25B2' : '\u25BC') : '\u21C5') + '</span></div>';
+  // v334：个人数据改排行榜行——名次 + 昵称/场次 + 胜率条 + 好人/反方/被刺，不再横向滚动九列表格
+  var h = '<div class="pdl-sorts">';
+  var _sorts = [{ k: 'total', t: '\u573a\u6b21' }, { k: 'winRate', t: '\u80dc\u7387' }, { k: 'merlin', t: '\u88ab\u523a\u7387' }, { k: 'shield', t: '\u6321\u5200' }];
+  for (var _si2 = 0; _si2 < _sorts.length; _si2++) {
+    var _so = _sorts[_si2];
+    var _on = (_so.k === sortKey);
+    h += '<span class="pdl-sort' + (_on ? ' on' : '') + '" role="button" tabindex="0" onclick="pdSortBy(\'' + _so.k + '\')">'
+      + _so.t + (_on ? (dir === 1 ? ' \u25B2' : ' \u25BC') : '') + '</span>';
   }
-  h += '</div><div class="pd-tbody">';
+  h += '</div>';
 
   for (var r = 0; r < shown.length; r++) {
     var row = shown[r], mm = row.m;
-    h += '<div class="pd-tr" role="button" tabindex="0" data-name="' + escAttr(row.name) + '"'
+    var _wrRaw = mm.total > 0 ? Math.round(mm.wins * 100 / mm.total) : 0;
+    var _cls = _wrRaw >= 60 ? 'hi' : (_wrRaw >= 40 ? 'mid' : 'low');
+    var _blueT = mm.blue.games > 0 ? Math.round(mm.blue.wins * 100 / mm.blue.games) + '%' : '\u2014';
+    var _redT = mm.red.games > 0 ? Math.round(mm.red.wins * 100 / mm.red.games) + '%' : '\u2014';
+    var _merT = mm.merlinGames > 0 ? Math.round(mm.merlinHit * 100 / mm.merlinGames) + '%' : '\u2014';
+    h += '<div class="pdl-row' + (r < 3 ? ' top' : '') + '" role="button" tabindex="0" data-name="' + escAttr(row.name) + '"'
       + ' onclick="openPlayerProfileFor(this.getAttribute(\'data-name\'))"'
       + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPlayerProfileFor(this.getAttribute(\'data-name\'))}">';
-    h += '<div class="pd-td pd-td-name"><span class="pd-nm">' + escAttr(row.name) + '</span></div>';
-    for (var cj = 1; cj < PD_COLUMNS.length; cj++) {
-      var k = PD_COLUMNS[cj].key;
-      h += '<div class="pd-td pd-num">' + pdNdHTML(k, mm) + '</div>';
-    }
+    h += '<div class="pdl-rk">' + (r + 1) + '</div>';
+    h += '<div class="pdl-main">';
+    h += '<div class="pdl-l1"><span class="pdl-nm">' + escAttr(row.name) + '</span><span class="pdl-g">' + mm.total + ' \u573a</span></div>';
+    h += '<div class="pdl-bar"><i class="' + _cls + '" style="width:' + _wrRaw + '%"></i></div>';
+    h += '<div class="pdl-l2"><span>\u597d\u65b9 <b>' + _blueT + '</b></span><span>\u53cd\u65b9 <b>' + _redT + '</b></span><span>\u88ab\u523a <b>' + _merT + '</b></span></div>';
+    h += '</div>';
+    h += '<div class="pdl-rate"><b>' + _wrRaw + '<em>%</em></b><span>\u80dc\u7387</span></div>';
     h += '</div>';
   }
-  h += '</div></div>';
 
   if (rows.length > PD_DEFAULT_LIMIT) {
-    h += '<div class="pd-more" role="button" tabindex="0" onclick="pdToggleAll()">'
-      + (showAll ? ('\u6536\u8d77\uff08\u4ec5\u663e\u793a\u524d ' + PD_DEFAULT_LIMIT + ' \u4eba\uff09') : ('\u5171 ' + rows.length + ' \u4eba \u00b7\u5c55\u5f00\u5168\u90e8'))
+    h += '<div class="pdl-more" role="button" tabindex="0" onclick="pdToggleAll()">'
+      + (showAll ? ('\u6536\u8d77\uff08\u4ec5\u663e\u793a\u524d ' + PD_DEFAULT_LIMIT + ' \u4eba\uff09') : ('\u5171 ' + rows.length + ' \u4eba \u00b7 \u5c55\u5f00\u5168\u90e8'))
       + '</div>';
   }
   if (hiddenCount > 0) {
