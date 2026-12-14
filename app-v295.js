@@ -551,6 +551,50 @@ function renderExcaliburHolderInfo() {
   el.innerHTML = pickChip(txt, true);
 }
 
+/* v314：侧栏「王者之剑 · 用剑记录」——一块小卡片，纯图形：
+     剑徽 + 持剑号 → 目标号；本局开了剑但一次没用显示「没有用剑」；
+     这局没有王者之剑（8/10 人才默认有）整块隐藏，不留空白条。 */
+function renderExcaliburUseCard() {
+  var card = document.getElementById('excal-use-card');
+  var el = document.getElementById('excal-use-list');
+  if (!card || !el) return;
+  if (!state.playerCount || !state.excaliburEnabled) {
+    card.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  var hist = (state.excaliburHistory || []).filter(function (r) {
+    return r && typeof r.holder === 'number' && r.holder >= 0;
+  }).sort(function (a, b) { return (a.round | 0) - (b.round | 0); });
+
+  card.style.display = '';
+  var h = '';
+  if (!hist.length) {
+    el.innerHTML = '<span class="excal-idle">没有用剑</span>';
+    return;
+  }
+  for (var i = 0; i < hist.length; i++) {
+    var r = hist[i];
+    var hn = (r.holder | 0) + 1;
+    var rn = (r.round | 0) + 1;
+    var txt, tip;
+    if (r.used === true && typeof r.target === 'number' && r.target >= 0) {
+      var tn = (r.target | 0) + 1;
+      txt = hn + '号<span class="excal-arrow">&#8594;</span>' + tn + '号';
+      tip = '第' + rn + '轮 · ' + hn + '号 对 ' + tn + '号 用剑';
+    } else if (r.used === false) {
+      txt = hn + '号<span class="excal-tag">未使用</span>';
+      tip = '第' + rn + '轮 · ' + hn + '号 拿到剑但没用';
+    } else {
+      txt = hn + '号<span class="excal-tag">未记录</span>';
+      tip = '第' + rn + '轮 · ' + hn + '号的用剑情况还没录';
+    }
+    h += '<span class="excal-chip" title="' + escAttr(tip) + '">'
+      + '<img class="excal-sword" src="' + SV_SWORD_ICO + '" alt="">' + txt + '</span>';
+  }
+  el.innerHTML = h;
+}
+
 /* v285：按需求删除对局界面的「今日第 N 局」显示。
    v289：该设定整体移除（含 localStorage 计数与记录字段），局次仅在「进行中截图」按历史记录推算显示。 */
 
@@ -2114,6 +2158,7 @@ function renderGame() {
   renderLadyLakeResults();
   renderLadyLakeHolderInfo();
   renderExcaliburHolderInfo();    // v252：王者之剑持剑者
+  renderExcaliburUseCard();      // v314：侧栏用剑记录（没有王者之剑就整块藏起来）
   renderLadyLakeEntry();
   renderTimerDisplay();
   renderAssassinButton();
@@ -2728,6 +2773,7 @@ function renderStepPanel() {
   _renderStepPanelCore();
   renderSpeechPhaseInfoPanel();
   try { renderDailyGameInfo(); } catch (eDG) {}   // v292：局次随页内刷新同步（内部做去重，不重复写 DOM）
+  try { renderExcaliburUseCard(); } catch (eEU) {} // v314：用剑记录跟着面板一起刷（指定持剑者/选目标后即时可见）
 }
 
 /* ==================== LADY OF THE LAKE ==================== */
