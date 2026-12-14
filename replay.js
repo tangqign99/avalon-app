@@ -120,14 +120,10 @@
     + '.ro-bar .shot{font:inherit;font-size:12.5px;font-weight:800;height:32px;padding:0 12px;border-radius:9px;'
     + 'cursor:pointer;border:1.2px solid #8E8579;background:#FAF5E9;color:#3B2A26;box-shadow:0 2px 0 #CDBB99}'
     + '.ro-bar .shot:active{transform:translateY(1px);box-shadow:0 1px 0 #CDBB99}'
-    /* v315：跟随条（只有「点游戏自动跟进来的」才显示） */
-    + '.ro-follow{display:flex;align-items:center;gap:8px;margin-top:9px;padding:8px 11px;'
-    + 'background:#F1E5CA;border:1.2px dashed #A8967A;border-radius:11px;font-size:12.5px;color:#4A403A}'
-    + '.ro-follow .tx{flex:1;min-width:0;line-height:1.5}'
-    + '.ro-follow button{flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:800;height:30px;padding:0 11px;'
-    + 'border-radius:8px;cursor:pointer;border:1.2px solid #96690F;background:#F4C975;color:#3B2A26;'
-    + 'box-shadow:0 2px 0 #96690F}'
-    + '.ro-follow button:active{transform:translateY(1px);box-shadow:0 1px 0 #96690F}'
+    /* v319：原来那条虚线跟随条整块删掉了。退出口挪到页脚一行小字，避免跟进来以后没有路出去。 */
+    + '.ro-exit-line{margin:14px 0 4px;text-align:center}'
+    + '.ro-exit-line a{font-size:12px;color:#7C7369;text-decoration:none;border-bottom:1px solid #CDBB99;padding-bottom:1px}'
+    + '.ro-exit-line a:active{color:#3B2A26}'
     /* 概览 */
     + '.ro-score{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;padding:9px 12px;'
     + 'background:#FAF5E9;border:1.2px solid #6B625D;border-radius:12px;box-shadow:0 2px 0 #CDBB99;font-size:13px}'
@@ -232,15 +228,12 @@
       +     '<span class="live" id="ro-live"><i></i><span id="ro-live-txt">连接中</span></span>'
       +     '<button class="shot" id="ro-shot" type="button">截图</button>'
       +   '</div>'
-      +   '<div class="ro-follow" id="ro-follow" style="display:none">'
-      +     '<span class="tx" id="ro-follow-tx">你在看同桌正在进行的局 · 只读，改不了任何东西</span>'
-      +     '<button type="button" id="ro-exit">我来开一局</button>'
-      +   '</div>'
       +   '<div class="ro-score" id="ro-score"></div>'
       +   '<div class="ro-track" id="ro-track"></div>'
       +   '<div class="ro-track-hint" id="ro-hint">点上面的圆圈，回看任意一轮</div>'
       +   '<div id="ro-body"></div>'
       +   '<div class="ro-foot" id="ro-foot"></div>'
+      +   '<div class="ro-exit-line" id="ro-exit-line" style="display:none"><a href="javascript:void 0" id="ro-exit-link">这台设备要自己开局？退出只读</a></div>'
       + '</div>';
     document.body.appendChild(wrap);
 
@@ -251,10 +244,10 @@
 
     document.getElementById('ro-shot') &&
       (document.getElementById('ro-shot').onclick = shot);
-    var exitBtn = document.getElementById('ro-exit');
-    if (exitBtn) exitBtn.onclick = exitFollow;
-    var fbar = document.getElementById('ro-follow');
-    if (fbar) fbar.style.display = FOLLOW ? '' : 'none';
+    var exLink = document.getElementById('ro-exit-link');
+    if (exLink) exLink.onclick = function (ev) { if (ev) ev.preventDefault(); exitFollow(); };
+    var exLine = document.getElementById('ro-exit-line');
+    if (exLine) exLine.style.display = FOLLOW ? '' : 'none';
     if (FOLLOW) { try { document.title = '阿瓦隆 · 同桌的局（只读）'; } catch (e) {} }
   }
 
@@ -277,29 +270,40 @@
     return true;
   }
 
+  /* v319：iOS 上「明明 PC 在打，却说没有进行中的局」的修法——
+     ① 时间窗从 3 分钟放宽到 10 分钟（心跳会被后台标签节流，手机和电脑的时钟也可能对不齐）；
+     ② 万一全被时间窗滤掉，就退一步取看板上最新的一条（宁可跟错也比说"没有"强，界面本来就是只读）；
+     ③ 拉取失败单独回 'err'，好让调用方说清是"网络没连上"而不是"没有局"。 */
   function freshTables(cb) {
-    var out = [];
+    var all = [], byRoom = {}, now = Date.now(), FAILED = false;
     try {
       fetch(BOARD + '/json?poll=1&since=15m', { cache: 'no-store' })
-        .then(function (r) { return r.text(); })
+        .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
         .then(function (txt) {
           var lines = String(txt || '').trim().split('\n').filter(Boolean);
-          var byRoom = {}, now = Date.now();
           for (var i = 0; i < lines.length; i++) {
             try {
               var w = JSON.parse(lines[i]);
               var b = JSON.parse(w.message);
               if (!b || !b.room || !(b.n | 0)) continue;
-              if (now - (b.ts || 0) > 180000) continue;
+              all.push(b);
               if (!byRoom[b.room] || (b.ts || 0) > (byRoom[b.room].ts || 0)) byRoom[b.room] = b;
             } catch (e) {}
           }
-          for (var k in byRoom) if (Object.prototype.hasOwnProperty.call(byRoom, k)) out.push(byRoom[k]);
+          var out = [];
+          for (var k in byRoom) if (Object.prototype.hasOwnProperty.call(byRoom, k)) {
+            // 10 分钟内的才算"这一局"；时钟偏差导致 ts 偏大时也算（负数不拦）
+            if (now - (byRoom[k].ts || 0) <= 600000) out.push(byRoom[k]);
+          }
+          if (!out.length && all.length) {
+            all.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+            out = [all[0]];
+          }
           out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
           cb(out);
         })
-        .catch(function () { cb([]); });
-    } catch (e) { cb([]); }
+        .catch(function () { cb([], true); });
+    } catch (e) { cb([], true); }
   }
 
   function enterFollow(t) {
@@ -309,17 +313,17 @@
     FOLLOW = true;
     entered = true;
     build();
-    var tx = document.getElementById('ro-follow-tx');
-    if (tx) tx.textContent = '你在看同桌正在进行的 ' + (t.n | 0) + ' 人局（第 '
-      + (((t.round | 0) + 1) > 5 ? 5 : ((t.round | 0) + 1)) + ' 轮）· 只读，改不了任何东西';
+    var exLine = document.getElementById('ro-exit-line');
+    if (exLine) exLine.style.display = '';
     connect();
   }
 
-  /* 供 goToGame() 调用：有同桌在进行就直接进，没有就回 'none' */
+  /* 供 goToGame() 调用：有同桌在进行就直接进；没有回 'none'；连不上看板回 'err' */
   function tryFollow(cb) {
     cb = cb || function () {};
     if (!followAllowed()) { cb('off'); return; }
-    freshTables(function (list) {
+    freshTables(function (list, failed) {
+      if (failed) { cb('err'); return; }
       if (!list.length) { cb('none'); return; }
       enterFollow(list[0]);
       cb('ok');

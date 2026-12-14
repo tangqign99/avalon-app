@@ -48,7 +48,7 @@ html{background:#EDDFC1}
 <link rel="manifest" href="./manifest.json">
 
 <link rel="stylesheet" href="./style.css?v=v295">
-<link rel="stylesheet" href="./ui-polish.css?v=v318">
+<link rel="stylesheet" href="./ui-polish.css?v=v319">
 <style>
 /* perf-boost.css 内联：少一个请求，且不占首屏关键路径 */
 /*! 阿瓦隆辅助 · 样式性能补丁 v1.0
@@ -140,7 +140,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v318';</script>
+<script>window.SW_VERSION = 'v319';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -277,14 +277,15 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 })();
 </script>
 <!-- v312：html2canvas 不再首屏静态加载，改由 perf-boost.js 在第一次点「截图」时才拉取（省掉每次打开都下载的 198KB） -->
-<link rel="preload" as="script" href="./app-v295.min.js?v=v318">
-<script defer src="./app-v295.min.js?v=v318"></script>
-<!-- v318：复盘/旁观/离线提示/概率这四个不是首屏必需，改成页面 load 之后再去取。
-     以前它们和主脚本一起 defer，在中国连 GitHub Pages 的网络下每个都要 4~8 秒，
-     把 DOMContentLoaded 一起拖到了十几秒；现在首屏只等主脚本这一个。 -->
+<link rel="preload" as="script" href="./app-v295.min.js?v=v319">
+<script defer src="./app-v295.min.js?v=v319"></script>
+<!-- v319：replay.js 回到 defer——它决定「点游戏」能不能立刻进同桌的局，
+     放到 load 之后会让手机上一进来就点的人被判成"没有进行中的局"。
+     另外三个（概率/离线提示/旁观）仍等 load 之后再取。 -->
+<script defer src="./replay.js?v=v319"></script>
 <script>
 (function () {
-  var srcs = ['./merlin-probability.js', './offline-banner.js', './spectate.js?v=v318', './replay.js?v=v318'];
+  var srcs = ['./merlin-probability.js', './offline-banner.js', './spectate.js?v=v319'];
   var fired = false;
   function load() {
     if (fired) return;

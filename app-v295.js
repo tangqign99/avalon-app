@@ -1646,18 +1646,28 @@ function showPage(page) {
 // 游戏导航入口
 // v315：这台设备没开局时，先看同桌有没有正在进行的局——有就当场跟进（只读），
 //       不用输房间码、不用点别人发的链接；没有再去设置页配一局。
+// v319：iOS 上点得太早时 replay.js 可能还没到，这里先等它最多 2 秒再判断；
+//       并把「连不上看板」和「确实没有局」分开说，不再一律报"没有进行中的局"。
 function goToGame() {
   if (!state.missions || state.missions.length === 0) {
-    if (window.AvalonReplay && typeof AvalonReplay.tryFollow === 'function') {
-      AvalonReplay.tryFollow(function (r) {
-        if (r === 'ok') return;
-        toast('现在没有正在进行的局，先配一局吧', 'warn');
-        showPage('setup');
-      });
-      return;
-    }
-    toast('请先在设置页面配置游戏参数', 'warn');
-    showPage('setup');
+    var waited = 0;
+    (function waitReplay() {
+      var R = window.AvalonReplay;
+      if (R && typeof R.tryFollow === 'function') {
+        toast('正在找同桌的局…', 'info');
+        R.tryFollow(function (r) {
+          if (r === 'ok') return;
+          if (r === 'err') { toast('没连上看板，网络不太顺，再点一次「游戏」试试', 'warn'); showPage('setup'); return; }
+          if (r === 'off') { showPage('setup'); return; }
+          toast('现在没有正在进行的局，先配一局吧', 'warn');
+          showPage('setup');
+        });
+        return;
+      }
+      if (waited < 2000) { waited += 200; setTimeout(waitReplay, 200); return; }
+      toast('请先在设置页面配置游戏参数', 'warn');
+      showPage('setup');
+    })();
     return;
   }
   showPage('game');
