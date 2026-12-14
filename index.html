@@ -279,6 +279,7 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 <!-- v312：html2canvas 不再首屏静态加载，改由 perf-boost.js 在第一次点「截图」时才拉取（省掉每次打开都下载的 198KB） -->
 <link rel="preload" as="script" href="./app-v295.min.js">
 <script defer src="./app-v295.min.js"></script>
+<script defer src="./stats-fx.js"></script>
 <!-- v319：replay.js 回到 defer——它决定「点游戏」能不能立刻进同桌的局，
      放到 load 之后会让手机上一进来就点的人被判成"没有进行中的局"。
      另外三个（概率/离线提示/旁观）仍等 load 之后再取。 -->
@@ -1031,12 +1032,59 @@ html[data-theme="night"]{
 #page-stats .stats-pc-btn.zero:not(.active) .pc-n{opacity:.45}
 #page-stats .stats-pc-btn.zero .pc-c{opacity:.45}
 #page-stats .stats-pc-btn.all .pc-n{font-size:15px;letter-spacing:0}
+/* ---------- v332 统计页增强：走势条 / 连击 / 环比 / 占比条 / 胜负色带 ---------- */
+#page-stats .stats-pc-btn{position:relative;overflow:hidden;padding-bottom:15px}
+#page-stats .pc-bar{position:absolute;left:8px;right:8px;bottom:5px;height:3px;border-radius:2px;background:rgba(107,98,93,.15);overflow:hidden}
+#page-stats .pc-bar-fill{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#DCBB72,#B98B2E);transition:width .5s cubic-bezier(.22,1,.36,1)}
+#page-stats .stats-pc-btn.active .pc-bar-fill{background:linear-gradient(90deg,#C99C33,#7E5F13)}
+
+#page-stats .stats-streak{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:9px 11px;
+  border-radius:11px;background:var(--r3-surface,#FEFAEF);
+  border:1.1px solid var(--r3-line,#6B625D);box-shadow:0 2px 0 var(--r3-shadow1,#CDBB99);
+}
+#page-stats .ss-label{font-size:11px;color:var(--r3-dim,#7C7369);letter-spacing:.5px;white-space:nowrap}
+#page-stats .ss-dots{display:flex;gap:4px;flex:0 0 auto}
+#page-stats .ss-dot{
+  width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;color:#fff;cursor:pointer;
+  animation:ssPop .3s cubic-bezier(.2,1.5,.4,1) both;transition:transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+#page-stats .ss-dot.good{background:#3AA76A;border:1.1px solid #237247;box-shadow:0 1.5px 0 #1B5C39}
+#page-stats .ss-dot.evil{background:#C0453C;border:1.1px solid #8E2B25;box-shadow:0 1.5px 0 #77231E}
+#page-stats .ss-dot:hover{transform:translateY(-2px)}
+#page-stats .ss-right{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}
+#page-stats .ss-badge{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;letter-spacing:.3px}
+#page-stats .ss-badge.good{background:#E7F5EC;border:1px solid #237247;color:#1B5C39}
+#page-stats .ss-badge.evil{background:#FBE9E7;border:1px solid #8E2B25;color:#8E2B25}
+#page-stats .ss-rate{font-size:10.5px;color:var(--r3-dim,#7C7369)}
+@keyframes ssPop{from{transform:scale(.35);opacity:0}to{transform:scale(1);opacity:1}}
+
+#page-stats .ss-trend{font-style:normal;font-size:10px;font-weight:800;margin-left:4px;letter-spacing:0}
+#page-stats .ss-trend.up{color:#1C7A46}
+#page-stats .ss-trend.down{color:#A33A31}
+
+#page-stats #stats-overview .stat-card{animation:stFade .34s ease both}
+#page-stats #stats-overview .stat-card:nth-child(2){animation-delay:.06s}
+#page-stats #stats-overview .stat-card:nth-child(3){animation-delay:.12s}
+#page-stats #stats-overview .stat-card:nth-child(4){animation-delay:.18s}
+@keyframes stFade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+#page-stats .history-compact-item{position:relative;overflow:hidden}
+#page-stats .history-compact-item.hci-win-good::before,
+#page-stats .history-compact-item.hci-win-evil::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+#page-stats .history-compact-item.hci-win-good::before{background:#3AA76A}
+#page-stats .history-compact-item.hci-win-evil::before{background:#C0453C}
 @media (max-width:480px){
   #page-stats .stats-pc-row{gap:5px}
-  #page-stats .stats-pc-btn{padding:7px 3px 6px;border-radius:10px;gap:2px}
+  #page-stats .stats-pc-btn{padding:7px 3px 6px;border-radius:10px;gap:2px;padding-bottom:13px}
   #page-stats .stats-pc-btn .pc-n{font-size:19px}
   #page-stats .stats-pc-btn .pc-c{font-size:9px}
   #page-stats .stats-pc-btn.all .pc-n{font-size:13px}
+  #page-stats .stats-streak{gap:8px;padding:8px 9px}
+  #page-stats .ss-dot{width:16px;height:16px;font-size:10px}
+  #page-stats .ss-rate{display:none}
 }
 </style>
 

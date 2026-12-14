@@ -263,6 +263,7 @@ var ASSETS = [
   './index.html',
   './style.css',
   './app-v295.min.js',
+  './stats-fx.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
   './images/knight-character.webp',
