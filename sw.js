@@ -276,7 +276,7 @@ var ASSETS = [
   './ui-polish.css',
   './merlin-probability.js',
   './offline-banner.js',
-  './spectate.js',
+  './live.js',
   './spectator.html',
   './replay.js',
   './voice/manifest.json'

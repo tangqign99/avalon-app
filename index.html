@@ -140,7 +140,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v322';</script>
+<script>window.SW_VERSION = 'v323';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -283,9 +283,13 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
      放到 load 之后会让手机上一进来就点的人被判成"没有进行中的局"。
      另外三个（概率/离线提示/旁观）仍等 load 之后再取。 -->
 <script defer src="./replay.js"></script>
+<!-- v323：发布端独立成 live.js（只管把盘面/心跳发出去，没有任何界面）。
+     原来的 spectate.js 连同顶栏「复盘」按钮一起删掉——它那套"输码/发链接/勾选自动跟随"的
+     面板就是你要删的那块虚线内容。 -->
+<script defer src="./live.js"></script>
 <script>
 (function () {
-  var srcs = ['./merlin-probability.js', './offline-banner.js', './spectate.js'];
+  var srcs = ['./merlin-probability.js', './offline-banner.js'];
   var fired = false;
   function load() {
     if (fired) return;
@@ -373,7 +377,7 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
                   return caches.open(k).then(function (c) {
                     return c.keys().then(function (reqs) {
                       return Promise.all(reqs.filter(function (r) {
-                        return /(index\.html|replay\.js|spectate\.js|sw\.js)(\?|$)/.test(r.url);
+                        return /(index\.html|replay\.js|live\.js|sw\.js)(\?|$)/.test(r.url);
                       }).map(function (r) { return c.delete(r); }));
                     });
                   });
@@ -1012,8 +1016,6 @@ html[data-theme="night"]{
     <button id="nav-end" onclick="showPage('end')">结束</button>
 
     <button id="nav-stats" onclick="showPage('stats')">统计</button>
-
-    <button id="nav-replay" class="nav-replay" onclick="AvalonSpectate.open()">复盘</button>
 
   </div>
 

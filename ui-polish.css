@@ -194,25 +194,10 @@ h2::before {
   font-size: 12.5px !important;
 }
 
-/* ---------- 规则 H：顶栏「复盘」入口（v310） ----------
-   复盘不是第四个「页面」，是另一个窗口/另一台设备要看的东西，
-   所以放在顶栏四个页签之后，用虚线边把它和页签区分开，不参与选中态。 */
-.nav-btns #nav-replay {
-  border-style: dashed !important;
-  color: #6B4E15 !important;
-}
-.nav-btns #nav-replay:hover {
-  background: var(--r3-cream, #F1E5CA) !important;
-}
-.nav-btns #nav-replay::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v16H7z'/%3E%3Cpath d='M10 9h4M10 13h4M10 17h2'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v16H7z'/%3E%3Cpath d='M10 9h4M10 13h4M10 17h2'/%3E%3C/svg%3E");
-}
-@media (max-width: 460px) {
-  .nav-btns #nav-replay { padding-left: 6px !important; padding-right: 6px !important; }
-  .nav-btns #nav-replay::before { width: 12px !important; height: 12px !important; flex-basis: 12px !important; }
-}
-/* 窄屏（≤460）：顶栏五个按钮 + 标题必须一屏放得下，标题不许折成竖排 */
+/* ---------- v323：顶栏「复盘」入口已删除 ----------
+   那块虚线边的小按钮和它背后的"输码/发链接"面板一起拿掉了。
+   只读复盘只走一个入口：点「游戏」，自动进同桌正在进行的这一局。 */
+/* 窄屏（≤460）：顶栏四个按钮 + 标题必须一屏放得下，标题不许折成竖排 */
 @media (max-width: 460px) {
   header h1 { font-size: 14px !important; letter-spacing: 1px !important; white-space: nowrap; flex: 0 0 auto; }
   header { gap: 6px !important; }
