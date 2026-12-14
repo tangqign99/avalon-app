@@ -145,8 +145,20 @@
     return false;
   }
 
+  /* 真的"正在打"= 盘面在进行 且 界面就停在游戏页。
+     少了后面这半句，一台挂着旧局的设备（比如手机上次打到一半关掉）会一直往看板报一张死桌，
+     还会把自己标成主持端，下次点「游戏」就被判成"你要自己开局"——第二台设备进不去就是这么来的。 */
+  function onGamePage() {
+    try {
+      var st = currentState();
+      if (st && String(st._currentPage || '') === 'game') return true;
+      var pg = document.getElementById('page-game');
+      return !!(pg && pg.classList.contains('active'));
+    } catch (e) { return false; }
+  }
+
   function beat(snap) {
-    if (!liveGame(snap)) return;
+    if (!liveGame(snap) || !onGamePage()) return;
     var now = Date.now();
     if (now - lastBeat < 15000) return;
     lastBeat = now;

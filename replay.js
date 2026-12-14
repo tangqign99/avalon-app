@@ -286,11 +286,12 @@
   /* ── 跟随同桌的局（v315）────────────────────────────
      公开看板：主持端每 15 秒往 ntfy 的 avalon-table-board 打一条心跳
      （只含 房间码 / 人数 / 轮次 / 时间戳），谁点「游戏」就来这里找最新一桌。*/
+  /* v324：这里原来有三道拦路判断（avalon-follow / avalon-host / avalon-setup-visit），
+     任何一道命中就回 'off'，界面表现就是「请先在设置页面配置游戏参数」——
+     第二台设备明明有局在打也进不去。
+     但 tryFollow 只在「本机没有局」时才会被调到（goToGame 第一句就把有局的情况挡回去了），
+     所以"这台设备是主持"这类标记在这里只可能误伤，没有任何保护作用，整套判断全部去掉。 */
   function followAllowed() {
-    try { if (global.localStorage.getItem('avalon-follow') === '0') return false; } catch (e) {}
-    try { if (global.localStorage.getItem('avalon-host') === '1') return false; } catch (e) {}
-    /* 这次打开里进过「设置」——多半是自己要开局，别把人拽到别人的桌上 */
-    try { if (global.sessionStorage.getItem('avalon-setup-visit') === '1') return false; } catch (e) {}
     return true;
   }
 
