@@ -208,6 +208,19 @@
     + 'background:rgba(47,39,36,.92);color:#fff;font-size:13px;padding:8px 16px;border-radius:999px;'
     + 'opacity:0;transition:opacity .18s;pointer-events:none}'
     + '.ro-toast.on{opacity:1}'
+    /* ── v328：只读页直接用记录界面（与游戏里那张截图同版式） ── */
+    + '#ro-wrap .ro-live-line{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#7C7369;'
+    + 'padding:2px 4px 8px;font-variant-numeric:tabular-nums}'
+    + '#ro-wrap .ro-live-line i{width:7px;height:7px;border-radius:50%;background:#8E8579;display:block}'
+    + '#ro-wrap .ro-live-line.on i{background:#07C160;box-shadow:0 0 0 3px rgba(7,193,96,.18)}'
+    + '#ro-wrap .hci-modal{width:100%;max-width:100%;max-height:none;overflow:visible;'
+    + 'box-shadow:none;animation:none;margin:0;border-radius:14px}'
+    + '#ro-wrap .hci-modal-body{max-height:none;overflow:visible;flex:0 0 auto}'
+    + '.ro-fab{position:fixed;right:16px;bottom:18px;z-index:9400;font:inherit;font-size:13px;font-weight:800;'
+    + 'height:44px;padding:0 18px;border-radius:999px;cursor:pointer;border:1.4px solid #6B625D;'
+    + 'background:#FAF5E9;color:#3B2A26;box-shadow:0 3px 0 #CDBB99}'
+    + '.ro-fab:active{transform:translateY(1px);box-shadow:0 2px 0 #CDBB99}'
+    + '.ro-fab[disabled]{opacity:.6}'
     /* 只读视图里不应该再出现「断网也能继续打这一局」这类对局提示 */
     + 'html[data-ro="1"] #offline-banner,html[data-ro="1"] #avalon-offline-banner,html[data-ro="1"] #av-offline{display:none !important}'
     /* ── v326：多桌选择 ── */
@@ -286,14 +299,7 @@
     wrap.id = 'ro-wrap';
     wrap.innerHTML = ''
       + '<div class="ro-in">'
-      +   '<div class="ro-bar">'
-      +     '<span class="t">阿瓦隆 · 复盘</span><span class="tag">只读</span>'
-      +     '<span class="live" id="ro-live"><i></i><span id="ro-live-txt">连接中</span></span>'
-      +     '<button class="shot" id="ro-shot" type="button">截图</button>'
-      +   '</div>'
-      +   '<div class="ro-score" id="ro-score"></div>'
-      +   '<div class="ro-track" id="ro-track"></div>'
-      +   '<div class="ro-track-hint" id="ro-hint">点上面的圆圈，回看任意一轮</div>'
+      +   '<div class="ro-live-line" id="ro-live"><i></i><span id="ro-live-txt">连接中</span></div>'
       +   '<div id="ro-body"></div>'
       +   '<div class="ro-foot" id="ro-foot"></div>'
       +   '<div class="ro-exit-line" id="ro-exit-line" style="display:none">'
@@ -301,11 +307,12 @@
       +     '<span style="color:#CDBB99"> · </span>'
       +     '<a href="javascript:void 0" id="ro-exit-link">这台设备要自己开局？退出只读</a>'
       +   '</div>'
-      + '</div>';
+      + '</div>'
+      + '<button class="ro-fab" id="ro-shot" type="button">截图</button>';
     document.body.appendChild(wrap);
 
-    headEl = document.getElementById('ro-score');
-    trackEl = document.getElementById('ro-track');
+    headEl = null;
+    trackEl = null;
     bodyEl = document.getElementById('ro-body');
     liveEl = document.getElementById('ro-live');
 
@@ -836,37 +843,115 @@
     bodyEl.innerHTML = renderRoundCard(s, Math.max(0, Math.min(4, ri)));
   }
 
+  /* ── v328：只读页直接显示「记录界面」 ──────────────────
+     游戏里点截图出的那张图，就是 buildHistoryModalHtml 渲染的记录卡。
+     这里把同一份 HTML 直接铺在页面上（hideIdentities / liveBadge 与截图同口径），
+     于是页面和截图从版式到内容完全是一套东西，不再有两份只读样式。
+     记录由主持端发布（grabRec）；主持端还是旧版本、或网络没通时，
+     用房间快照临时拼一份同样的记录顶上，先能看，等记录到了再换成真的。 */
+  var REC = null, recBusy = false, recAt = 0;
+
+  function labelAt(s, i) {
+    if (i == null || i < 0) return '';
+    return (i + 1) + '号 ' + nm(s, i);
+  }
+
+  function votesOf(s, vstr) {
+    var o = {}, n = s.n | 0;
+    for (var k = 0; k < n; k++) {
+      var c = String(vstr || '').charAt(k);
+      o[labelAt(s, k)] = (c === 'a' ? 'approve' : c === 'r' ? 'reject' : 'pending');
+    }
+    return o;
+  }
+
+  /* 仅作兜底：把房间快照拼成同形状的记录（没有剑/湖女的细节） */
+  function recFromSnap(s) {
+    var n = s.n | 0, ids = [], i;
+    for (i = 0; i < n; i++) ids.push({ name: nm(s, i), role: '', index: i });
+    var ms = (s.ms || []).map(function (m, ri) {
+      m = m || [];
+      var ld = (m[0] == null ? -1 : m[0]);
+      var atts = (m[4] || []).map(function (a) {
+        a = a || [];
+        return {
+          team: (a[1] || []).map(function (x) { return labelAt(s, x); }),
+          votes: votesOf(s, a[2]),
+          leader: (a[0] == null ? -1 : a[0]),
+          approved: a[3] === 1
+        };
+      });
+      return {
+        round: ri, size: (m[3] | 0) || roundSize(s, ri), leader: ld,
+        team: (m[1] || []).map(function (x) { return labelAt(s, x); }),
+        result: (m[2] || null), failCount: 0, shieldedFails: 0, failVoters: [],
+        exCanceled: 0, exCanceledTarget: null, launchFailures: 0,
+        launchAttempts: atts, votes: votesOf(s, m[5])
+      };
+    });
+    return {
+      date: '', startTime: '', endTime: '', playerCount: n, winner: s.w || '',
+      identities: ids, missions: ms, currentRound: s.round | 0,
+      activeRoles: (s.cfg && s.cfg.r) || [],
+      excaliburEnabled: !!(s.cfg && s.cfg.X),
+      ladyCheckHistory: [], excaliburHistory: [], identityMarks: [],
+      assassinTarget: null, assassinSuccess: false
+    };
+  }
+
+  function paintRec(rec) {
+    if (!bodyEl || !rec) return false;
+    if (typeof global.buildHistoryModalHtml !== 'function') return false;
+    var html = '';
+    try {
+      html = global.buildHistoryModalHtml(rec, '', { forImage: true, hideIdentities: true, liveBadge: true });
+    } catch (e) { html = ''; }
+    if (!html) return false;
+    bodyEl.innerHTML = html;
+    var modal = bodyEl.querySelector('.hci-modal');
+    if (!modal) return false;
+    /* 页面上按整篇铺开，不裁滚动、不带外阴影（与出图那套一致） */
+    modal.style.maxHeight = 'none';
+    modal.style.overflow = 'visible';
+    modal.style.boxShadow = 'none';
+    modal.style.animation = 'none';
+    var bd = modal.querySelector('.hci-modal-body');
+    if (bd) { bd.style.maxHeight = 'none'; bd.style.overflow = 'visible'; bd.style.flex = '0 0 auto'; }
+    var ft = modal.querySelector('.hci-modal-footer');
+    if (ft && ft.parentNode) ft.parentNode.removeChild(ft);
+    return true;
+  }
+
+  function refreshRec(done) {
+    var cb = (typeof done === 'function') ? done : null;
+    if (!ROOM) { if (cb) cb(null); return; }
+    if (recBusy) { if (cb) cb(REC); return; }
+    recBusy = true;
+    grabRec(function (rec) {
+      recBusy = false;
+      recAt = Date.now();
+      if (rec) { REC = rec; if (snap) paintRec(REC); }
+      if (cb) cb(rec || REC);
+    });
+  }
+
   function render(s) {
     snap = s;
-    var hint = document.getElementById('ro-hint');
-    if (hint) hint.style.display = (s && (s.n | 0)) ? '' : 'none';
     if (!s || !(s.n | 0)) {
-      if (headEl) headEl.innerHTML = '<b>还没有盘面</b><span class="sp">等主持端开局</span>';
-      if (trackEl) trackEl.innerHTML = '';
-      if (bodyEl) bodyEl.innerHTML = '<div class="ro-card"><div class="ro-empty">'
+      if (bodyEl) bodyEl.innerHTML = '<div class="hci-modal" style="padding:18px 16px">'
+        + '<div class="hci-modal-title">阿瓦隆对局复盘</div>'
+        + '<div style="font-size:13.5px;color:#7C7369;line-height:1.9;margin-top:10px">'
         + '链接已经连上房间，但主持端还没开局。等他们点「开始游戏」，这里会自动出现盘面。</div></div>';
       return;
     }
-    if (viewRound < 0) viewRound = s.round | 0;
-
-    var ok = 0, bad = 0, i;
-    for (i = 0; i < 5; i++) {
-      var r0 = resultOf(s, i);
-      if (r0 === 'success') ok++; else if (r0 === 'fail') bad++;
-    }
-    var winTxt = s.w === 'evil' ? '坏人胜' : (s.w ? '好人胜' : '进行中');
-
-    headEl.innerHTML = '<b>' + (s.n | 0) + ' 人局</b>'
-      + '<span>第 ' + ((s.round | 0) + 1) + ' / 5 轮</span>'
-      + '<span class="g">好人 ' + ok + '/3</span>'
-      + '<span class="e">坏人 ' + bad + '/3</span>'
-      + '<span class="sp">' + winTxt + '</span>';
-
-    renderTrack(s);
-    renderBody(s);
+    /* 有真记录就画真记录（和截图同一份）；没有就先用快照拼一份 */
+    if (!(REC && paintRec(REC))) paintRec(recFromSnap(s));
+    /* 记录另开一条主题，取一次要一个请求，节流 4 秒、页面在后台就不取 */
+    if (!REC || (Date.now() - recAt > 4000 && !document.hidden)) refreshRec();
 
     var dt = new Date(s.ts || Date.now());
-    document.getElementById('ro-foot').innerHTML =
+    var foot = document.getElementById('ro-foot');
+    if (foot) foot.innerHTML =
       '数据时间 ' + dt.toLocaleTimeString()
       + ' · 主持端一变，这边跟着变'
       + '<div class="lg">本页只显示桌上公开信息：队长、队伍、每次发车的票型、任务成败。<br>'
@@ -962,9 +1047,9 @@
     } catch (e) {}
   }
 
-  /* 兜底：取不到记录时，仍旧拍只读页整页（至少能存下来） */
+  /* 兜底：取不到记录时，仍旧把当前这张记录卡拍下来（至少能存下来） */
   function shotFallback(done) {
-    var el = wrap;
+    var el = bodyEl || wrap;
     if (!el) { done(); return; }
     try {
       global.html2canvas(el, { backgroundColor: '#EDDFC1', scale: Math.min(2, global.devicePixelRatio || 1), useCORS: true })
@@ -986,7 +1071,7 @@
 
   function shot() {
     var bar = document.getElementById('ro-shot');
-    var el = wrap;
+    var el = bodyEl || wrap;
     if (!el) return;
     if (bar) bar.disabled = true;
     var done = function () { if (bar) bar.disabled = false; };
@@ -999,6 +1084,10 @@
     grabRec(function (rec) {
       if (finished) return;
       if (!rec) { fb(); return; }
+      /* 页面上显示的也就是这一份，点完截图后页面顺带对齐 */
+      REC = rec;
+      recAt = Date.now();
+      paintRec(rec);
       try {
         global._renderRecordDomToCanvas(rec, { hideIdentities: true, liveBadge: true }, 4,
           function (blob, canvas, scale, err, fileName) {
