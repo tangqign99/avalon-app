@@ -52,6 +52,7 @@
   var BOARD = 'https://ntfy.envs.net/avalon-table-board';
   var BOARDS = ['https://ntfy.envs.net/avalon-table-board', 'https://ntfy.sh/avalon-table-board'];
   var relayIdx = 0;
+  var boardBlockedUntil = 0;
 
   function loadRelayIdx() {
     try {
@@ -209,6 +210,44 @@
     + '.ro-toast.on{opacity:1}'
     /* 只读视图里不应该再出现「断网也能继续打这一局」这类对局提示 */
     + 'html[data-ro="1"] #offline-banner,html[data-ro="1"] #avalon-offline-banner,html[data-ro="1"] #av-offline{display:none !important}'
+    /* ── v326：多桌选择 ── */
+    + '#ro-pick{position:fixed;inset:0;z-index:9200;overflow-y:auto;-webkit-overflow-scrolling:touch;'
+    + 'background:radial-gradient(circle at 20% 0%,rgba(255,255,255,.55),transparent 60%),#EDDFC1;color:#2E2A26;'
+    + 'font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}'
+    + '#ro-pick .pk-in{max-width:620px;margin:0 auto;padding:16px 14px 30px}'
+    + '.pk-h{display:flex;align-items:center;gap:9px}'
+    + '.pk-h .t{font-size:18px;font-weight:800;letter-spacing:.01em}'
+    + '.pk-h .c{font-size:11.5px;font-weight:800;color:#3B2A26;background:#F4C975;border:1px solid #96690F;border-radius:999px;padding:2px 9px}'
+    + '.pk-sub{font-size:12.5px;color:#6F665C;line-height:1.75;margin:6px 0 14px}'
+    + '.pk-card{display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:inherit;cursor:pointer;'
+    + 'margin-bottom:13px;background:#FAF5E9;border:1.4px solid #6B625D;border-radius:15px;box-shadow:0 3px 0 #CDBB99;padding:13px 14px 11px}'
+    + '.pk-card:active{transform:translateY(1px);box-shadow:0 2px 0 #CDBB99}'
+    + '.pk-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}'
+    + '.pk-top .big{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}'
+    + '.pk-top .ago{margin-left:auto;font-size:11.5px;color:#7C7369;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.pk-line{display:flex;align-items:center;gap:10px;margin:10px 0 2px}'
+    + '.pk-line .pk-dots{margin:0}'
+    + '.pk-score{margin-left:auto;font-size:11.5px;color:#6F665C;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.pk-dots{display:flex;align-items:center;gap:7px;margin:10px 0 2px}'
+    + '.pk-dot{width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;'
+    + 'font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;background:#DFD2B8;border:1.3px solid #A8967A;color:#4A403A}'
+    + '.pk-dot.ok{background:#07C160;border-color:#04813F;color:#fff}'
+    + '.pk-dot.bad{background:#C4472F;border-color:#8C2F1C;color:#fff}'
+    + '.pk-dot.cur{background:#F4C975;border-color:#96690F;color:#3B2A26}'
+    + '.pk-lb{font-size:11.5px;font-weight:800;color:#7C7369;margin:9px 0 4px}'
+    + '.pk-roles,.pk-names{display:flex;flex-wrap:wrap;gap:5px}'
+    + '.pk-role{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:#F1E5CA;border:1px solid #A8967A;color:#2E2A26}'
+    + '.pk-role.evil{background:#FBEAE5;border-color:#C4472F;color:#8C2F1C}'
+    + '.pk-role.flag{background:#EAF9F0;border-color:#04813F;color:#04693A;font-weight:800}'
+    + '.pk-name{font-size:12px;padding:3px 7px;border-radius:7px;background:#FEFAEF;border:1px solid #DDD0B8;color:#3B342D;white-space:nowrap}'
+    + '.pk-name b{font-family:ui-monospace,monospace;font-size:10.5px;color:#7C7369;margin-right:3px;font-weight:700}'
+    + '.pk-go{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:11px;padding-top:9px;'
+    + 'border-top:1px dashed #D8C9AE;font-size:13px;font-weight:800;color:#3B2A26}'
+    + '.pk-go .ar{width:22px;height:22px;border-radius:50%;background:#F4C975;border:1px solid #96690F;'
+    + 'display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;padding-bottom:1px}'
+    + '.pk-foot{margin-top:18px;text-align:center;font-size:12px;color:#7C7369}'
+    + '.pk-foot a{color:#7C7369;text-decoration:none;border-bottom:1px solid #CDBB99;padding-bottom:1px}'
+    + '.pk-note{font-size:12px;color:#8A7F72;margin-top:2px}'
     + '@media (max-width:430px){'
     + '.ro-bar{gap:6px;padding:8px 10px}.ro-bar .t{font-size:14px}'
     + '.ro-dot{width:40px;height:40px;font-size:15.5px}.ro-track{gap:8px}'
@@ -257,7 +296,11 @@
       +   '<div class="ro-track-hint" id="ro-hint">点上面的圆圈，回看任意一轮</div>'
       +   '<div id="ro-body"></div>'
       +   '<div class="ro-foot" id="ro-foot"></div>'
-      +   '<div class="ro-exit-line" id="ro-exit-line" style="display:none"><a href="javascript:void 0" id="ro-exit-link">这台设备要自己开局？退出只读</a></div>'
+      +   '<div class="ro-exit-line" id="ro-exit-line" style="display:none">'
+      +     '<a href="javascript:void 0" id="ro-switch-link">换一桌看</a>'
+      +     '<span style="color:#CDBB99"> · </span>'
+      +     '<a href="javascript:void 0" id="ro-exit-link">这台设备要自己开局？退出只读</a>'
+      +   '</div>'
       + '</div>';
     document.body.appendChild(wrap);
 
@@ -270,6 +313,17 @@
       (document.getElementById('ro-shot').onclick = shot);
     var exLink = document.getElementById('ro-exit-link');
     if (exLink) exLink.onclick = function (ev) { if (ev) ev.preventDefault(); exitFollow(); };
+    var swLink = document.getElementById('ro-switch-link');
+    if (swLink) swLink.onclick = function (ev) {
+      if (ev) ev.preventDefault();
+      toast('正在看还有哪几桌…');
+      freshTables(function (list, failed) {
+        if (failed || !list.length) { toast('这会儿没扫到别的桌'); return; }
+        if (list.length < 2) { toast('现在只有这一桌在打'); return; }
+        reset();
+        showPicker(list);
+      });
+    };
     var exLine = document.getElementById('ro-exit-line');
     if (exLine) exLine.style.display = FOLLOW ? '' : 'none';
     if (FOLLOW) { try { document.title = '阿瓦隆 · 同桌的局（只读）'; } catch (e) {} }
@@ -338,35 +392,52 @@
     timer = setTimeout(function () { finish(new Error('timeout')); }, ms);
     try {
       fetch(base + '/avalon-table-board/json?poll=1&since=15m', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-        .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
-        .then(function (txt) { finish(null, txt); })
+        .then(function (r) {
+          /* 公共 ntfy 每个 IP 有请求配额，撞上就 429。记住这个时刻，一分钟内不再硬问，
+             改用上次的看板缓存，免得越问越死。 */
+          if (r.status === 429) { boardBlockedUntil = Date.now() + 60000; return Promise.reject(new Error('429')); }
+          return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status));
+        })
+        .then(function (txt) {
+          /* v326：备用主机偶发「200 但正文为空」，以前当成成功，于是永远看不到任何一桌。
+             没有一行 JSON 就当这台没给数据，换另一台去问。 */
+          if (!/\{/.test(String(txt || ''))) { finish(new Error('empty')); return; }
+          finish(null, txt);
+        })
         .catch(function (e) { finish(e || new Error('fetch')); });
     } catch (e) { finish(e); }
   }
 
   /* v322：按「上次成功的那个主机」优先，失败自动换另一个；每个主机 3 秒上限 */
+  /* v326：两台主机并行问，谁先给出有效数据就用谁。
+     以前是一台失败才问下一台，碰上「备用主机 200 但正文为空」就白等到超时。 */
   function fetchBoardOnce(ms, done) {
-    var order = [relayIdx, relayIdx === 0 ? 1 : 0];
-    var k = 0;
-    function next() {
-      if (k >= order.length) { done(new Error('all hosts failed')); return; }
-      var hi = order[k++];
-      var base = BOARDS[hi].replace('/avalon-table-board', '');
+    var settled = false, left = BOARDS.length;
+    BOARDS.forEach(function (b, hi) {
+      var base = b.replace('/avalon-table-board', '');
       fetchOne(base, ms, function (err, txt) {
-        if (err) { next(); return; }
-        setRelayIdx(hi);
-        done(null, txt);
+        if (settled) return;
+        if (!err && txt) { settled = true; setRelayIdx(hi); done(null, txt); return; }
+        if (--left === 0) { settled = true; done(new Error('all hosts failed')); }
       });
-    }
-    next();
+    });
   }
 
   function freshTables(cb) {
+    var tries = 0;
     function run() {
-      /* fetchBoardOnce 内部已经按主机轮询（每个 3 秒），这里不再叠加轮次，
-         否则最坏会等成 12 秒以上 */
+      tries++;
+      if (Date.now() < boardBlockedUntil) {
+        var bc = readBoardCache();
+        if (bc) { cb(bc, false, true); return; }
+        cb([], true);
+        return;
+      }
+      /* 每台 3 秒上限、两台并行；第一轮全失败就再来一轮——
+         刚打开页面时 Service Worker 正在装资源，很容易把首轮挤掉 */
       fetchBoardOnce(3000, function (err, txt) {
         if (err) {
+          if (tries < 2) { run(); return; }
           var cached = readBoardCache();
           if (cached) { cb(cached, false, true); return; }
           cb([], true);
@@ -385,12 +456,13 @@
         }
         var out = [];
         for (var k in byRoom) if (Object.prototype.hasOwnProperty.call(byRoom, k)) {
-          // 10 分钟内的才算"这一局"；时钟偏差导致 ts 偏大时也算（负数不拦）
-          if (now - (byRoom[k].ts || 0) <= 600000) out.push(byRoom[k]);
+          /* v326：只认「还在跳的」——10 分钟内都可能，但心跳是每 15 秒一次，
+             超过 90 秒没动静的当作已经打完了，不再拿来当"正在进行的局" */
+          if (now - (byRoom[k].ts || 0) <= 90000) out.push(byRoom[k]);
         }
         if (!out.length && all.length) {
           all.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-          out = [all[0]];
+          if (now - (all[0].ts || 0) <= 90000) out = [all[0]];
         }
         out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
         if (out.length) writeBoardCache(out);
@@ -398,6 +470,188 @@
       });
     }
     run();
+  }
+
+  /* ── 多桌选择（v326）──────────────────────────────────
+     看板上同时有 ≥2 桌在打时才出现这一页：把每一桌的人数、配置、
+     进度、名单都摆出来，点一桌进去看，只读、不影响他们。 */
+  var pickEl = null, pickTimer = null, pickList = [], detailAt = {};
+  var EVIL_ROLE_NAMES = ['莫甘娜', '刺客', '莫德雷德', '奥伯伦', '爪牙', '兰斯洛特(红)'];
+
+  function agoText(ts) {
+    var d = Math.max(0, Date.now() - (ts || 0));
+    if (d < 4000) return '刚刚还在动';
+    if (d < 60000) return Math.round(d / 1000) + ' 秒前';
+    if (d < 3600000) return Math.round(d / 60000) + ' 分钟前';
+    return '很久没动';
+  }
+
+  /* 心跳里已经带了人数、轮次、配置、名单和每轮结果，凑成一份「够画卡片」的盘面。
+     不再逐桌去翻房间消息：公共 ntfy 的 GET 有配额，翻多了直接 429，反而一桌都看不到。 */
+  function snapOfBeat(t) {
+    var n = t.n | 0;
+    var res = String(t.res || '');
+    var ms = [], i;
+    for (i = 0; i < 5; i++) {
+      var c = res.charAt(i);
+      ms.push([-1, [], c === 's' ? 'success' : c === 'f' ? 'fail' : '', 0, [], '']);
+    }
+    return {
+      n: n,
+      round: t.round | 0,
+      ms: ms,
+      names: (t.names || []).slice(0, n),
+      cfg: t.cfg || null,
+      w: t.w || ''
+    };
+  }
+
+  /* ── 卡片 ───────────────────────────────────────────── */
+  function roleChips(s) {
+    var roles = ((s.cfg && s.cfg.r) || []).slice();
+    var n = s.n | 0;
+    if (!roles.length) return '';
+    var other = [], i, r;
+    for (i = 0; i < roles.length; i++) {
+      r = String(roles[i] || '');
+      if (r && r !== '忠臣') other.push(r);
+    }
+    var loyal = n - other.length;
+    var h = '';
+    if (loyal > 0) h += '<span class="pk-role">忠臣×' + loyal + '</span>';
+    for (i = 0; i < other.length; i++) {
+      h += '<span class="pk-role' + (EVIL_ROLE_NAMES.indexOf(other[i]) >= 0 ? ' evil' : '') + '">' + esc(other[i]) + '</span>';
+    }
+    if (s.cfg && s.cfg.L) h += '<span class="pk-role flag">湖中女神</span>';
+    if (s.cfg && s.cfg.X) h += '<span class="pk-role flag">王者之剑</span>';
+    return h;
+  }
+
+  function cardHtml(t, d) {
+    var s = d || { n: t.n | 0, round: t.round | 0, ms: [], names: [] };
+    /* 房间消息没翻到（或对方还是老版本没带配置）时，用心跳里的配置先顶上 */
+    if (!s.cfg && t.cfg) s = { n: s.n, round: s.round, ms: s.ms, names: s.names, w: s.w, cfg: t.cfg };
+    var n = (s.n | 0) || (t.n | 0);
+    var round = s.round | 0;
+    var ended = !!s.w;
+    var dots = '', i;
+    for (i = 0; i < 5; i++) {
+      var m = (s.ms || [])[i] || [];
+      var res = m[2] || '';
+      var cls = 'pk-dot', txt = roundSize(s, i);
+      if (res === 'success') { cls += ' ok'; txt = '✓'; }
+      else if (res === 'fail') { cls += ' bad'; txt = '✗'; }
+      else if (i === round && !ended) { cls += ' cur'; }
+      dots += '<div class="' + cls + '">' + txt + '</div>';
+    }
+    var status = ended ? '已结束' : (round > 0 ? '第 ' + (round + 1) + '/5 轮' : '刚开局');
+    var stCls = ended ? 'ro-st bad' : 'ro-st cur';
+
+    /* 比分：心跳里的 res 已经标了每轮成败 */
+    var res = String(t.res || '');
+    var win = 0, lose = 0;
+    for (i = 0; i < res.length; i++) {
+      if (res.charAt(i) === 's') win++;
+      else if (res.charAt(i) === 'f') lose++;
+    }
+
+    var names = '';
+    var nl = (s.names || []).slice(0, n);
+    for (i = 0; i < nl.length; i++) {
+      names += '<span class="pk-name"><b>' + (i + 1) + '</b>' + esc(nl[i] || ('座位' + (i + 1))) + '</span>';
+    }
+    var roles = roleChips(s);
+
+    return '<div class="pk-card" data-room="' + esc(String(t.room || '')) + '" role="button" tabindex="0">'
+      + '<div class="pk-top"><span class="big">' + n + ' 人局</span>'
+      + '<span class="' + stCls + '">' + status + '</span>'
+      + '<span class="ago">' + agoText(t.ts) + '</span></div>'
+      + '<div class="pk-line"><div class="pk-dots">' + dots + '</div>'
+      + '<span class="pk-score">' + (win || lose ? '好人 ' + win + ' · 坏人 ' + lose : '尚无结果') + '</span></div>'
+      + (names ? '<div class="pk-lb">名单</div><div class="pk-names">' + names + '</div>'
+               : '<div class="pk-note">名单还没同步到，进去就能看到</div>')
+      + (roles ? '<div class="pk-lb">配置</div><div class="pk-roles">' + roles + '</div>'
+               : '<div class="pk-note">配置还没同步到</div>')
+      + '<div class="pk-go">进入只读<span class="ar">›</span></div>'
+      + '</div>';
+  }
+
+  function bindCards() {
+    if (!pickEl) return;
+    Array.prototype.forEach.call(pickEl.querySelectorAll('.pk-card'), function (el) {
+      var go = function () {
+        var room = el.getAttribute('data-room');
+        var t = null, i;
+        for (i = 0; i < pickList.length; i++) if (String(pickList[i].room) === room) t = pickList[i];
+        if (!t) return;
+        closePicker();
+        enterFollow(t);
+      };
+      el.onclick = go;
+      el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+  }
+
+  function renderPickCards() {
+    if (!pickEl) return;
+    var box = document.getElementById('pk-list');
+    if (!box) return;
+    var list = pickList.slice(0, 6);
+    var cnt = document.getElementById('pk-count');
+    if (cnt) cnt.textContent = list.length + ' 桌';
+    if (!list.length) {
+      box.innerHTML = '<div class="pk-note" style="line-height:1.9">这会儿没扫到正在进行的局。<br>'
+        + '主持端停在「游戏」页就会每 15 秒发一次心跳，稍等一下再进来。</div>';
+      return;
+    }
+    box.innerHTML = list.map(function (t) { return cardHtml(t, snapOfBeat(t)); }).join('');
+    bindCards();
+  }
+
+  function refreshPick() {
+    if (!pickEl) return;
+    freshTables(function (list, failed) {
+      if (failed || !list || !list.length || !pickEl) return;
+      var sig = function (a) { return a.map(function (x) { return x.room + '@' + x.ts; }).join(','); };
+      if (sig(list) === sig(pickList)) return;
+      pickList = list;
+      renderPickCards();
+    });
+  }
+
+  function showPicker(list) {
+    if (entered) return;
+    injectStyle();
+    document.documentElement.setAttribute('data-ro', '1');
+    if (!pickEl) {
+      pickEl = document.createElement('div');
+      pickEl.id = 'ro-pick';
+      pickEl.className = 'ro-pick';
+      document.body.appendChild(pickEl);
+    }
+    pickList = (list || []).slice();
+    pickEl.innerHTML = ''
+      + '<div class="pk-in">'
+      +   '<div class="pk-h"><span class="t">正在进行的对局</span><span class="c" id="pk-count">' + pickList.length + ' 桌</span></div>'
+      +   '<div class="pk-sub">点一桌进去看：只读，不会影响他们打牌。同时有两桌以上才会出现这一页。</div>'
+      +   '<div id="pk-list"></div>'
+      +   '<div class="pk-foot"><a href="javascript:void 0" id="pk-self">这台设备要自己开局</a></div>'
+      + '</div>';
+    var self = document.getElementById('pk-self');
+    if (self) self.onclick = function (ev) {
+      if (ev) ev.preventDefault();
+      closePicker();
+      if (typeof global.showPage === 'function') global.showPage('setup');
+    };
+    renderPickCards();
+    if (pickTimer) clearInterval(pickTimer);
+    pickTimer = setInterval(refreshPick, 20000);
+  }
+
+  function closePicker() {
+    if (pickTimer) { clearInterval(pickTimer); pickTimer = null; }
+    if (pickEl) { try { pickEl.parentNode.removeChild(pickEl); } catch (e) {} pickEl = null; }
+    if (!entered) { try { document.documentElement.removeAttribute('data-ro'); } catch (e) {} }
   }
 
   function enterFollow(t) {
@@ -427,6 +681,13 @@
 
     var raw = readBoardCacheRaw();
     if (raw && (Date.now() - raw.ts) <= 300000) {
+      /* v326：缓存里就有两桌以上 → 直接摆出来让他挑，不再替他把第一桌定下来 */
+      if (raw.list && raw.list.length >= 2) {
+        showPicker(raw.list);
+        done('ok', 'stale');
+        setTimeout(refreshPick, 1200);
+        return;
+      }
       enterFollow(raw.list[0]);
       done('ok', 'stale');
       freshTables(function () {});
@@ -441,6 +702,7 @@
        6 秒后再问一次看板，如果真有一桌在打，并且不是现在这间，就切过去。 */
     function watchRealTable() {
       setTimeout(function () {
+        if (pickEl) return;               /* 正在让他挑桌，别替他把页面换掉 */
         freshTables(function (list, failed) {
           if (failed || !list.length) return;
           var real = String(list[0].room || '').toLowerCase();
@@ -464,6 +726,7 @@
         return;
       }
       if (!list.length) { done('none'); return; }
+      if (list.length >= 2) { showPicker(list); done('ok'); return; }
       enterFollow(list[0]);
       done('ok', stale ? 'stale' : '');
     });
@@ -641,7 +904,7 @@
 
   /* ── 数据通道 ───────────────────────────────────────── */
   var joined = false;
-  var lastMsgAt = 0, watchTimer = null, sseTry = 0;
+  var lastMsgAt = 0, watchTimer = null, sseTry = 0, watchTick = 0;
 
   function take(s) {
     if (!s || !(s.n | 0)) return false;
@@ -737,9 +1000,17 @@
           已经连上后，只要 15 秒没收到新东西，也补问一次。
           这条保证"主持端一变，这边最多晚十几秒也一定会变"。 */
     if (watchTimer) clearInterval(watchTimer);
+    watchTick = 0;
     watchTimer = setInterval(function () {
       if (!ROOM) return;
-      if (!joined) { pollBoth(true, null); return; }
+      watchTick++;
+      if (!joined) {
+        /* 刚进来的 30 秒每 2 秒补问一次；还不行就松到 6 秒一次，
+           避免把公共 ntfy 的请求配额打光（打光就是 429，反而全都不通） */
+        if (watchTick > 15 && watchTick % 3 !== 0) return;
+        pollBoth(true, null);
+        return;
+      }
       if (Date.now() - (lastMsgAt || 0) < 15000) return;
       pollBoth(true, null);
     }, 2000);
@@ -760,10 +1031,11 @@
   /* 地址里的房间换了（页面已经开着，又点了别人发来的另一条链接）：
      把上一间的东西收干净，按新地址重来。*/
   function reset() {
+    closePicker();
     if (esRef) { try { esRef.close(); } catch (e) {} esRef = null; }
     if (bcRef) { try { bcRef.close(); } catch (e) {} bcRef = null; }
     if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
-    sseTry = 0; lastMsgAt = 0;
+    sseTry = 0; lastMsgAt = 0; watchTick = 0;
     if (wrap) { try { wrap.parentNode.removeChild(wrap); } catch (e) {} wrap = null; }
     var t = document.getElementById('ro-toast');
     if (t) t.className = 'ro-toast';
@@ -818,6 +1090,9 @@
     tryFollow: tryFollow,
     exit: exitFollow,
     following: function () { return FOLLOW; },
-    status: function () { return { room: ROOM, boot: !!BOOT_SNAP, entered: entered, follow: FOLLOW, snap: !!snap }; }
+    status: function () { return { room: ROOM, boot: !!BOOT_SNAP, entered: entered, follow: FOLLOW, snap: !!snap }; },
+    _fresh: freshTables,
+    _showPicker: showPicker,
+    _pick: function () { return pickList; }
   };
 })(window);

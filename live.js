@@ -20,6 +20,17 @@
   var ROOM = '';
   var CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
   var lastKey = '', lastBeat = 0, pubTimer = null, pendSnap = null, lastPubAt = 0;
+  var lastBeatRound = -1, lastBeatRes = '';
+
+  /* 五轮的成败压成 5 个字符：s=成功 f=失败 -=未打 */
+  function resOf(snap) {
+    var out = '';
+    for (var i = 0; i < 5; i++) {
+      var m = (snap && snap.ms || [])[i] || [];
+      out += (m[2] === 'success' ? 's' : m[2] === 'fail' ? 'f' : '-');
+    }
+    return out;
+  }
 
   try {
     var hv = parseInt(localStorage.getItem('avalon-relay-idx'), 10);
@@ -97,12 +108,20 @@
       ];
     });
     return {
-      v: 3,
+      v: 4,
       n: n,
       names: (st.playerNames || []).slice(0, n),
       round: st.currentRound | 0,
       w: st.winner || '',
       ms: ms,
+      /* v326：把「这局怎么配的」也带上，只读端选桌时要能看到
+         r = 勾选的角色名（忠臣只出现一次，其余按席位补足）
+         L = 湖中女神，X = 王者之剑 */
+      cfg: {
+        r: (st.activeRoles || []).slice(0, 12),
+        L: st.ladyOfLakeEnabled ? 1 : 0,
+        X: st.excaliburEnabled ? 1 : 0
+      },
       ts: Date.now()
     };
   }
@@ -160,10 +179,22 @@
   function beat(snap) {
     if (!liveGame(snap) || !onGamePage()) return;
     var now = Date.now();
-    if (now - lastBeat < 15000) return;
+    var rd = snap.round | 0;
+    /* 轮次或比分变了就立刻发一次（选桌页要靠这条心跳看进度），
+       局面没变则 15 秒续一次命，否则一桌静置十分钟会从看板上消失 */
+    var urgent = (rd !== lastBeatRound) || (resOf(snap) !== lastBeatRes);
+    if (!urgent && now - lastBeat < 15000) return;
     lastBeat = now;
+    lastBeatRound = rd;
+    lastBeatRes = resOf(snap);
     try { localStorage.setItem('avalon-host', '1'); } catch (e) {}
-    send('/avalon-table-board', { room: ensureRoom(), n: snap.n | 0, round: snap.round | 0, ts: now });
+    /* v326：心跳里带人数、轮次、配置、名单和每轮结果（s=成功 f=失败 -=未打）。
+       只读端选桌时全靠这一条，不用再一间间去翻房间消息——翻房间会被 ntfy 限流。 */
+    send('/avalon-table-board', {
+      room: ensureRoom(), n: snap.n | 0, round: snap.round | 0, ts: now,
+      w: snap.w || '', cfg: snap.cfg || null,
+      names: (snap.names || []).slice(0, 10), res: resOf(snap)
+    });
   }
 
   function pump() {
