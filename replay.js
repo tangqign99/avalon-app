@@ -43,7 +43,31 @@
   var BOOT_SNAP = null;
   /* v315：跟着同桌的局进来（点「游戏」自动进入），不是拿链接进来的 */
   var FOLLOW = false;
-  var BOARD = 'https://ntfy.sh/avalon-table-board';
+  /* v322：ntfy.sh 对同一出口 IP 限 250 条/天（RateLimit: messages;q=250;w=86400），
+     一局打下来光心跳就把额度烧光，之后所有 POST 都回 429，看板永远是空的——
+     这正是「另一台设备点游戏一直找不到局」的真因（不是超时）。
+     现在主用 ntfy.envs.net（实测可写可读、留 12 小时、无每日条数限制），ntfy.sh 只做备用。
+     读写两端都按「最近一次成功的那个」优先，失败自动换。 */
+  var RELAYS = ['https://ntfy.envs.net/', 'https://ntfy.sh/'];
+  var BOARD = 'https://ntfy.envs.net/avalon-table-board';
+  var BOARDS = ['https://ntfy.envs.net/avalon-table-board', 'https://ntfy.sh/avalon-table-board'];
+  var relayIdx = 0;
+
+  function loadRelayIdx() {
+    try {
+      var v = parseInt(global.localStorage.getItem('avalon-relay-idx'), 10);
+      if (v === 0 || v === 1) relayIdx = v;
+    } catch (e) {}
+    BOARD = BOARDS[relayIdx] || BOARDS[0];
+    return relayIdx;
+  }
+  function setRelayIdx(i) {
+    if (i === relayIdx) return;
+    relayIdx = i;
+    BOARD = BOARDS[i] || BOARDS[0];
+    try { global.localStorage.setItem('avalon-relay-idx', String(i)); } catch (e) {}
+  }
+  loadRelayIdx();
 
   var MISSION_COUNTS = {
     5: [2, 3, 2, 3, 3],
@@ -298,7 +322,9 @@
     try { global.localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify({ ts: Date.now(), list: list })); } catch (e) {}
   }
 
-  function fetchBoardOnce(ms, done) {
+  /* 单个主机的一次请求：AbortController + 超时，永不挂死。
+     base 是主机根（如 https://ntfy.envs.net），topic 是看板主题。 */
+  function fetchOne(base, ms, done) {
     var ctrl = null, timer = null, settled = false;
     function finish(err, txt) {
       if (settled) return;
@@ -310,20 +336,36 @@
     try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
     timer = setTimeout(function () { finish(new Error('timeout')); }, ms);
     try {
-      fetch(BOARD + '/json?poll=1&since=15m', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      fetch(base + '/avalon-table-board/json?poll=1&since=15m', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
         .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
         .then(function (txt) { finish(null, txt); })
         .catch(function (e) { finish(e || new Error('fetch')); });
     } catch (e) { finish(e); }
   }
 
+  /* v322：按「上次成功的那个主机」优先，失败自动换另一个；每个主机 3 秒上限 */
+  function fetchBoardOnce(ms, done) {
+    var order = [relayIdx, relayIdx === 0 ? 1 : 0];
+    var k = 0;
+    function next() {
+      if (k >= order.length) { done(new Error('all hosts failed')); return; }
+      var hi = order[k++];
+      var base = BOARDS[hi].replace('/avalon-table-board', '');
+      fetchOne(base, ms, function (err, txt) {
+        if (err) { next(); return; }
+        setRelayIdx(hi);
+        done(null, txt);
+      });
+    }
+    next();
+  }
+
   function freshTables(cb) {
-    var attempt = 0;
     function run() {
-      attempt++;
-      fetchBoardOnce(4000, function (err, txt) {
+      /* fetchBoardOnce 内部已经按主机轮询（每个 3 秒），这里不再叠加轮次，
+         否则最坏会等成 12 秒以上 */
+      fetchBoardOnce(3000, function (err, txt) {
         if (err) {
-          if (attempt < 2) { run(); return; }
           var cached = readBoardCache();
           if (cached) { cb(cached, false, true); return; }
           cb([], true);
@@ -360,6 +402,8 @@
   function enterFollow(t) {
     if (entered) reset();
     ROOM = String(t.room || '').toLowerCase();
+    /* v322：把这间记成"上次那桌"，下次看板万一连不上，兜底就不会退回自己随手生成的空房间 */
+    if (ROOM) { try { global.localStorage.setItem('avalon-room', ROOM); } catch (e) {} }
     BOOT_SNAP = null;
     FOLLOW = true;
     entered = true;
@@ -392,16 +436,29 @@
     try { lastRoom = global.localStorage.getItem('avalon-room'); } catch (e) {}
     if (lastRoom && !/^[a-z0-9]{4,12}$/.test(String(lastRoom))) lastRoom = null;
 
+    /* v322：先按「上次那桌」兜底进去之后，别就此停住——
+       6 秒后再问一次看板，如果真有一桌在打，并且不是现在这间，就切过去。 */
+    function watchRealTable() {
+      setTimeout(function () {
+        freshTables(function (list, failed) {
+          if (failed || !list.length) return;
+          var real = String(list[0].room || '').toLowerCase();
+          if (real && real !== String(ROOM || '').toLowerCase()) enterFollow(list[0]);
+        });
+      }, 6000);
+    }
+
     var fallback = setTimeout(function () {
       if (answered || !lastRoom) return;
       enterFollow({ room: String(lastRoom), n: 0 });
       done('ok', 'stale');
+      watchRealTable();
     }, 4200);
 
     freshTables(function (list, failed, stale) {
       clearTimeout(fallback);
       if (failed) {
-        if (lastRoom) { enterFollow({ room: String(lastRoom), n: 0 }); done('ok', 'stale'); return; }
+        if (lastRoom) { enterFollow({ room: String(lastRoom), n: 0 }); done('ok', 'stale'); watchRealTable(); return; }
         done('err');
         return;
       }
@@ -602,23 +659,36 @@
 
     render(null);
 
-    try {
-      fetch('https://ntfy.sh/avalon-' + ROOM + '/json?poll=1&since=3h', { cache: 'no-store' })
-        .then(function (r) { return r.text(); })
-        .then(function (txt) {
-          var lines = String(txt || '').trim().split('\n').filter(Boolean);
-          for (var i = lines.length - 1; i >= 0; i--) {
-            try {
-              var w = JSON.parse(lines[i]);
-              if (take(JSON.parse(w.message))) break;
-            } catch (e) {}
-          }
-        })
-        .catch(function () {});
-    } catch (e) {}
+    /* v322：房间数据同样按主机轮询——先问上次成功的那个，没数据再问另一个。
+       两边都问一遍的成本很低，但能躲开某一台抽风/被限流。 */
+    (function pollRoom() {
+      var order = [relayIdx, relayIdx === 0 ? 1 : 0];
+      var k = 0;
+      function next() {
+        if (k >= order.length) return;
+        var base = RELAYS[order[k++]];
+        try {
+          fetch(base + 'avalon-' + ROOM + '/json?poll=1&since=3h', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
+            .then(function (txt) {
+              var lines = String(txt || '').trim().split('\n').filter(Boolean);
+              var got = false;
+              for (var i = lines.length - 1; i >= 0; i--) {
+                try {
+                  var w = JSON.parse(lines[i]);
+                  if (take(JSON.parse(w.message))) { got = true; break; }
+                } catch (e) {}
+              }
+              if (!got) next();
+            })
+            .catch(function () { next(); });
+        } catch (e) { next(); }
+      }
+      next();
+    })();
 
     try {
-      var es = new EventSource('https://ntfy.sh/avalon-' + ROOM + '/sse');
+      var es = new EventSource(RELAYS[relayIdx] + 'avalon-' + ROOM + '/sse');
       esRef = es;
       es.onopen = function () { setLive(true, joined ? '实时同步' : '已连接'); };
       es.onmessage = function (e) {

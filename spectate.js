@@ -71,11 +71,41 @@
     };
   }
 
-  /* ── 房间码 + 跨设备实时通道（ntfy.sh，免注册免建表） ────── */
-  var RELAY = 'https://ntfy.sh/';
-  /* v315：公开看板。主持端每 15 秒往这里打一条心跳（只有房间码/人数/轮次/时间），
-     同桌的人打开本网站点「游戏」就能直接跟进最近的这一桌，不用输码、不用点链接。 */
-  var BOARD = 'https://ntfy.sh/avalon-table-board';
+  /* ── 房间码 + 跨设备实时通道（ntfy，免注册免建表） ──────
+     v322：ntfy.sh 对同一出口 IP 限 250 条/天，一局的心跳+快照就能烧光，
+           之后 POST 全回 429，看板因此永远是空的（别的设备找不到这一桌）。
+           改成主用 ntfy.envs.net（实测可写可读、留 12 小时、不限条数），
+           ntfy.sh 只做备用；哪个上次成功就用哪个，失败自动换。 */
+  var HOSTS = ['https://ntfy.envs.net', 'https://ntfy.sh'];
+  var HIDX = 0;
+  try {
+    var _hv = parseInt(localStorage.getItem('avalon-relay-idx'), 10);
+    if (_hv === 0 || _hv === 1) HIDX = _hv;
+  } catch (e) {}
+
+  function host() { return HOSTS[HIDX] || HOSTS[0]; }
+  function setHost(i) {
+    if (i === HIDX) return;
+    HIDX = i;
+    try { localStorage.setItem('avalon-relay-idx', String(i)); } catch (e) {}
+  }
+
+  /* 发一条，失败就换另一台主机再发一次；两台都失败就静默放弃（下次 pump 还会来） */
+  function send(path, body, retried) {
+    try {
+      fetch(host() + path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+      }).then(function (r) {
+        if (r && r.ok === false && !retried) { setHost(HIDX === 0 ? 1 : 0); send(path, body, true); }
+      }).catch(function () {
+        if (!retried) { setHost(HIDX === 0 ? 1 : 0); send(path, body, true); }
+      });
+    } catch (e) {}
+  }
+
   var ROOM = '';
   var CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 
@@ -122,16 +152,8 @@
       var s = pendSnap; pendSnap = null;
       if (!s) return;
       lastPubAt = Date.now();
-      try {
-        /* 只发 Content-Type（简单请求，不触发 CORS 预检）；
-           之前多带一个自定义 Cache 头会引发 OPTIONS 预检，被 ntfy 拒掉，POST 静默失败——房间一直空。 */
-        fetch(RELAY + 'avalon-' + ensureRoom(), {
-          method: 'POST',
-          body: JSON.stringify(s),
-          cache: 'no-store',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }
-        }).catch(function () {});
-      } catch (e) {}
+      /* v322：只发 Content-Type（简单请求，不触发 CORS 预检），主机失联自动换 */
+      send('/avalon-' + ensureRoom(), s);
     }, wait);
   }
 
@@ -175,8 +197,10 @@
 
   function liveGame(snap) {
     if (!snap) return false;
+    if (snap.w) return false;                       // 已经分出胜负的不算"正在进行"
     if ((snap.round | 0) > 0) return true;
-    return (snap.ms || []).some(function (m) { return m && m[1] && m[1].length; });
+    if (snap.ms && snap.ms.length) return true;      // v322：刚开局、还没组队也算，别让这十几秒是空窗
+    return false;
   }
 
   function beat(snap) {
@@ -185,14 +209,7 @@
     if (now - lastBeat < 15000) return;
     lastBeat = now;
     try { localStorage.setItem('avalon-host', '1'); } catch (e) {}
-    try {
-      fetch(BOARD, {
-        method: 'POST',
-        body: JSON.stringify({ room: ensureRoom(), n: snap.n | 0, round: snap.round | 0, ts: now }),
-        cache: 'no-store',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
-      }).catch(function () {});
-    } catch (e) {}
+    send('/avalon-table-board', { room: ensureRoom(), n: snap.n | 0, round: snap.round | 0, ts: now });
   }
 
   /* 局面没变也要续命（不然一桌静置三分钟就从看板上消失了） */

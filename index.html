@@ -140,7 +140,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v321';</script>
+<script>window.SW_VERSION = 'v322';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -362,12 +362,31 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
         el.onclick = function () {
           el.disabled = true;
           el.textContent = '正在刷新…';
+          /* v322：点这个按钮必须是「真的拿到新代码」。
+             平时页面走 SWR（先给缓存、后台悄悄下），所以光 reload 很可能还是旧的那份；
+             这里先把页面壳和两个关键脚本从缓存里删掉，再 reload，逼它们走一次网络。 */
+          function purge() {
+            try {
+              if (!('caches' in window)) { reloadOnce(); return; }
+              caches.keys().then(function (ks) {
+                return Promise.all(ks.map(function (k) {
+                  return caches.open(k).then(function (c) {
+                    return c.keys().then(function (reqs) {
+                      return Promise.all(reqs.filter(function (r) {
+                        return /(index\.html|replay\.js|spectate\.js|sw\.js)(\?|$)/.test(r.url);
+                      }).map(function (r) { return c.delete(r); }));
+                    });
+                  });
+                }));
+              }).then(reloadOnce).catch(reloadOnce);
+            } catch (e) { reloadOnce(); }
+          }
           var w = pendingReg && pendingReg.waiting;
           if (w) {
             try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-            setTimeout(reloadOnce, 1200);
+            setTimeout(purge, 900);
           } else {
-            reloadOnce();
+            purge();
           }
         };
         document.body.appendChild(el);
