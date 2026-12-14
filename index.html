@@ -20,8 +20,81 @@
 <link rel="manifest" href="./manifest.json">
 
 <link rel="stylesheet" href="./style.css?v=v295">
-<link rel="stylesheet" href="./ui-polish.css?v=v316">
-<link rel="stylesheet" href="./perf-boost.css">
+<link rel="stylesheet" href="./ui-polish.css?v=v317">
+<style>
+/* perf-boost.css 内联：少一个请求，且不占首屏关键路径 */
+/*! 阿瓦隆辅助 · 样式性能补丁 v1.0
+ *  接入方式：在 index.html 的 <link rel="stylesheet" href="./style.css"> 之后加一行
+ *    <link rel="stylesheet" href="./perf-boost.css">
+ *  作用：干掉最贵的重绘，不改动原有配色和布局。
+ *  回退方式：删掉那一行即可，原样式完全没有被修改。
+ */
+
+/* ── 01 只让"不触发布局"的属性参与过渡 ─────────────────────────────
+   原样式里有 26 处 transition:all，实际渲染时设置页有 285 个元素带着它。
+   transition:all 会把 width / height / padding 一并纳入动画，等于每次状态变化
+   都要做 layout → paint → composite 三轮；改成白名单后只走 paint/composite。 */
+*,
+*::before,
+*::after {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform !important;
+}
+
+/* ── 02 常驻悬浮按钮去掉 backdrop-filter ────────────────────────────
+   截图 / 撤销 / 拍刀三个按钮是 position:fixed 且常驻，带 saturate+blur。
+   iOS / 安卓中端机上，页面每滚动一帧，这三个按钮后面的模糊区域都要重新采样。 */
+.undo-float-btn,
+.screenshot-float-btn,
+.assassin-float-btn {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: #FFF8E8 !important;
+}
+
+/* ── 03 弹层遮罩：全屏模糊换成更实的半透明 ──────────────────────────
+   全屏 backdrop-filter 在移动端是一次整屏离屏渲染，打开弹层时最容易看到卡顿。
+   去掉模糊后把遮罩加深一点，视觉上仍然是"焦点被压暗"。 */
+.modal-overlay.active,
+.assassin-overlay,
+.hci-modal-overlay,
+.nv-overlay,
+.nv-dice-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(40, 30, 18, 0.66) !important;
+}
+
+/* ── 04 动画只保留必要项 ────────────────────────────────────────────
+   13 组 keyframes 里有 5 组是 infinite 的发光/脉冲，会在常驻元素上持续占用合成线程。 */
+.swap-seat-btn.swapping,
+.lancelot-flip-dot.flipped,
+.launch-first {
+  animation-iteration-count: 1 !important;
+  animation-fill-mode: both !important;
+}
+
+/* ── 05 低端设备降级（由 perf-boost.js 自动加 .perf-low）──────────
+   判定条件：CPU 核心 ≤4 或 deviceMemory ≤4。手动强制降级：URL 加 ?low=1
+   手动强制完整效果：URL 加 ?hq=1 */
+html.perf-low *,
+html.perf-low *::before,
+html.perf-low *::after {
+  animation: none !important;
+  transition: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ── 06 尊重系统"减弱动态效果"设置 ─────────────────────────────────
+   iOS/安卓无障碍开关打开后不再播放位移动画，只保留透明度变化。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
 
@@ -39,14 +112,168 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v316';</script>
-<script src="./perf-boost.js"></script>
+<script>window.SW_VERSION = 'v317';</script>
+<script>
+/*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
+ *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
+ *      <script defer src="./perf-boost.js"><\/script>
+ *  然后可以删掉这一行（本补丁会在第一次截图时才去加载它）：
+ *      <script defer src="./vendor/html2canvas.min.js"><\/script>
+ *
+ *  调试：URL 加 ?debug=1 可保留 console 输出；?low=1 / ?hq=1 手动控制降级。
+ *  卸载：删掉 <script> 那一行即可，不改动任何原有代码。
+ */
+(function () {
+  'use strict';
+
+  var qs = location.search || '';
+  var DEBUG = /[?&]debug=1\b/.test(qs);
+
+  /* ── 01 关掉生产环境的遗留日志 ──────────────────────────────────
+     _renderStepPanelCore() 开头有一句 console.log("[debug-renderStep]...")，
+     每次点票都会重建这块面板、也就每次打一条。桌面端无感，手机端
+     console 缓冲区持续增长，反过来吃掉内存。*/
+  if (!DEBUG && !window.__AVALON_DEBUG__) {
+    ['log', 'info', 'debug'].forEach(function (k) {
+      console[k] = function () {};
+    });
+  }
+
+  /* ── 02 截图库按需加载 ─────────────────────────────────────────
+     html2canvas 原始 198KB / gzip 约 46KB，但只有点"截图"时才用得到。
+     这里把它包成一个"第一次调用时才去下脚本"的函数；因为 html2canvas
+     本身返回 Promise，调用方的写法完全不用改。*/
+  var H2C_SRC = './vendor/html2canvas.min.js';
+  var h2cLoading = null;
+
+  function loadH2C() {
+    if (window.__h2cReal) return Promise.resolve(window.__h2cReal);
+    if (h2cLoading) return h2cLoading;
+    h2cLoading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = H2C_SRC;
+      s.async = true;
+      s.onload = function () {
+        window.__h2cReal = window.html2canvas;
+        resolve(window.__h2cReal);
+      };
+      s.onerror = function () {
+        h2cLoading = null;
+        reject(new Error('html2canvas 加载失败'));
+      };
+      document.head.appendChild(s);
+    });
+    return h2cLoading;
+  }
+
+  if (!window.html2canvas) {
+    window.html2canvas = function (el, opts) {
+      return loadH2C().then(function (fn) {
+        return fn(el, opts);
+      });
+    };
+  }
+
+  /* ── 03 大块 localStorage 写入合并 ───────────────────────────────
+     saveHistory() 每次都 JSON.stringify 整个历史数组再同步写盘。对局越多，
+     单次写入越长，主线程被卡的时间越久。这里对"历史"这一键做 150ms 合并：
+     连续写入只落最后一次；期间 getItem 会读到内存里的最新值，行为不变。
+     页面隐藏 / 关闭前强制落盘，不丢数据。*/
+  try {
+    var origSetItem = Storage.prototype.setItem;
+    var origGetItem = Storage.prototype.getItem;
+    var pending = Object.create(null);
+    var timer = 0;
+    var MERGE_KEYS = { avalon_history_v2: 1, avalon_history: 1 };
+    var MIN_LEN = 20000;
+
+    function flushPending() {
+      timer = 0;
+      for (var k in pending) {
+        try { origSetItem.call(pending[k].store, k, pending[k].value); } catch (e) {}
+      }
+      pending = Object.create(null);
+    }
+
+    Storage.prototype.setItem = function (key, value) {
+      var str = String(value);
+      if (!MERGE_KEYS[key] || str.length < MIN_LEN) {
+        return origSetItem.call(this, key, str);
+      }
+      pending[key] = { store: this, value: str };
+      if (!timer) timer = setTimeout(flushPending, 150);
+    };
+
+    Storage.prototype.getItem = function (key) {
+      var p = pending[key];
+      if (p && p.store === this) return p.value;
+      return origGetItem.call(this, key);
+    };
+
+    window.addEventListener('pagehide', flushPending);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushPending();
+    });
+  } catch (e) {
+    /* 浏览器不允许改 Storage 原型时安静跳过，功能不受影响 */
+  }
+
+  /* ── 04 弱机自动降级 ───────────────────────────────────────────
+     4 核以下或 4GB 内存以下的设备，直接关掉动画与模糊（见 perf-boost.css 第 05 节）。*/
+  var forceLow = /[?&]low=1\b/.test(qs);
+  var forceHQ = /[?&]hq=1\b/.test(qs);
+  var weak = false;
+  try {
+    var cores = navigator.hardwareConcurrency || 8;
+    var mem = navigator.deviceMemory || 8;
+    weak = cores <= 4 || mem <= 4;
+  } catch (e) {}
+
+  if (forceLow || (weak && !forceHQ)) {
+    document.documentElement.classList.add('perf-low');
+  }
+
+  /* ── 05 首屏之外的空闲预热（可选）────────────────────────────────
+     页面空闲时把下一屏最可能用到的语音台词预热到 HTTP 缓存，
+     避免切到游戏页时才开始下载音频。失败静默。*/
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(function () {
+      try {
+        var link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = './manifest.json';
+        document.head.appendChild(link);
+      } catch (e) {}
+    }, { timeout: 3000 });
+  }
+})();
+</script>
 <!-- v312：html2canvas 不再首屏静态加载，改由 perf-boost.js 在第一次点「截图」时才拉取（省掉每次打开都下载的 198KB） -->
-<script defer src="./app-v295.min.js?v=v316"></script>
-<script defer src="./merlin-probability.js"></script>
-<script defer src="./offline-banner.js"></script>
-<script defer src="./spectate.js?v=v316"></script>
-<script defer src="./replay.js?v=v316"></script>
+<link rel="preload" as="script" href="./app-v295.min.js?v=v317">
+<script defer src="./app-v295.min.js?v=v317"></script>
+<!-- v317：复盘/旁观/离线提示/概率这四个不是首屏必需，改成页面 load 之后再去取。
+     以前它们和主脚本一起 defer，在中国连 GitHub Pages 的网络下每个都要 4~8 秒，
+     把 DOMContentLoaded 一起拖到了十几秒；现在首屏只等主脚本这一个。 -->
+<script>
+(function () {
+  var srcs = ['./merlin-probability.js', './offline-banner.js', './spectate.js?v=v317', './replay.js?v=v317'];
+  var fired = false;
+  function load() {
+    if (fired) return;
+    fired = true;
+    for (var i = 0; i < srcs.length; i++) {
+      var s = document.createElement('script');
+      s.src = srcs[i];
+      s.async = false;              // 保持书写顺序执行，互不抢跑
+      document.head.appendChild(s);
+    }
+  }
+  if (document.readyState === 'complete') setTimeout(load, 0);
+  else window.addEventListener('load', load, { once: true });
+  // 万一 load 迟迟不来（某个资源卡住），6 秒后也把它们取回来
+  setTimeout(load, 6000);
+})();
+</script>
 
 <!-- v253：三项改动发版（评分记录丢失修复 + 互评默认评审人不跳空面板；湖中女神/王者之剑/兰斯洛特挡刀按规则回合归属并支持 chip 纠错；默认记入回合改为最早未记录回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>
