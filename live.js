@@ -126,6 +126,66 @@
     };
   }
 
+  /* ── v327：把「游戏里点截图」用的那份记录原样发布 ──────────────────────
+     只读端的截图以前是自己把只读页 DOM 拍一遍，跟主持端点「截图」出的那张
+     图从版式到内容都不是一回事。现在主持端直接把 buildHistoryModalHtml 要吃
+     的那份记录发出来，只读端交给同一个渲染函数，两边出图一致。
+     记录 v2 里队伍/投票写的都是「1号 阿弟」这种整串标签，一条消息装不下，
+     所以发之前把标签压成 \u0001+席位号，只读端按 names 还原。 */
+  var lastRecKey = '';
+
+  function packStr(s, names) {
+    var m = /^(\d+)号 (.*)$/.exec(s);
+    if (!m) return s;
+    var seat = parseInt(m[1], 10) - 1;
+    if (seat < 0 || seat >= names.length) return s;
+    if (String(names[seat] || '') !== m[2]) return s;
+    return '\u0001' + seat;
+  }
+
+  function packRec(o, names) {
+    if (o === null || o === undefined) return o;
+    if (typeof o === 'string') return packStr(o, names);
+    if (typeof o !== 'object') return o;
+    var out, k;
+    if (Object.prototype.toString.call(o) === '[object Array]') {
+      out = [];
+      for (k = 0; k < o.length; k++) out.push(packRec(o[k], names));
+      return out;
+    }
+    out = {};
+    for (k in o) {
+      if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+      out[packStr(k, names)] = packRec(o[k], names);
+    }
+    return out;
+  }
+
+  function pubRec() {
+    try {
+      if (typeof global._buildLiveRecordForShot !== 'function') return;
+      if (typeof global.toRecordV2 !== 'function') return;
+      var rec = global._buildLiveRecordForShot();
+      if (!rec) return;
+      var v2 = global.toRecordV2(rec);
+      var names = (v2.ids || []).map(function (id) { return String(id.n || ''); });
+      if (!names.length) return;
+      /* ids 里的 role 一直是空串（_buildLiveRecordForShot 只放名字），不剧透；
+         但不能删——渲染时靠它把「1号 阿弟」这类标签落回席位，删了队伍就空了 */
+      /* 「今日第 N 局」是按主持端本机历史算的，只读端没有这份历史，
+         所以连同文字一起发过去，只读端渲染时顶上，出图才真的一样 */
+      var g = '';
+      try { if (typeof global.liveTodayGameText === 'function') g = global.liveTodayGameText() || ''; } catch (e) {}
+      var body = { t: Date.now(), n: names, g: g, r: packRec(v2, names) };
+      /* 去重只看内容（不含时间戳），否则每秒都算"变了"，一条记录会刷满整个 topic */
+      var s = JSON.stringify({ n: body.n, g: body.g, r: body.r });
+      if (s === lastRecKey) return;
+      if (s.length > 3800) return;         /* 万一超了就不发，只读端退回拍整页 */
+      lastRecKey = s;
+      send('/avalon-' + ensureRoom() + '-rec', body);
+    } catch (e) {}
+  }
+
   /* 发一条；失败换另一台主机再发一次；两台都挂就静默放弃（下一秒还会再来） */
   function send(path, body, retried) {
     try {
@@ -153,6 +213,7 @@
       if (!s) return;
       lastPubAt = Date.now();
       send('/avalon-' + ensureRoom(), s);
+      pubRec();
     }, wait);
   }
 
@@ -218,5 +279,5 @@
   setInterval(pump, 1000);
   try { document.addEventListener('DOMContentLoaded', pump); } catch (e) {}
 
-  global.AvalonLive = { room: ensureRoom, snapshot: snapshot, pump: pump };
+  global.AvalonLive = { room: ensureRoom, snapshot: snapshot, pump: pump, packRec: packRec, pubRec: pubRec };
 })(window);

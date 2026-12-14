@@ -874,32 +874,143 @@
   }
 
   /* ── 截图 ───────────────────────────────────────────── */
-  function shot() {
-    var bar = document.getElementById('ro-shot');
-    var el = wrap;
-    if (!el) return;
-    if (bar) bar.disabled = true;
-    var done = function (name) { if (bar) bar.disabled = false; };
+  /* v327：截图必须和「游戏里点截图」出的那张一模一样。
+     主持端点截图时，是把当前对局拼成一份记录，交给 buildHistoryModalHtml 渲染
+     成离屏 DOM 再出图；只读端以前是自己拍只读页，版式内容全不一样。
+     现在主持端把那份记录压好发在 avalon-<房间码>-rec，这里取回来喂给同一个
+     渲染函数 _renderRecordDomToCanvas，出图与主持端完全一致。
+     取不到记录（老版本主持端 / 网络不通）才退回拍整页。 */
+  function unpackStr(s, names) {
+    if (typeof s !== 'string' || s.charAt(0) !== '\u0001') return s;
+    var seat = parseInt(s.slice(1), 10);
+    if (isNaN(seat) || seat < 0 || seat >= names.length) return s;
+    return (seat + 1) + '号 ' + (names[seat] || ('玩家' + (seat + 1)));
+  }
+
+  function unpackRec(o, names) {
+    if (o === null || o === undefined) return o;
+    if (typeof o === 'string') return unpackStr(o, names);
+    if (typeof o !== 'object') return o;
+    var out, k;
+    if (Object.prototype.toString.call(o) === '[object Array]') {
+      out = [];
+      for (k = 0; k < o.length; k++) out.push(unpackRec(o[k], names));
+      return out;
+    }
+    out = {};
+    for (k in o) {
+      if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+      out[unpackStr(k, names)] = unpackRec(o[k], names);
+    }
+    return out;
+  }
+
+  function fetchRecOnce(base) {
+    return new Promise(function (resolve) {
+      var ctl = null, timer = null;
+      try { ctl = new AbortController(); } catch (e) {}
+      if (ctl) timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 6000);
+      var url = base + 'avalon-' + ROOM + '-rec/json?poll=1&since=12h';
+      global.fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          if (timer) clearTimeout(timer);
+          var best = null;
+          String(txt || '').split('\n').forEach(function (ln) {
+            if (!ln || ln.indexOf('{') < 0) return;
+            var w, m;
+            try { w = JSON.parse(ln); } catch (e) { return; }
+            if (!w || w.event !== 'message' || !w.message) return;
+            try { m = JSON.parse(w.message); } catch (e) { return; }
+            if (!m || !m.r || !m.n) return;
+            if (!best || (m.t || 0) > (best.t || 0)) best = m;
+          });
+          resolve(best);
+        })
+        .catch(function () { if (timer) clearTimeout(timer); resolve(null); });
+    });
+  }
+
+  function grabRec(cb) {
+    if (!ROOM) { cb(null); return; }
+    Promise.all([fetchRecOnce(RELAYS[0]), fetchRecOnce(RELAYS[1])].map(function (p) {
+      return p.catch(function () { return null; });
+    })).then(function (arr) {
+      var best = null;
+      arr.forEach(function (m) { if (m && (!best || (m.t || 0) > (best.t || 0))) best = m; });
+      if (!best) { cb(null); return; }
+      var rec = null;
+      try { rec = global.fromRecordV2(unpackRec(best.r, best.n || [])); } catch (e) { rec = null; }
+      /* 局次文字是主持端按本机历史算的，只读端没有这份历史，渲染前顶上去 */
+      if (rec && best.g && typeof global.liveTodayGameText === 'function') {
+        (function (txt) { global.liveTodayGameText = function () { return txt; }; })(String(best.g));
+      }
+      cb(rec);
+    }).catch(function () { cb(null); });
+  }
+
+  function saveBlob(blob, name) {
     try {
-      /* perf-boost.js 已经把 html2canvas 包成「第一次调用才下载」 */
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name || '阿瓦隆_进行中.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) {}
+  }
+
+  /* 兜底：取不到记录时，仍旧拍只读页整页（至少能存下来） */
+  function shotFallback(done) {
+    var el = wrap;
+    if (!el) { done(); return; }
+    try {
       global.html2canvas(el, { backgroundColor: '#EDDFC1', scale: Math.min(2, global.devicePixelRatio || 1), useCORS: true })
         .then(function (canvas) {
-          var url = canvas.toDataURL('image/png');
-          var a = document.createElement('a');
-          var t = new Date();
-          a.href = url;
-          a.download = '阿瓦隆复盘_' + t.getHours() + String(t.getMinutes()).padStart(2, '0') + '.png';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          toast('截图已保存');
-          done();
+          canvas.toBlob(function (b) {
+            if (!b) { toast('截图失败，可直接用系统截屏'); done(); return; }
+            var t = new Date();
+            saveBlob(b, '阿瓦隆复盘_' + t.getHours() + String(t.getMinutes()).padStart(2, '0') + '.png');
+            toast('截图已保存');
+            done();
+          }, 'image/png');
         })
         .catch(function () { toast('截图失败，可直接用系统截屏'); done(); });
     } catch (e) {
       toast('截图失败，可直接用系统截屏');
       done();
     }
+  }
+
+  function shot() {
+    var bar = document.getElementById('ro-shot');
+    var el = wrap;
+    if (!el) return;
+    if (bar) bar.disabled = true;
+    var done = function () { if (bar) bar.disabled = false; };
+    var canSame = (typeof global._renderRecordDomToCanvas === 'function')
+      && (typeof global.fromRecordV2 === 'function');
+    if (!canSame) { shotFallback(done); return; }
+    toast('正在生成截图…');
+    var finished = false;
+    var fb = function () { if (finished) return; finished = true; shotFallback(done); };
+    grabRec(function (rec) {
+      if (finished) return;
+      if (!rec) { fb(); return; }
+      try {
+        global._renderRecordDomToCanvas(rec, { hideIdentities: true, liveBadge: true }, 4,
+          function (blob, canvas, scale, err, fileName) {
+            if (finished) return;
+            if (!blob) { fb(); return; }
+            finished = true;
+            saveBlob(blob, fileName || '阿瓦隆_进行中.png');
+            toast('截图已保存');
+            done();
+          }, '阿瓦隆_进行中');
+      } catch (e) { fb(); }
+    });
   }
 
   /* ── 数据通道 ───────────────────────────────────────── */
@@ -1093,6 +1204,9 @@
     status: function () { return { room: ROOM, boot: !!BOOT_SNAP, entered: entered, follow: FOLLOW, snap: !!snap }; },
     _fresh: freshTables,
     _showPicker: showPicker,
-    _pick: function () { return pickList; }
+    _pick: function () { return pickList; },
+    _unpackRec: unpackRec,
+    _grabRec: grabRec,
+    _shot: shot
   };
 })(window);
