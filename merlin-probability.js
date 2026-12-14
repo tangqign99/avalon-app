@@ -193,12 +193,13 @@
   var PANEL_ID = 'avalon-prob-mount';
 
   var STYLE = ''
-    + '#' + PANEL_ID + '{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9400;font-family:inherit}'
-    + '#' + PANEL_ID + ' .ap-btn{display:flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;'
-    + 'border:1.1px solid var(--r3-line,#615751);background:var(--r3-surface,#FAF5E9);color:var(--r3-ink,#2F2724);'
-    + 'font-size:14px;font-weight:700;box-shadow:0 2px 0 rgba(97,87,81,.28),0 8px 22px rgba(0,0,0,.16);cursor:pointer}'
+    /* v329：不再右下角悬浮，改成游戏页右侧栏里的一张按钮卡（只在对局页出现） */
+    + '#' + PANEL_ID + '{margin:0 0 8px;font-family:inherit}'
+    + '#' + PANEL_ID + ' .ap-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:46px;padding:0 14px;border-radius:10px;'
+    + 'border:1.4px solid var(--gold,#C9A227);background:var(--r3-surface,#FAF5E9);color:var(--r3-ink,#2F2724);'
+    + 'font-size:15px;font-weight:800;letter-spacing:.06em;box-shadow:0 2px 0 rgba(97,87,81,.22);cursor:pointer}'
     + '#' + PANEL_ID + ' .ap-btn:active{transform:translateY(1px)}'
-    + '#' + PANEL_ID + ' .ap-sheet{position:fixed;left:0;right:0;bottom:0;max-height:76vh;overflow:auto;'
+    + '#' + PANEL_ID + ' .ap-sheet{position:fixed;left:0;right:0;bottom:0;z-index:9400;max-height:76vh;overflow:auto;'
     + 'background:#FAF5E9;border-top:1px solid #615751;border-radius:16px 16px 0 0;'
     + 'box-shadow:0 -8px 40px rgba(0,0,0,.28);padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px));'
     + 'transform:translateY(102%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}'
@@ -218,11 +219,10 @@
     + '#' + PANEL_ID + ' .ap-risk{margin-top:14px;padding:12px 14px;border-radius:10px;background:#F2E7D0;border:1px solid #DCCBAE;font-size:13px;color:#2F2724;line-height:1.7}'
     + '#' + PANEL_ID + ' .ap-risk b{font-size:18px;font-family:ui-monospace,monospace}'
     + '#' + PANEL_ID + ' .ap-empty{padding:14px 0;font-size:13px;color:#8A7F76}'
-    /* 媒体查询：桌面端 —— 浮钮贴住 880px 内容栏，抽屉改成居中窄卡，不再拉成整条 */
+    /* 媒体查询：桌面端 —— 侧栏按钮加高一点，抽屉改成居中窄卡，不再拉成整条 */
     + '@media (min-width:768px){'
-    + '#' + PANEL_ID + '{right:calc((100vw - 880px)/2 + 18px);bottom:28px}'
-    + '#' + PANEL_ID + ' .ap-btn{height:42px;font-size:13.5px;padding:0 14px}'
-    + '#' + PANEL_ID + ' .ap-btn:hover{border-color:#4A423D;box-shadow:0 2px 0 rgba(97,87,81,.34),0 10px 26px rgba(0,0,0,.2)}'
+    + '#' + PANEL_ID + ' .ap-btn{height:44px;font-size:14px}'
+    + '#' + PANEL_ID + ' .ap-btn:hover{border-color:#B08D18;box-shadow:0 2px 0 rgba(97,87,81,.3),0 6px 16px rgba(0,0,0,.12)}'
     + '#' + PANEL_ID + ' .ap-sheet{left:0;right:0;width:560px;margin:0 auto;max-height:66vh;'
     + 'border-radius:16px;padding:20px 22px 22px;box-shadow:0 -6px 44px rgba(0,0,0,.3)}'
     + '#' + PANEL_ID + ' .ap-row{grid-template-columns:26px 118px 1fr 56px 52px;gap:12px;padding:9px 8px}'
@@ -313,12 +313,20 @@
     return global.__avalonState || global.state || null;
   }
 
+  /* 面板挂到对局页右侧栏（跟圣剑/湖女卡片同一列），对局页以外自然看不到。
+     侧栏节点没有时退回到页面主体，仍然可用。 */
+  function hostContainer() {
+    return document.querySelector('#page-game .game-side')
+      || document.querySelector('#page-game')
+      || document.body;
+  }
+
   function mount(stateGetter) {
     if (document.getElementById(PANEL_ID)) return;
     injectStyle();
     var host = document.createElement('div');
     host.id = PANEL_ID;
-    document.body.appendChild(host);
+    hostContainer().appendChild(host);
 
     host.__getState = stateGetter || currentState;
     host.__state = host.__getState();
