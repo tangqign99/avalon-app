@@ -5442,11 +5442,7 @@ function toggleTeamMember(idx) {
   var m = state.missions[state.currentRound];
   if (!m) return;
   var pos = m.team.indexOf(idx);
-  /* v294：队长必须在车上——在队状态下不允许被取消（组队页与「队长调整上车名单」阶段一致生效） */
-  if (pos !== -1 && m.leader !== null && m.leader !== undefined && idx === m.leader) {
-    toast('队长必须在车上，不能取消', 'warn');
-    return;
-  }
+  /* v300：队长不强制在车上 —— 规则允许队长把车交给别人自己不上，取消队长的选中不再拦截 */
   if (pos !== -1) { saveUndo(); m.team.splice(pos, 1); }
   else if (m.team.length < m.size) { saveUndo(); m.team.push(idx); }
   else { toast('队伍已满（' + m.size + ' 人），请先取消一位成员再选', 'warn'); return; }
@@ -5486,11 +5482,7 @@ function confirmTeam() {
   var m = state.missions[state.currentRound];
   console.log('[debug-confirmTeam] round=' + state.currentRound + ' teamLen=' + m.team.length + ' size=' + m.size + ' excalEnabled=' + state.excaliburEnabled + ' teamPending=' + state._teamConfirmedPending + ' timerMode=' + state.timerMode);
   if (m.team.length !== m.size) { toast('队伍人数不正确', 'warn'); return; }
-  /* v294：队长必须在车上——成队前兜底校验，避免出现不含队长的队伍（会让后续发言/调整阶段失去锚点） */
-  if (m.leader !== null && m.leader !== undefined && m.team.indexOf(m.leader) < 0) {
-    toast('队长必须在车上，请把队长选入队伍', 'warn');
-    return;
-  }
+  /* v300：队长可以不在车上 —— 不再校验 m.team 是否包含 m.leader */
   /* v268：持剑者在组队页内已是一步，成队前必须选定（队伍中除队长外的成员） */
   if (state.excaliburEnabled && m.team && m.team.length > 0) {
     var _exChk = getExcaliburRecord(state.currentRound);
@@ -5619,7 +5611,7 @@ function enterLeaderTeamAdjust() {
 function confirmAdjustAndVote() {
   var m = state.missions[state.currentRound];
   if (!m) return;
-  if (m.leader !== null && m.team.indexOf(m.leader) < 0) { toast('队长必须在车上', 'warn'); return; }
+  /* v300：队长可以不在车上，调整名单后不再拦这类队伍 */
   if (m.team.length !== m.size) { toast('队伍人数不正确：需 ' + m.size + ' 人，当前 ' + m.team.length + ' 人', 'warn'); return; }
   if (state.excaliburEnabled) {
     var er = getExcaliburRecord(state.currentRound);
@@ -9129,7 +9121,9 @@ function lancelotFlipInfo(rec) {
   for (var _k in drawSet) drawCnt++;
   var anyResult = false;
   var drs = rec.lancelotDrawResults || [];
-  for (var z = 0; z < drs.length; z++) {
+  /* v308：必须从 index 1 起——index 0 是「开局前不抽牌」的固定占位 false，
+     旧判据把它当成一次真实抽牌结果，导致每一局（哪怕没有兰斯洛特）都被判为「本局有反转数据」。 */
+  for (var z = 1; z < drs.length; z++) {
     if (drs[z] === true || drs[z] === false) { anyResult = true; break; }
   }
   var ars = rec.activeRoles || [];
@@ -9138,8 +9132,25 @@ function lancelotFlipInfo(rec) {
     if (String(ars[a] || '').indexOf('兰斯洛特') === 0) { roleOn = true; break; }
   }
   var lfc = parseInt(rec.lancelotFlipCount, 10);
-  out.enabled = (seats.length > 0) || roleOn || (rec.lancelotEnabled === true) ||
-    (!isNaN(lfc) && lfc > 0) || drawCnt > 0 || anyResult;
+  /* v302：反转只在「本局确有兰斯洛特」时出现。判据只认实证——
+     角色名单里有兰斯洛特 / 身份里有兰斯洛特座位 / 真有抽牌或反转数据。
+     不再单凭 lancelotEnabled 标记，避免没兰斯洛特的局也冒出「反转 未记录」。 */
+  var _hasFlipState = false;
+  if (rec.lancelotFlips) {
+    for (var _fk in rec.lancelotFlips) { if (rec.lancelotFlips[_fk]) { _hasFlipState = true; break; } }
+  }
+  /* v308：如果记录里带着真实身份（identities 里至少一个 role 不是空/「--」），
+     就以身份为准——身份里没有兰斯洛特，就是本局没有兰斯洛特，一律不显示反转区块；
+     activeRoles 只是设置页的启用清单，可能残留上一次的选择，不能单独作为依据。 */
+  var _idsHaveRole = false;
+  var _idsArr = rec.identities || [];
+  for (var _ir = 0; _ir < _idsArr.length; _ir++) {
+    var _rr = _idsArr[_ir] && _idsArr[_ir].role;
+    if (_rr && _rr !== '--') { _idsHaveRole = true; break; }
+  }
+  var _flipEvidence = (seats.length > 0) || (!isNaN(lfc) && lfc > 0) ||
+    drawCnt > 0 || anyResult || _hasFlipState;
+  out.enabled = _idsHaveRole ? _flipEvidence : (_flipEvidence || roleOn);
 
   // 逐回合事件：抽过牌即产出
   var rounds = [];

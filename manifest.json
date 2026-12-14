@@ -1,22 +1,41 @@
 {
+  "id": "/avalon-app/",
   "name": "阿瓦隆桌游辅助",
   "short_name": "阿瓦隆",
-  "description": "阿瓦隆桌游辅助 PWA - 线下游戏投票记录与推理辅助",
-  "start_url": "./index.html",
+  "description": "线下阿瓦隆的记票、复盘与身份概率推算工具。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#1a1208",
-  "theme_color": "#2d1f0e",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#EDDFC1",
+  "theme_color": "#EDDFC1",
+  "categories": ["games", "utilities"],
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

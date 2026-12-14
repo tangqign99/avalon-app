@@ -1,0 +1,222 @@
+/* ==========================================================================
+ * ui-polish.css — 界面层（v304：配色全部沿用站点原样，只做结构与层次微调）
+ * 叠在 style.css 之后，只改展示，不动业务逻辑、不动 DOM。
+ * 想回退：把 index.html 里指向本文件的 <link> 注释掉即可。
+ * 原则：所有填充色走站点自己的 r3 令牌，不再写死浅色/白色，避免「偏白」。
+ * ========================================================================== */
+
+::selection {
+  background: rgba(244, 201, 117, .55);
+  color: #2E2A26;
+}
+
+/* ---------- 规则 A：一屏只有一个实心主按钮 ----------
+   掷骰子选队长与「确认队伍」原本都是 .btn.primary，分量相同。
+   这里把选队长降为次操作。 */
+#ldr-dice-btn,
+.ldr-pick-btns .btn.primary {
+  background: var(--r3-surface, #FEFAEF) !important;
+  background-image: none !important;
+  color: var(--r3-ink-2, #3B342D) !important;
+  border: 1.5px solid var(--r3-line-soft, #8E8579) !important;
+  box-shadow: 0 2px 0 var(--r3-shadow1, #CDBB99) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+#ldr-dice-btn:active,
+.ldr-pick-btns .btn.primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--r3-shadow1, #CDBB99) !important;
+}
+.btn.primary {
+  background: var(--r3-green, #07C160) !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 0 !important;
+  box-shadow: 0 3px 0 var(--r3-green-ink, #04813F) !important;
+  font-weight: 800 !important;
+}
+.btn.primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--r3-green-ink, #04813F) !important;
+}
+
+/* ---------- 规则 D：任务进度五圆点 ----------
+   原尺寸 78×5 在 390 宽的手机会溢出；这里收进一屏，
+   并把成败直接做成实心色，不再靠 18px 的小对勾判读。 */
+.round-tracker {
+  gap: 10px !important;
+  padding: 4px 0 8px !important;
+}
+.round-dot {
+  width: 58px !important;
+  height: 58px !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  border: 1.5px solid var(--r3-line, #6B625D) !important;
+  background: var(--r3-cream, #FBEED2) !important;
+  color: var(--r3-dim, #7C7369) !important;
+  box-shadow: 0 2px 0 var(--r3-shadow1, #CDBB99) !important;
+}
+.round-dot.success {
+  background: var(--r3-green, #07C160) !important;
+  border-color: var(--r3-green-ink, #04813F) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 0 var(--r3-green-ink, #04813F) !important;
+}
+.round-dot.fail {
+  background: #C4472F !important;
+  border-color: #8C2F1C !important;
+  color: #fff !important;
+  box-shadow: 0 2px 0 #8C2F1C !important;
+}
+.round-dot.current {
+  background: var(--r3-orange, #E8B95F) !important;
+  border: 2.5px solid #96690F !important;
+  color: #3B2A26 !important;
+  box-shadow: 0 0 0 3px rgba(244, 201, 117, .40) !important;
+}
+.round-dot .badge {
+  display: none !important;
+}
+@media (max-width: 400px) {
+  .round-tracker { gap: 7px !important; }
+  .round-dot { width: 52px !important; height: 52px !important; font-size: 19px !important; }
+}
+
+/* 窄屏（≤430）再收一档：五个圆点 + 顶栏四按钮必须一屏放得下，不能横向溢出 */
+@media (max-width: 430px) {
+  .round-tracker { gap: 6px !important; }
+  .round-dot { width: 46px !important; height: 46px !important; font-size: 17px !important; }
+  .nav-btns button { padding-left: 7px !important; padding-right: 7px !important; gap: 3px !important; font-size: 12.5px !important; }
+  .nav-btns button::before { width: 12px !important; height: 12px !important; flex-basis: 12px !important; }
+  .card { padding-left: 12px !important; padding-right: 12px !important; }
+}
+
+/* ---------- 规则 E：顶栏选中态 ----------
+   四个按钮原本只有一层很淡的金色渐变，扫一眼分不出当前在哪一页。
+   这里给选中项一层实心色 + 描边，颜色仍用站点自己的令牌。 */
+.nav-btns button {
+  transition: none !important;
+  color: var(--r3-dim, #7C7369) !important;
+  border: 1.5px solid var(--r3-line-soft, #8E8579) !important;
+  background: var(--r3-surface, #FEFAEF) !important;
+  background-image: none !important;
+  box-shadow: 0 1.5px 0 var(--r3-shadow1, #CDBB99) !important;
+}
+.nav-btns button.active {
+  background: var(--r3-orange, #E8B95F) !important;
+  background-image: none !important;
+  border-color: #96690F !important;
+  color: #3B2A26 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 0 #96690F !important;
+}
+
+/* ---------- 规则 F：去掉装饰竖条，改用虚线分隔标题 ---------- */
+.card h2::before,
+h2::before {
+  display: none !important;
+  content: none !important;
+}
+.card h2 {
+  padding-left: 0 !important;
+}
+.card h2::after {
+  content: '' !important;
+  display: block !important;
+  height: 0 !important;
+  margin: 9px 0 0 !important;
+  border-top: 1.5px dashed var(--r3-line-soft, #8E8579) !important;
+  opacity: .5 !important;
+}
+#page-stats .card h2::after {
+  display: none !important;
+}
+
+/* ---------- 规则 G：顶栏图标化（第 5 条 UI） ----------
+   四页按钮原来只有文字，用 mask + currentColor 挂图标，
+   随文字颜色一起变色，不动 DOM、不动 JS。 */
+.nav-btns button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.nav-btns button::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  opacity: .92;
+}
+.nav-btns button:nth-child(1)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath d='M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath d='M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7'/%3E%3C/svg%3E");
+}
+.nav-btns button:nth-child(2)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z'/%3E%3Cpath d='M12 12l8-4.4M12 12v9.2M12 12L4 7.6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z'/%3E%3Cpath d='M12 12l8-4.4M12 12v9.2M12 12L4 7.6'/%3E%3C/svg%3E");
+}
+.nav-btns button:nth-child(3)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 5h11l-2.2 3.4L16 12H5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 5h11l-2.2 3.4L16 12H5'/%3E%3C/svg%3E");
+}
+.nav-btns button:nth-child(4)::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 20h16'/%3E%3Cpath d='M7 20v-6M12 20V8M17 20v-9'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 20h16'/%3E%3Cpath d='M7 20v-6M12 20V8M17 20v-9'/%3E%3C/svg%3E");
+}
+@media (max-width: 420px) {
+  .nav-btns button { gap: 4px; padding-left: 9px; padding-right: 9px; }
+  .nav-btns button::before { width: 13px; height: 13px; flex-basis: 13px; }
+}
+
+/* ---------- 字号层级 ---------- */
+.step-label {
+  font-size: 12.5px !important;
+  letter-spacing: .08em !important;
+  color: var(--r3-dim, #7C7369) !important;
+  font-weight: 700 !important;
+}
+.card h2 {
+  font-size: 17px !important;
+  letter-spacing: .02em !important;
+}
+.round-tracker + div .step-label,
+#launch-fail-area .step-label {
+  font-size: 12.5px !important;
+}
+
+/* ---------- 规则 H：顶栏「复盘」入口（v310） ----------
+   复盘不是第四个「页面」，是另一个窗口/另一台设备要看的东西，
+   所以放在顶栏四个页签之后，用虚线边把它和页签区分开，不参与选中态。 */
+.nav-btns #nav-replay {
+  border-style: dashed !important;
+  color: #6B4E15 !important;
+}
+.nav-btns #nav-replay:hover {
+  background: var(--r3-cream, #F1E5CA) !important;
+}
+.nav-btns #nav-replay::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v16H7z'/%3E%3Cpath d='M10 9h4M10 13h4M10 17h2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v16H7z'/%3E%3Cpath d='M10 9h4M10 13h4M10 17h2'/%3E%3C/svg%3E");
+}
+@media (max-width: 460px) {
+  .nav-btns #nav-replay { padding-left: 6px !important; padding-right: 6px !important; }
+  .nav-btns #nav-replay::before { width: 12px !important; height: 12px !important; flex-basis: 12px !important; }
+}
+/* 窄屏（≤460）：顶栏五个按钮 + 标题必须一屏放得下，标题不许折成竖排 */
+@media (max-width: 460px) {
+  header h1 { font-size: 14px !important; letter-spacing: 1px !important; white-space: nowrap; flex: 0 0 auto; }
+  header { gap: 6px !important; }
+  .nav-btns { gap: 3px !important; }
+  .nav-btns button { padding: 5px 7px !important; font-size: 11.5px !important; gap: 3px !important; min-height: 34px !important; }
+  .nav-btns button::before { width: 11px !important; height: 11px !important; flex-basis: 11px !important; }
+}
