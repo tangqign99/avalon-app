@@ -274,36 +274,87 @@
      ① 时间窗从 3 分钟放宽到 10 分钟（心跳会被后台标签节流，手机和电脑的时钟也可能对不齐）；
      ② 万一全被时间窗滤掉，就退一步取看板上最新的一条（宁可跟错也比说"没有"强，界面本来就是只读）；
      ③ 拉取失败单独回 'err'，好让调用方说清是"网络没连上"而不是"没有局"。 */
-  function freshTables(cb) {
-    var all = [], byRoom = {}, now = Date.now(), FAILED = false;
+  /* v321：看板请求必须有超时。之前 fetch 没有超时，网络差时（ntfy 也要走境外）
+     请求可以挂几十秒都不 settle，于是「点游戏 → 正在找同桌的局…」之后什么都没有。
+     现在：单次 5 秒超时、最多两次；全失败时用本机上次成功拿到的看板（30 分钟内有效）兜底。 */
+  var BOARD_CACHE_KEY = 'avalon-board-cache';
+
+  function readBoardCacheRaw() {
     try {
-      fetch(BOARD + '/json?poll=1&since=15m', { cache: 'no-store' })
+      var raw = global.localStorage.getItem(BOARD_CACHE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.ts || !o.list || !o.list.length) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function readBoardCache() {
+    var o = readBoardCacheRaw();
+    if (!o) return null;
+    if (Date.now() - o.ts > 1800000) return null;   // 30 分钟前的不用
+    return o.list;
+  }
+  function writeBoardCache(list) {
+    try { global.localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify({ ts: Date.now(), list: list })); } catch (e) {}
+  }
+
+  function fetchBoardOnce(ms, done) {
+    var ctrl = null, timer = null, settled = false;
+    function finish(err, txt) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      done(err, txt);
+    }
+    try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+    timer = setTimeout(function () { finish(new Error('timeout')); }, ms);
+    try {
+      fetch(BOARD + '/json?poll=1&since=15m', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
         .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error('http ' + r.status)); })
-        .then(function (txt) {
-          var lines = String(txt || '').trim().split('\n').filter(Boolean);
-          for (var i = 0; i < lines.length; i++) {
-            try {
-              var w = JSON.parse(lines[i]);
-              var b = JSON.parse(w.message);
-              if (!b || !b.room || !(b.n | 0)) continue;
-              all.push(b);
-              if (!byRoom[b.room] || (b.ts || 0) > (byRoom[b.room].ts || 0)) byRoom[b.room] = b;
-            } catch (e) {}
-          }
-          var out = [];
-          for (var k in byRoom) if (Object.prototype.hasOwnProperty.call(byRoom, k)) {
-            // 10 分钟内的才算"这一局"；时钟偏差导致 ts 偏大时也算（负数不拦）
-            if (now - (byRoom[k].ts || 0) <= 600000) out.push(byRoom[k]);
-          }
-          if (!out.length && all.length) {
-            all.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-            out = [all[0]];
-          }
-          out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-          cb(out);
-        })
-        .catch(function () { cb([], true); });
-    } catch (e) { cb([], true); }
+        .then(function (txt) { finish(null, txt); })
+        .catch(function (e) { finish(e || new Error('fetch')); });
+    } catch (e) { finish(e); }
+  }
+
+  function freshTables(cb) {
+    var attempt = 0;
+    function run() {
+      attempt++;
+      fetchBoardOnce(4000, function (err, txt) {
+        if (err) {
+          if (attempt < 2) { run(); return; }
+          var cached = readBoardCache();
+          if (cached) { cb(cached, false, true); return; }
+          cb([], true);
+          return;
+        }
+        var all = [], byRoom = {}, now = Date.now();
+        var lines = String(txt || '').trim().split('\n').filter(Boolean);
+        for (var i = 0; i < lines.length; i++) {
+          try {
+            var w = JSON.parse(lines[i]);
+            var b = JSON.parse(w.message);
+            if (!b || !b.room || !(b.n | 0)) continue;
+            all.push(b);
+            if (!byRoom[b.room] || (b.ts || 0) > (byRoom[b.room].ts || 0)) byRoom[b.room] = b;
+          } catch (e) {}
+        }
+        var out = [];
+        for (var k in byRoom) if (Object.prototype.hasOwnProperty.call(byRoom, k)) {
+          // 10 分钟内的才算"这一局"；时钟偏差导致 ts 偏大时也算（负数不拦）
+          if (now - (byRoom[k].ts || 0) <= 600000) out.push(byRoom[k]);
+        }
+        if (!out.length && all.length) {
+          all.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+          out = [all[0]];
+        }
+        out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        if (out.length) writeBoardCache(out);
+        cb(out, false, false);
+      });
+    }
+    run();
   }
 
   function enterFollow(t) {
@@ -318,15 +369,45 @@
     connect();
   }
 
-  /* 供 goToGame() 调用：有同桌在进行就直接进；没有回 'none'；连不上看板回 'err' */
+  /* 供 goToGame() 调用：有同桌在进行就直接进；没有回 'none'；连不上看板回 'err'
+     v321：不再死等网络。
+       ① 5 分钟内刚成功拿到过看板 → 立刻进，后台再刷新；
+       ② 本机记着上次的房间号 → 等最多 4 秒还拿不到看板，就先按那桌进（只读，界面上会提示）；
+       ③ 两样都没有，才等满 2×4 秒后明确报「连不上」。 */
   function tryFollow(cb) {
     cb = cb || function () {};
     if (!followAllowed()) { cb('off'); return; }
-    freshTables(function (list, failed) {
-      if (failed) { cb('err'); return; }
-      if (!list.length) { cb('none'); return; }
+    var answered = false;
+    function done(r, extra) { if (answered) return; answered = true; cb(r, extra); }
+
+    var raw = readBoardCacheRaw();
+    if (raw && (Date.now() - raw.ts) <= 300000) {
+      enterFollow(raw.list[0]);
+      done('ok', 'stale');
+      freshTables(function () {});
+      return;
+    }
+
+    var lastRoom = null;
+    try { lastRoom = global.localStorage.getItem('avalon-room'); } catch (e) {}
+    if (lastRoom && !/^[a-z0-9]{4,12}$/.test(String(lastRoom))) lastRoom = null;
+
+    var fallback = setTimeout(function () {
+      if (answered || !lastRoom) return;
+      enterFollow({ room: String(lastRoom), n: 0 });
+      done('ok', 'stale');
+    }, 4200);
+
+    freshTables(function (list, failed, stale) {
+      clearTimeout(fallback);
+      if (failed) {
+        if (lastRoom) { enterFollow({ room: String(lastRoom), n: 0 }); done('ok', 'stale'); return; }
+        done('err');
+        return;
+      }
+      if (!list.length) { done('none'); return; }
       enterFollow(list[0]);
-      cb('ok');
+      done('ok', stale ? 'stale' : '');
     });
   }
 
