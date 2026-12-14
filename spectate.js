@@ -73,6 +73,9 @@
 
   /* ── 房间码 + 跨设备实时通道（ntfy.sh，免注册免建表） ────── */
   var RELAY = 'https://ntfy.sh/';
+  /* v315：公开看板。主持端每 15 秒往这里打一条心跳（只有房间码/人数/轮次/时间），
+     同桌的人打开本网站点「游戏」就能直接跟进最近的这一桌，不用输码、不用点链接。 */
+  var BOARD = 'https://ntfy.sh/avalon-table-board';
   var ROOM = '';
   var CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 
@@ -162,7 +165,41 @@
     lastKey = key;
     try { if (bc) bc.postMessage({ type: 'snap', snap: snap }); } catch (e) {}
     publish(snap);
+    beat(snap);
   }
+
+  /* ── 看板心跳（v315）──────────────────────────────────
+     有局在进行就每 15 秒报一次，让同桌的人「点游戏」就能找过来。
+     顺带把这台设备记成「主持」，以后不再被跟去别人的桌上。 */
+  var lastBeat = 0;
+
+  function liveGame(snap) {
+    if (!snap) return false;
+    if ((snap.round | 0) > 0) return true;
+    return (snap.ms || []).some(function (m) { return m && m[1] && m[1].length; });
+  }
+
+  function beat(snap) {
+    if (!liveGame(snap)) return;
+    var now = Date.now();
+    if (now - lastBeat < 15000) return;
+    lastBeat = now;
+    try { localStorage.setItem('avalon-host', '1'); } catch (e) {}
+    try {
+      fetch(BOARD, {
+        method: 'POST',
+        body: JSON.stringify({ room: ensureRoom(), n: snap.n | 0, round: snap.round | 0, ts: now }),
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* 局面没变也要续命（不然一桌静置三分钟就从看板上消失了） */
+  setInterval(function () {
+    var snap = snapshot(currentState());
+    if (liveGame(snap)) beat(snap);
+  }, 5000);
 
   /* ── 顶栏「复盘」面板 ─────────────────────────────────── */
   var CSS = ''
@@ -192,7 +229,10 @@
     + 'color:#2E2A26}'
     + '#' + MASK_ID + ' #rp-link{font-size:12px;letter-spacing:0;text-transform:none;color:#4A403A;'
     + 'font-family:ui-monospace,SFMono-Regular,monospace;text-overflow:ellipsis}'
-    + '#' + MASK_ID + ' .rp-note{font-size:11.5px;color:#7C7369;line-height:1.7;margin-top:8px}';
+    + '#' + MASK_ID + ' .rp-note{font-size:11.5px;color:#7C7369;line-height:1.7;margin-top:8px}'
+    + '#' + MASK_ID + ' .rp-follow{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding-top:10px;'
+    + 'border-top:1.5px dashed #CDBB99;font-size:12.5px;color:#4A403A;line-height:1.6;cursor:pointer}'
+    + '#' + MASK_ID + ' .rp-follow input{width:17px;height:17px;margin:1px 0 0;flex:0 0 auto;accent-color:#C48A16}';
 
   function inject() {
     if (document.getElementById('avalon-replay-style')) return;
@@ -211,8 +251,8 @@
     mask.innerHTML = ''
       + '<div class="rp-sheet" role="dialog" aria-modal="true">'
       +   '<div class="rp-hd">复盘<span class="rp-x" id="rp-x" role="button" aria-label="关闭">×</span></div>'
-      +   '<p class="rp-sub">把下面这条链接发到同桌群里。他们点开就是这局本身——同一个游戏页，只读，改不了任何东西；可以点上方那排圆圈回看任意一轮，也能随时截图。看不到身份，也看不到谁投的失败票。</p>'
-      +   '<div class="rp-k">同桌的人怎么进（不用输码）</div>'
+      +   '<p class="rp-sub">同桌的人不用链接也不用输码：打开本网站点「游戏」，只要你这局在进行，就直接跟进来看（同一个页面，只读，改不了任何东西；能点上方圆圈回看任意一轮，也能随时截图）。下面这条链接只是备用，发群里更稳。</p>'
+      +   '<div class="rp-k">备用：一条链接直接进这局</div>'
       +   '<div class="rp-row">'
       +     '<input id="rp-link" readonly onclick="this.select()">'
       +     '<button class="rp-btn" id="rp-copy-link" type="button" style="flex:0 0 88px">复制</button>'
@@ -222,6 +262,10 @@
       +     '<button class="rp-btn" id="rp-share" type="button">分享给对方</button>'
       +   '</div>'
       +   '<div class="rp-note" id="rp-note">对方点开这条链接就直接进这一局，你这边一变那边跟着变。</div>'
+      +   '<label class="rp-follow" for="rp-follow-cb">'
+      +     '<input type="checkbox" id="rp-follow-cb">'
+      +     '<span>进入游戏时自动跟随同桌最新的局（不用这条链接、不用输码）</span>'
+      +   '</label>'
       + '</div>';
     document.body.appendChild(mask);
     return mask;
@@ -252,10 +296,10 @@
     } catch (e) { return false; }
   }
 
-  function hasLiveGame(snap) {
-    if (!snap) return false;
-    if ((snap.round | 0) > 0) return true;
-    return (snap.ms || []).some(function (m) { return m && m[1] && m[1].length; });
+  function hasLiveGame(snap) { return liveGame(snap); }
+
+  function followPref() {
+    try { return localStorage.getItem('avalon-follow') !== '0'; } catch (e) { return true; }
   }
 
   function open() {
@@ -289,6 +333,18 @@
     document.getElementById('rp-x').onclick = close;
     mask.onclick = function (e) { if (e.target === mask) close(); };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+    var cb = document.getElementById('rp-follow-cb');
+    if (cb) {
+      cb.checked = followPref();
+      cb.onchange = function () {
+        try { localStorage.setItem('avalon-follow', cb.checked ? '1' : '0'); } catch (e) {}
+        if (cb.checked) { try { localStorage.removeItem('avalon-host'); } catch (e) {} }
+        say(cb.checked
+          ? '已开启：下次点「游戏」，只要同桌有局在进行就直接跟进这局（只读）。'
+          : '已关闭自动跟随。点「游戏」只会打开自己的局。');
+      };
+    }
 
     document.getElementById('rp-open').onclick = function () {
       var link = roomLink();

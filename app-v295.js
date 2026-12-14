@@ -1632,8 +1632,7 @@ function showPage(page) {
   if (page === 'game') {
     renderGame();
   }
-  if (page === 'setup') { renderSetup(); }
-    if (page === 'end') renderEnd();
+  if (page === 'setup') { renderSetup(); }    if (page === 'end') renderEnd();
   if (page === 'stats') {
     if (prevPage !== 'stats') state._historyPage = 0;
     renderStats();
@@ -1642,9 +1641,19 @@ function showPage(page) {
         // 转换导致日期变化 → 原已是北京时间，不要转换
 }
 
-// 游戏导航入口：未开始游戏则提示先去 setup 配置
+// 游戏导航入口
+// v315：这台设备没开局时，先看同桌有没有正在进行的局——有就当场跟进（只读），
+//       不用输房间码、不用点别人发的链接；没有再去设置页配一局。
 function goToGame() {
   if (!state.missions || state.missions.length === 0) {
+    if (window.AvalonReplay && typeof AvalonReplay.tryFollow === 'function') {
+      AvalonReplay.tryFollow(function (r) {
+        if (r === 'ok') return;
+        toast('现在没有正在进行的局，先配一局吧', 'warn');
+        showPage('setup');
+      });
+      return;
+    }
     toast('请先在设置页面配置游戏参数', 'warn');
     showPage('setup');
     return;

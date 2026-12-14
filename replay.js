@@ -41,6 +41,9 @@
 
   var ROOM = '';
   var BOOT_SNAP = null;
+  /* v315：跟着同桌的局进来（点「游戏」自动进入），不是拿链接进来的 */
+  var FOLLOW = false;
+  var BOARD = 'https://ntfy.sh/avalon-table-board';
 
   var MISSION_COUNTS = {
     5: [2, 3, 2, 3, 3],
@@ -117,6 +120,14 @@
     + '.ro-bar .shot{font:inherit;font-size:12.5px;font-weight:800;height:32px;padding:0 12px;border-radius:9px;'
     + 'cursor:pointer;border:1.2px solid #8E8579;background:#FAF5E9;color:#3B2A26;box-shadow:0 2px 0 #CDBB99}'
     + '.ro-bar .shot:active{transform:translateY(1px);box-shadow:0 1px 0 #CDBB99}'
+    /* v315：跟随条（只有「点游戏自动跟进来的」才显示） */
+    + '.ro-follow{display:flex;align-items:center;gap:8px;margin-top:9px;padding:8px 11px;'
+    + 'background:#F1E5CA;border:1.2px dashed #A8967A;border-radius:11px;font-size:12.5px;color:#4A403A}'
+    + '.ro-follow .tx{flex:1;min-width:0;line-height:1.5}'
+    + '.ro-follow button{flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:800;height:30px;padding:0 11px;'
+    + 'border-radius:8px;cursor:pointer;border:1.2px solid #96690F;background:#F4C975;color:#3B2A26;'
+    + 'box-shadow:0 2px 0 #96690F}'
+    + '.ro-follow button:active{transform:translateY(1px);box-shadow:0 1px 0 #96690F}'
     /* 概览 */
     + '.ro-score{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;padding:9px 12px;'
     + 'background:#FAF5E9;border:1.2px solid #6B625D;border-radius:12px;box-shadow:0 2px 0 #CDBB99;font-size:13px}'
@@ -176,6 +187,8 @@
     + 'background:rgba(47,39,36,.92);color:#fff;font-size:13px;padding:8px 16px;border-radius:999px;'
     + 'opacity:0;transition:opacity .18s;pointer-events:none}'
     + '.ro-toast.on{opacity:1}'
+    /* 只读视图里不应该再出现「断网也能继续打这一局」这类对局提示 */
+    + 'html[data-ro="1"] #offline-banner,html[data-ro="1"] #avalon-offline-banner,html[data-ro="1"] #av-offline{display:none !important}'
     + '@media (max-width:430px){'
     + '.ro-bar{gap:6px;padding:8px 10px}.ro-bar .t{font-size:14px}'
     + '.ro-dot{width:40px;height:40px;font-size:15.5px}.ro-track{gap:8px}'
@@ -219,6 +232,10 @@
       +     '<span class="live" id="ro-live"><i></i><span id="ro-live-txt">连接中</span></span>'
       +     '<button class="shot" id="ro-shot" type="button">截图</button>'
       +   '</div>'
+      +   '<div class="ro-follow" id="ro-follow" style="display:none">'
+      +     '<span class="tx" id="ro-follow-tx">你在看同桌正在进行的局 · 只读，改不了任何东西</span>'
+      +     '<button type="button" id="ro-exit">我来开一局</button>'
+      +   '</div>'
       +   '<div class="ro-score" id="ro-score"></div>'
       +   '<div class="ro-track" id="ro-track"></div>'
       +   '<div class="ro-track-hint" id="ro-hint">点上面的圆圈，回看任意一轮</div>'
@@ -234,6 +251,79 @@
 
     document.getElementById('ro-shot') &&
       (document.getElementById('ro-shot').onclick = shot);
+    var exitBtn = document.getElementById('ro-exit');
+    if (exitBtn) exitBtn.onclick = exitFollow;
+    var fbar = document.getElementById('ro-follow');
+    if (fbar) fbar.style.display = FOLLOW ? '' : 'none';
+    if (FOLLOW) { try { document.title = '阿瓦隆 · 同桌的局（只读）'; } catch (e) {} }
+  }
+
+  /* 退出跟随：收掉只读视图，回到自己的流程（并记住「这台设备是主持」，以后不再被跟走） */
+  function exitFollow() {
+    try { global.localStorage.setItem('avalon-host', '1'); } catch (e) {}
+    reset();
+    if (typeof global.showPage === 'function') global.showPage('setup');
+    if (typeof global.toast === 'function') global.toast('已退出，来配一局自己的');
+  }
+
+  /* ── 跟随同桌的局（v315）────────────────────────────
+     公开看板：主持端每 15 秒往 ntfy 的 avalon-table-board 打一条心跳
+     （只含 房间码 / 人数 / 轮次 / 时间戳），谁点「游戏」就来这里找最新一桌。*/
+  function followAllowed() {
+    try { if (global.localStorage.getItem('avalon-follow') === '0') return false; } catch (e) {}
+    try { if (global.localStorage.getItem('avalon-host') === '1') return false; } catch (e) {}
+    /* 这次打开里进过「设置」——多半是自己要开局，别把人拽到别人的桌上 */
+    try { if (global.sessionStorage.getItem('avalon-setup-visit') === '1') return false; } catch (e) {}
+    return true;
+  }
+
+  function freshTables(cb) {
+    var out = [];
+    try {
+      fetch(BOARD + '/json?poll=1&since=15m', { cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          var lines = String(txt || '').trim().split('\n').filter(Boolean);
+          var byRoom = {}, now = Date.now();
+          for (var i = 0; i < lines.length; i++) {
+            try {
+              var w = JSON.parse(lines[i]);
+              var b = JSON.parse(w.message);
+              if (!b || !b.room || !(b.n | 0)) continue;
+              if (now - (b.ts || 0) > 180000) continue;
+              if (!byRoom[b.room] || (b.ts || 0) > (byRoom[b.room].ts || 0)) byRoom[b.room] = b;
+            } catch (e) {}
+          }
+          for (var k in byRoom) if (Object.prototype.hasOwnProperty.call(byRoom, k)) out.push(byRoom[k]);
+          out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+          cb(out);
+        })
+        .catch(function () { cb([]); });
+    } catch (e) { cb([]); }
+  }
+
+  function enterFollow(t) {
+    if (entered) reset();
+    ROOM = String(t.room || '').toLowerCase();
+    BOOT_SNAP = null;
+    FOLLOW = true;
+    entered = true;
+    build();
+    var tx = document.getElementById('ro-follow-tx');
+    if (tx) tx.textContent = '你在看同桌正在进行的 ' + (t.n | 0) + ' 人局（第 '
+      + (((t.round | 0) + 1) > 5 ? 5 : ((t.round | 0) + 1)) + ' 轮）· 只读，改不了任何东西';
+    connect();
+  }
+
+  /* 供 goToGame() 调用：有同桌在进行就直接进，没有就回 'none' */
+  function tryFollow(cb) {
+    cb = cb || function () {};
+    if (!followAllowed()) { cb('off'); return; }
+    freshTables(function (list) {
+      if (!list.length) { cb('none'); return; }
+      enterFollow(list[0]);
+      cb('ok');
+    });
   }
 
   function setLive(on, txt) {
@@ -478,6 +568,7 @@
     if (t) t.className = 'ro-toast';
     snap = null; viewRound = -1; joined = false;
     entered = false;
+    FOLLOW = false;
     document.documentElement.removeAttribute('data-ro');
   }
 
@@ -500,6 +591,18 @@
     if (h.room !== ROOM) { reset(); boot(); }
   }
 
+  /* 真的动手点过设置页的控件 → 认为他要自己开局，点「游戏」就不再被带去同桌的桌。
+     （页面默认停在设置页，所以不能靠「进过设置页」判断，只能靠「摸过控件」） */
+  function markSetupTouched(e) {
+    try {
+      var t = e.target;
+      var pg = document.getElementById('page-setup');
+      if (pg && t && pg.contains(t)) sessionStorage.setItem('avalon-setup-visit', '1');
+    } catch (err) {}
+  }
+  document.addEventListener('pointerdown', markSetupTouched, true);
+  document.addEventListener('change', markSetupTouched, true);
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 0); });
   } else {
@@ -511,6 +614,9 @@
   global.AvalonReplay = {
     render: render,
     room: function () { return ROOM; },
-    status: function () { return { room: ROOM, boot: !!BOOT_SNAP, entered: entered, snap: !!snap }; }
+    tryFollow: tryFollow,
+    exit: exitFollow,
+    following: function () { return FOLLOW; },
+    status: function () { return { room: ROOM, boot: !!BOOT_SNAP, entered: entered, follow: FOLLOW, snap: !!snap }; }
   };
 })(window);
