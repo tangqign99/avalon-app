@@ -140,7 +140,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v330';</script>
+<script>window.SW_VERSION = 'v331';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -997,6 +997,56 @@ html[data-theme="night"]{
   font-weight:800!important;
   text-shadow:none!important;
 }
+
+/* ==================== v331：统计页人数筛选（圆钮 + 每档局数） ==================== */
+#page-stats .stats-pc-wrap{display:flex;justify-content:center;margin:2px 0 14px}
+#page-stats .stats-pc-row{
+  display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  padding:8px 14px 8px 12px;border-radius:999px;
+  border:1px solid rgba(201,168,76,.22);
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(201,168,76,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 10px rgba(0,0,0,.05);
+}
+#page-stats .stats-pc-label{font-size:11px;letter-spacing:.18em;color:var(--text-dim,#8A7F76);padding-right:2px}
+#page-stats .stats-pc-btn{
+  position:relative;width:50px;height:50px;border-radius:50%;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  color:var(--text);cursor:pointer;
+  border:1.5px solid rgba(201,168,76,.30);
+  background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(201,168,76,.06));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.07);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,background .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+#page-stats .stats-pc-btn .pc-n{font-family:var(--font-display,inherit);font-size:18px;font-weight:800;line-height:1}
+#page-stats .stats-pc-btn .pc-c{font-size:9px;line-height:1;color:var(--text-dim,#8A7F76);letter-spacing:0}
+#page-stats .stats-pc-btn:hover{transform:translateY(-1px);border-color:rgba(201,168,76,.62)}
+#page-stats .stats-pc-btn:active{transform:scale(.95)}
+#page-stats .stats-pc-btn.zero .pc-c{opacity:.45}
+#page-stats .stats-pc-btn.zero:not(.active) .pc-n{opacity:.55}
+#page-stats .stats-pc-btn.active{
+  color:#FFF7E2;border-color:var(--gold,#C9A84C);
+  background:radial-gradient(circle at 38% 30%,rgba(201,168,76,.8),rgba(139,115,32,.95));
+  box-shadow:0 0 0 3px rgba(201,168,76,.16),0 0 18px rgba(201,168,76,.42),inset 0 1px 0 rgba(255,255,255,.35);
+  transform:translateY(-1px);
+}
+#page-stats .stats-pc-btn.active .pc-c{color:rgba(255,247,226,.86);opacity:1}
+#page-stats .stats-pc-btn.active::after{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  border:1px solid rgba(201,168,76,.35);pointer-events:none;
+}
+#page-stats .stats-pc-btn.all{width:auto;min-width:78px;height:50px;padding:0 16px;border-radius:999px}
+#page-stats .stats-pc-btn.all .pc-n{font-size:14px;letter-spacing:.08em}
+#page-stats .stats-pc-btn.all.active::after{border-radius:999px}
+@media (max-width:480px){
+  #page-stats .stats-pc-row{gap:7px;padding:7px 10px;border-radius:26px}
+  #page-stats .stats-pc-label{display:none}
+  #page-stats .stats-pc-btn{width:44px;height:44px}
+  #page-stats .stats-pc-btn .pc-n{font-size:16px}
+  #page-stats .stats-pc-btn .pc-c{font-size:8.5px}
+  #page-stats .stats-pc-btn.all{min-width:66px;height:44px;padding:0 12px}
+  #page-stats .stats-pc-btn.all .pc-n{font-size:13px}
+}
 </style>
 
 </head>
@@ -1336,6 +1386,18 @@ html[data-theme="night"]{
   <div class="card stats-overview-card">
 
     <h2>战绩概览</h2>
+
+    <!-- v331：人数筛圆钮（7 / 8 / 9 / 10 / 全部，默认全部）。点一下，本页局数、胜率、刺杀、个人数据、今日胜率、角色榜全部跟着变 -->
+    <div class="stats-pc-wrap">
+      <div class="stats-pc-row" id="stats-pc-row" role="group" aria-label="按人数筛选">
+        <span class="stats-pc-label">人数</span>
+        <button type="button" class="stats-pc-btn" data-pc="7" onclick="setStatsPc(7)" aria-label="只看 7 人局"><span class="pc-n">7</span><span class="pc-c">0 局</span></button>
+        <button type="button" class="stats-pc-btn" data-pc="8" onclick="setStatsPc(8)" aria-label="只看 8 人局"><span class="pc-n">8</span><span class="pc-c">0 局</span></button>
+        <button type="button" class="stats-pc-btn" data-pc="9" onclick="setStatsPc(9)" aria-label="只看 9 人局"><span class="pc-n">9</span><span class="pc-c">0 局</span></button>
+        <button type="button" class="stats-pc-btn" data-pc="10" onclick="setStatsPc(10)" aria-label="只看 10 人局"><span class="pc-n">10</span><span class="pc-c">0 局</span></button>
+        <button type="button" class="stats-pc-btn all active" data-pc="0" onclick="setStatsPc(0)" aria-label="全部人数"><span class="pc-n">全部</span><span class="pc-c">0 局</span></button>
+      </div>
+    </div>
 
     <div class="stat-grid" id="stats-overview"></div>
 

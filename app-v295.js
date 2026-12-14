@@ -1,4 +1,4 @@
-/* ==================== v293 ==================== */
+﻿/* ==================== v293 ==================== */
 // v293：王者之剑「用剑」图形标识——
 //   ①任务牌组上一行新增一行：圆形剑徽 + 持剑者圈号 → 目标座位圈号（纯图形，无文字），
 //     牌面仍是原来的红/绿牌组，只在该轮「确实用了剑」时出现；
@@ -7679,13 +7679,84 @@ function scheduleRenderStats() {
   else setTimeout(run, 16);
 }
 
+/* ==================== v331：统计页人数筛选（7/8/9/10/全部） ====================
+   只影响统计页的展示口径（概览 / 对局记录 / 个人数据 / 今日胜率 / 角色战绩榜 / 钻取），
+   不改历史存储、不改导出（导出始终是全量）。 */
+var _statsPcSel = 0;   // 0 = 全部
+
+function statsPcOfRec(rec) {
+  if (!rec) return 0;
+  var n = parseInt(rec.playerCount, 10);
+  if (!isNaN(n) && n > 0) return n;
+  if (rec.identities && rec.identities.length) return rec.identities.length;
+  return 0;
+}
+
+function statsHistoryFiltered() {
+  var all = loadNormalizedHistory() || [];
+  if (!_statsPcSel) return all;
+  return all.filter(function(r) { return statsPcOfRec(r) === _statsPcSel; });
+}
+
+function setStatsPc(n) {
+  _statsPcSel = parseInt(n, 10) || 0;
+  state._historyPage = 0;
+  var btns = document.querySelectorAll('#stats-pc-row .stats-pc-btn');
+  for (var i = 0; i < btns.length; i++) {
+    var pc = parseInt(btns[i].getAttribute('data-pc'), 10) || 0;
+    if (pc === _statsPcSel) btns[i].classList.add('active');
+    else btns[i].classList.remove('active');
+  }
+  renderStats();
+}
+
+/* v331：每个圆钮下方标出该档有多少局，并给没有对局的档位压暗 —— 不用点进去就知道有没有数据 */
+function renderStatsPcCounts() {
+  var row = document.getElementById('stats-pc-row');
+  if (!row) return;
+  var all = loadNormalizedHistory() || [];
+  var cnt = {};
+  for (var i = 0; i < all.length; i++) {
+    var n = statsPcOfRec(all[i]);
+    if (!n) continue;
+    cnt[n] = (cnt[n] || 0) + 1;
+  }
+  var btns = row.querySelectorAll('.stats-pc-btn');
+  for (var b = 0; b < btns.length; b++) {
+    var pc = parseInt(btns[b].getAttribute('data-pc'), 10) || 0;
+    var cEl = btns[b].querySelector('.pc-c');
+    if (cEl) cEl.textContent = (pc === 0 ? all.length : (cnt[pc] || 0)) + ' 局';
+    if (pc !== 0 && !cnt[pc]) btns[b].classList.add('zero');
+    else btns[b].classList.remove('zero');
+  }
+}
+
 function renderStats() {
   renderConnectionStatus();
-  var history = loadNormalizedHistory();
+  renderStatsPcCounts();
+  var history = statsHistoryFiltered();
   var total = history.length;
   var goodWins = history.filter(function(h) { return h.winner === 'good'; }).length;
   var evilWins = history.filter(function(h) { return h.winner === 'evil'; }).length;
   var winRate = total > 0 ? Math.round(goodWins / total * 100) : 0;
+
+  /* v331：副标题跟着人数筛选走，让人一眼知道现在看的是哪一档 */
+  var _subEl = document.getElementById('stats-head-sub');
+  if (_subEl) {
+    if (_statsPcSel) {
+      _subEl.textContent = _statsPcSel + ' 人局 · ' + total + ' 局';
+    } else {
+      var _allRecs = loadNormalizedHistory() || [];
+      var _pcCnt = {}, _pcBest = 0, _pcBestN = 0;
+      for (var _pi = 0; _pi < _allRecs.length; _pi++) {
+        var _pn = statsPcOfRec(_allRecs[_pi]);
+        if (!_pn) continue;
+        _pcCnt[_pn] = (_pcCnt[_pn] || 0) + 1;
+        if (_pcCnt[_pn] > _pcBestN) { _pcBestN = _pcCnt[_pn]; _pcBest = _pn; }
+      }
+      _subEl.textContent = '全部 ' + total + ' 局' + (_pcBest ? ' · 以 ' + _pcBest + ' 人局为主' : '');
+    }
+  }
 
     // v187：整条预览格可单独点击进入该局详细参赛记录
   var h = '<div class="stat-card stat-card-tap" role="button" tabindex="0" onclick="openStatCellRecords(0)"><div class="stat-value">' + total + '</div><div class="stat-label">总对局</div></div>';
@@ -18025,7 +18096,7 @@ function exportAllGamesJSON() {
 /* ==================== v205：角色细分战绩（角色战绩榜 + 个人主页角色专属指标） ==================== */
 // 汇总所有角色的战绩：场次 / 胜负 / 阵营
 function collectRoleBoard() {
-  var history = loadNormalizedHistory();
+  var history = statsHistoryFiltered();
   var board = {};
   for (var i = 0; i < history.length; i++) {
     var rec = history[i];
@@ -18061,7 +18132,7 @@ function collectRoleBoard() {
 
 // 角色专属指标（群体维度）
 function collectRoleSpecial() {
-  var history = loadNormalizedHistory();
+  var history = statsHistoryFiltered();
   var merlinGames = 0, merlinKilled = 0;
   var assassinTries = 0, assassinHits = 0;
   var flipGames = 0;
@@ -18133,7 +18204,7 @@ function showRoleLeaderboard() {
 // 个人主页：单角色专属指标（该玩家在该身份下的表现）
 function profileRoleExtra(role, name) {
   if (!role || !name) return '';
-  var history = loadNormalizedHistory();
+  var history = statsHistoryFiltered();
   var assassinTries = 0, assassinHits = 0, flips = 0;
   for (var i = 0; i < history.length; i++) {
     var rec = history[i];
