@@ -589,7 +589,9 @@ function renderExcaliburUseCard() {
       txt = hn + '号<span class="excal-tag">未记录</span>';
       tip = '第' + rn + '轮 · ' + hn + '号的用剑情况还没录';
     }
+    /* v316：胶囊里直接标出「第几轮」，不用悬停看 title 才知道是哪一轮 */
     h += '<span class="excal-chip" title="' + escAttr(tip) + '">'
+      + '<span class="excal-round">第' + rn + '轮</span>'
       + '<img class="excal-sword" src="' + SV_SWORD_ICO + '" alt="">' + txt + '</span>';
   }
   el.innerHTML = h;
