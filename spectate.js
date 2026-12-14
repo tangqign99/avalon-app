@@ -140,12 +140,13 @@
     var snap = snapshot(currentState());
     if (!snap) return null;
     publish(snap);
-    return pageBase() + 'spectator.html#s=' + enc(JSON.stringify(snap)) + '&r=' + ensureRoom();
+    return pageBase() + 'index.html#s=' + enc(JSON.stringify(snap)) + '&r=' + ensureRoom();
   }
 
-  /* 无对局时也能拿到进别人房间的固定地址 */
+  /* 无对局时也能拿到进别人房间的固定地址；
+     v313：指向游戏页本身（index.html#r=），对方点开就是只读的同桌视角，不再另开一个页面。 */
   function roomLink(code) {
-    return pageBase() + 'spectator.html#r=' + (code || ensureRoom());
+    return pageBase() + 'index.html#r=' + (code || ensureRoom());
   }
 
   /* ── 同机实时广播：局面变了就推 ──────────────────────── */
@@ -210,14 +211,14 @@
     mask.innerHTML = ''
       + '<div class="rp-sheet" role="dialog" aria-modal="true">'
       +   '<div class="rp-hd">复盘<span class="rp-x" id="rp-x" role="button" aria-label="关闭">×</span></div>'
-      +   '<p class="rp-sub">让同桌的人在各自手机上，看这局的公开复盘：队长、队伍、每次发车的票型、任务成败。不含身份和失败票归属。</p>'
-      +   '<div class="rp-k">别的设备怎么进（不用输码）</div>'
+      +   '<p class="rp-sub">把下面这条链接发到同桌群里。他们点开就是这局本身——同一个游戏页，只读，改不了任何东西；可以点上方那排圆圈回看任意一轮，也能随时截图。看不到身份，也看不到谁投的失败票。</p>'
+      +   '<div class="rp-k">同桌的人怎么进（不用输码）</div>'
       +   '<div class="rp-row">'
       +     '<input id="rp-link" readonly onclick="this.select()">'
       +     '<button class="rp-btn" id="rp-copy-link" type="button" style="flex:0 0 88px">复制</button>'
       +   '</div>'
       +   '<div class="rp-acts">'
-      +     '<button class="rp-btn primary" id="rp-open" type="button">打开复盘页</button>'
+      +     '<button class="rp-btn primary" id="rp-open" type="button">自己先看一眼</button>'
       +     '<button class="rp-btn" id="rp-share" type="button">分享给对方</button>'
       +   '</div>'
       +   '<div class="rp-note" id="rp-note">对方点开这条链接就直接进这一局，你这边一变那边跟着变。</div>'
@@ -269,7 +270,7 @@
     if (linkEl) linkEl.value = roomLink();
     say(hasGame
       ? (local ? '已开一局。当前是本机地址（127.0.0.1），别的设备打不开这条链接；部署上线后同一条链接发过去即可直接进。'
-               : '已开一局。把下面这条链接发过去，对方点开就直接进这一局。')
+               : '已开一局。把这条链接发过去，对方点开就是这局的只读视图（同一页，改不了东西）。')
       : '还没开局。先把链接发过去，对方开着等；这边一开局就自动推过去。');
     mask.classList.add('on');
   }
@@ -292,7 +293,7 @@
     document.getElementById('rp-open').onclick = function () {
       var link = roomLink();
       var w = global.open(link, '_blank');
-      say('已打开复盘页。这条链接发给别人，点开就进。');
+      say('已在新标签打开只读视图。这条链接发给别人，点开就进同一局。');
       if (!w) location.href = link;
     };
 
@@ -315,12 +316,8 @@
 
   /* ── 启动 ─────────────────────────────────────────────── */
   function boot() {
-    /* 有人把「加入链接」发到本页域名根上（index.html#r=…）也直接进复盘，不用手动操作 */
-    var m = /[#&]r=([a-z0-9]{4,10})/i.exec(location.hash || '');
-    if (m && !/spectator\.html/i.test(location.pathname)) {
-      location.replace(roomLink(m[1].toLowerCase()));
-      return;
-    }
+    /* v313：别人从 index.html#r=… 进来时，不再跳去另一个页面，
+       由 replay.js 在本页直接切进「只读复盘」视图（顶栏整条隐藏，只留截图）。*/
     bindUI();
   }
 

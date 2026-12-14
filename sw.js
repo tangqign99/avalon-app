@@ -247,21 +247,24 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v312';
+var CACHE_NAME = 'avalon-pwa-v313';
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
+// v313：去掉 './vendor/html2canvas.min.js' —— 它只在点「截图」时才用得到，
+//       预缓存等于每次安装都白下 198KB；改为首次点截图时由 perf-boost.js 现取，之后走运行时缓存。
 var ASSETS = [
   './',
   './index.html',
   './style.css?v=v295',
-  './app-v295.min.js?v=v307',
-  './vendor/html2canvas.min.js',
+  './app-v295.min.js?v=v313',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
   './images/knight-character.webp',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
   './manifest.json',
   './perf-boost.css',
   './perf-boost.js',
@@ -270,6 +273,7 @@ var ASSETS = [
   './offline-banner.js',
   './spectate.js',
   './spectator.html',
+  './replay.js',
   './voice/manifest.json'
 ];
 // v254（本地加固，CACHE_NAME 保持 avalon-pwa-v253 不变）：

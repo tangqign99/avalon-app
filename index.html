@@ -20,7 +20,7 @@
 <link rel="manifest" href="./manifest.json">
 
 <link rel="stylesheet" href="./style.css?v=v295">
-<link rel="stylesheet" href="./ui-polish.css?v=v312">
+<link rel="stylesheet" href="./ui-polish.css?v=v313">
 <link rel="stylesheet" href="./perf-boost.css">
 
 <link rel="preconnect" href="https://nzbpopxrxniixnhnqktw.supabase.co" crossorigin>
@@ -31,13 +31,22 @@
 
 <!-- v202：首屏只加载 app-v213.min.js；Service Worker 不再预缓存 voice 音频（v201 曾硬编码 258 段约 8MB），改为开局按本局台词按需下载缺段、运行时 cache-first 永久复用；SW 注册去掉全量 unregister，改为标准注册 + 更新提示刷新 -->
 
-<script>window.SW_VERSION = 'v312';</script>
+<!-- v313：同桌的人拿到的链接就是本页（index.html#r=房间码）。命中时先把对局页整块收起，
+     由 replay.js 接管成「只读复盘」，避免先闪一下原界面。 -->
+<script>(function(){try{if(/[#&]r=[a-z0-9]{4,10}/i.test(location.hash||''))document.documentElement.setAttribute('data-ro','1');}catch(e){}})();</script>
+<style>
+html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!important}
+html[data-ro="1"] #avalon-prob-mount{display:none!important}
+html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
+</style>
+<script>window.SW_VERSION = 'v313';</script>
 <script src="./perf-boost.js"></script>
 <!-- v312：html2canvas 不再首屏静态加载，改由 perf-boost.js 在第一次点「截图」时才拉取（省掉每次打开都下载的 198KB） -->
-<script defer src="./app-v295.min.js?v=v312"></script>
+<script defer src="./app-v295.min.js?v=v313"></script>
 <script defer src="./merlin-probability.js"></script>
 <script defer src="./offline-banner.js"></script>
-<script defer src="./spectate.js?v=v312"></script>
+<script defer src="./spectate.js?v=v313"></script>
+<script defer src="./replay.js?v=v313"></script>
 
 <!-- v253：三项改动发版（评分记录丢失修复 + 互评默认评审人不跳空面板；湖中女神/王者之剑/兰斯洛特挡刀按规则回合归属并支持 chip 纠错；默认记入回合改为最早未记录回合）；本块为 Service Worker 注册 + 轻量更新提示（自包含，不依赖任何业务函数；失败只 console.warn，不阻塞页面启动） -->
 <script>
