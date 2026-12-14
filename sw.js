@@ -247,7 +247,12 @@ CACHE_NAME = 'avalon-pwa-v280k'；预缓存清单同步 './style.css?v=v280k' �
 //  ③ 升级到本版本时，把旧缓存里已下载的 /voice/ 音频迁移进新缓存，用户不必为换版本重下
 //  ④ 沿用 v198 的导航 network-first(1.2s 回退)、静态 cache-first、跨域接口完全不接管
 // v201（历史）：音色收敛为晓晓 + 云扬；v199：音频按 pathname 忽略 Range 命中缓存
-var CACHE_NAME = 'avalon-pwa-v319';
+var CACHE_NAME = 'avalon-pwa-v320';
+/* v320：CACHE_NAME 从此不再随版本号变更。
+   以前每发一版就换名字 → activate 删旧缓存 → install 重新下载核心壳（含 546KB 主包），
+   于是「我发一版、你打开一次」就要重新拉一遍全部字节，在中国连 GitHub Pages 的网络下
+   就是每次发版后的第一次打开必卡十几秒。现在缓存名固定，资源按 pathname 存（忽略 ?v=），
+   发版只让【下次打开】用后台取回的新字节，这一次打开永远走本地。 */
 var CACHE_PREFIX = 'avalon-pwa-';
 var VOICE_SEG = '/voice/';
 // 核心壳：首屏必显资源。音频一律不进这里（按需下载）
@@ -256,8 +261,8 @@ var VOICE_SEG = '/voice/';
 var ASSETS = [
   './',
   './index.html',
-  './style.css?v=v295',
-  './app-v295.min.js?v=v319',
+  './style.css',
+  './app-v295.min.js',
   './images/parchment-texture.webp',
   './images/castle-silhouette.webp',
   './images/knight-character.webp',
@@ -310,6 +315,34 @@ var COUNTDOWN_ASSETS = [
 function isVoiceRequest(req) {
   try { return new URL(req.url).pathname.indexOf(VOICE_SEG) !== -1; } catch (e) { return false; }
 }
+// v320：把旧缓存里的条目整体搬进当前缓存（按 pathname 归一化，忽略 ?v=）。
+// 这样换 CACHE_NAME、以及后续发版，都不会因为缓存重建而让用户重下 546KB 主包。
+function migrateAllFrom(oldKeys, cache) {
+  if (!oldKeys.length) return Promise.resolve(0);
+  var copied = 0;
+  return Promise.all(oldKeys.map(function (key) {
+    return caches.open(key).then(function (old) {
+      return old.keys().then(function (reqs) {
+        var chain = Promise.resolve();
+        reqs.forEach(function (req) {
+          chain = chain.then(function () {
+            var p;
+            try { p = new URL(req.url).pathname; } catch (e) { return; }
+            return cache.match(p).then(function (hit) {
+              if (hit) return;
+              return old.match(req, { ignoreSearch: true }).then(function (resp) {
+                if (!resp || resp.status !== 200) return;
+                return cache.put(p, resp).then(function () { copied++; });
+              });
+            });
+          });
+        });
+        return chain;
+      });
+    });
+  })).then(function () { return copied; });
+}
+
 // 旧缓存里的音频段迁移进新缓存（音频按文本 hash 命名、内容永久有效，迁移可省下数 MB 重下）
 function migrateVoiceSegments(oldKeys, cache) {
   if (!oldKeys.length) return Promise.resolve(0);
@@ -339,10 +372,14 @@ function migrateVoiceSegments(oldKeys, cache) {
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      // v202：只预缓存核心壳（7 项，约 0.5MB），install 秒级完成，不再与首屏抢带宽
+      // v202：只预缓存核心壳，install 不与首屏抢带宽
       // v254：额外预缓存倒数 11 段×2 音色（约 110KB），保证最后 10 秒数字首次点击即出声
+      // v320：先 match 再 add —— 缓存名固定后，发一版只会补缺，不会把 546KB 主包再下一遍
       return Promise.allSettled(ASSETS.concat(COUNTDOWN_ASSETS).map(function (url) {
-        return cache.add(url).catch(function (err) {
+        return cache.match(url, { ignoreSearch: true }).then(function (hit) {
+          if (hit) return;
+          return cache.add(url);
+        }).catch(function (err) {
           console.warn('[SW] Failed to cache:', url, err && (err.message || err));
         });
       }));
@@ -359,8 +396,8 @@ self.addEventListener('activate', function (e) {
       var oldKeys = keys.filter(function (k) { return k !== CACHE_NAME; });
       var prefixed = oldKeys.filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0; });
       return caches.open(CACHE_NAME).then(function (cache) {
-        return migrateVoiceSegments(prefixed, cache).then(function (copied) {
-          if (copied) console.log('[SW] v202 已迁移旧缓存音频段：' + copied);
+        return migrateAllFrom(prefixed, cache).then(function (copied) {
+          if (copied) console.log('[SW] v320 已迁移旧缓存条目：' + copied);
           // 只删本项目前缀的旧缓存，避免同源下其他 PWA（如 ms-exp-calc）的缓存被误删
           return Promise.all(prefixed.map(function (k) { return caches.delete(k); }));
         });
@@ -378,7 +415,7 @@ self.addEventListener('message', function (e) {
   self.skipWaiting();
 });
 
-// 静态资源：cache-first（发版时 CACHE_NAME 变更会整体重建，故不会读到陈旧资源）
+// 静态资源：cache-first（旧的，v318 之前）
 function cacheFirst(cache, request) {
   return cache.match(request).then(function (cached) {
     if (cached) return cached;
@@ -387,6 +424,33 @@ function cacheFirst(cache, request) {
         cache.put(request, resp.clone());
       }
       return resp;
+    });
+  });
+}
+
+/* v320：静态资源改成「先给缓存、后台换新」。
+   key 一律按 pathname 存（忽略 ?v=），所以换版本号不会换 key、不会 miss；
+   命中就立刻返回（毫秒级），同时 cache:'reload' 拉一次最新字节写回，
+   下一次打开拿到的就是新版 —— 这一次打开永远不等那 546KB。 */
+function swrStatic(cache, request) {
+  var p;
+  try { p = new URL(request.url).pathname; } catch (e) { p = request.url; }
+  return cache.match(p).then(function (cached) {
+    var refresh = fetch(request, { cache: 'reload' }).then(function (resp) {
+      if (resp && resp.status === 200 && resp.type === 'basic') {
+        return cache.put(p, resp.clone()).then(function () { return resp; }).catch(function () { return resp; });
+      }
+      return resp;
+    }).catch(function () { return null; });
+    if (cached) {
+      refresh.catch(function () {});
+      return cached;
+    }
+    return refresh.then(function (resp) {
+      if (resp) return resp;
+      return cache.match(p, { ignoreSearch: true }).then(function (hit) {
+        return hit || Response.error();
+      });
     });
   });
 }
@@ -488,6 +552,6 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   e.respondWith(caches.open(CACHE_NAME).then(function (cache) {
-    return cacheFirst(cache, e.request);
+    return swrStatic(cache, e.request);
   }));
 });
