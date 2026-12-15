@@ -141,7 +141,7 @@ html[data-ro="1"] body>header,html[data-ro="1"] #main-content{display:none!impor
 html[data-ro="1"] #avalon-prob-mount{display:none!important}
 html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 </style>
-<script>window.SW_VERSION = 'v335';</script>
+<script>window.SW_VERSION = 'v337';</script>
 <script>
 /*! 阿瓦隆辅助 · 运行时性能补丁 v1.0
  *  接入方式：在 index.html 里，紧跟 app-v295.min.js 之后加一行
@@ -290,7 +290,8 @@ html[data-ro="1"],html[data-ro="1"] body{overflow:hidden}
 <script defer src="./live.js"></script>
 <script>
 (function () {
-  var srcs = ['./merlin-probability.js', './offline-banner.js'];
+  // v337：身份概率推算整块删掉（merlin-probability.js 不再加载）
+  var srcs = ['./offline-banner.js'];
   var fired = false;
   function load() {
     if (fired) return;
@@ -1199,6 +1200,52 @@ html[data-theme="night"]{
 #page-stats .pdl-more{text-align:center;font-size:11px;color:#8A6B1E;padding:7px;border:1px dashed #D8C9AE;border-radius:8px;background:#FBF3DF;cursor:pointer;margin-top:2px}
 #page-stats .pd-filter-note{font-size:10px;color:#8A8076;text-align:center;margin-top:6px}
 
+/* v336：个人数据清单表格 */
+#page-stats .pt-bar{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}
+#page-stats .pt-cnt{font-size:10.5px;color:#8A8076;letter-spacing:.2px}
+#page-stats .pt-wide{font-size:11px;padding:3px 10px;border:1.05px solid #D8C9AE;border-radius:999px;background:#FFFDF7;color:#6B625D;cursor:pointer;user-select:none}
+#page-stats .pt-wide.on{background:#F8EBCB;border-color:#C9A84C;color:#8A6B1E}
+#page-stats .pt-wrap{background:#FFFDF7;border:1.05px solid #D8C9AE;border-radius:10px;overflow-x:auto;overflow-y:hidden;box-shadow:0 1px 0 rgba(107,98,93,.10);-webkit-overflow-scrolling:touch}
+#page-stats table.pt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px}
+#page-stats table.pt th{background:#F7EDD6;font-weight:600;font-size:9.5px;color:#8A7A55;letter-spacing:.4px;text-align:right;padding:7px 4px;border-bottom:1px solid #E3D5B4;white-space:normal;line-height:1.2;cursor:pointer;user-select:none;position:sticky;top:0;z-index:1}
+#page-stats table.pt th:last-child,#page-stats table.pt td:last-child{padding-right:10px}
+#page-stats table.pt .pt-c-name{padding-left:10px}
+#page-stats table.pt th .pt-ar{font-size:8px;margin-left:2px;color:#B98B2E}
+#page-stats table.pt th.on{color:#8A6B1E;background:#F2E2BE}
+#page-stats table.pt td{padding:8px 6px;text-align:right;border-bottom:1px dashed #EDE2CC;vertical-align:middle;font-variant-numeric:tabular-nums}
+#page-stats table.pt tbody tr:nth-child(even) td{background:#FDF8EC}
+#page-stats table.pt tbody tr:active td{background:#F7EACD}
+#page-stats table.pt tbody tr:last-child td{border-bottom:0}
+#page-stats table.pt .pt-c-name{text-align:left;position:sticky;left:0;z-index:2;width:16%;background:#FFFDF7;box-shadow:1px 0 0 #EADFC6}
+#page-stats table.pt thead .pt-c-name{z-index:3;background:#F7EDD6}
+#page-stats table.pt tbody tr:nth-child(even) .pt-c-name{background:#FDF8EC}
+#page-stats .pt-rk{font-family:Georgia,"Songti SC",serif;font-size:10px;color:#B3A794;display:inline-block;min-width:14px}
+#page-stats tr.top .pt-rk{color:#B98B2E;font-weight:700}
+#page-stats .pt-nm{font-size:12.5px;font-weight:600;color:#2E2A26;letter-spacing:.2px}
+#page-stats .pt-v{display:block;font-size:12px;color:#3B352F}
+#page-stats .pt-s{display:block;font-size:9px;color:#9C9284;margin-top:1px}
+#page-stats table.pt td.hi .pt-v{color:#2F7A54;font-weight:700}
+#page-stats table.pt td.mid .pt-v{color:#8A6B1E;font-weight:700}
+#page-stats table.pt td.low .pt-v{color:#9C3A31;font-weight:700}
+@media (max-width:700px){
+  #page-stats .pt-wrap:not(.pt-All) .pt-c-shield,
+  #page-stats .pt-wrap:not(.pt-All) .pt-c-keyVote,
+  #page-stats .pt-wrap:not(.pt-All) .pt-c-captain,
+  #page-stats .pt-wrap:not(.pt-All) .pt-c-firstTrain{display:none}
+  #page-stats table.pt th{padding:6px 4px;font-size:9px;letter-spacing:0}
+  #page-stats table.pt td{padding:7px 4px}
+  #page-stats table.pt .pt-c-name{width:26%}
+  #page-stats .pt-nm{font-size:12px}
+  #page-stats .pt-v{font-size:11.5px}
+  #page-stats .pt-s{font-size:8.5px}
+  #page-stats .pt-wrap.pt-All table.pt{min-width:600px}
+}
+@media (min-width:900px){
+  #page-stats .pt-wide{display:none}
+  #page-stats table.pt .pt-c-name{width:18%}
+  #page-stats table.pt td{padding:9px 8px}
+}
+
 @media (min-width:900px){
   #page-stats .pdl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #page-stats .pdl-sorts,#page-stats .pdl-more,#page-stats .pd-filter-note{grid-column:1/-1}
@@ -1584,7 +1631,7 @@ html[data-theme="night"]{
 
     <div class="st-sec-h"><h3>个人数据</h3><span class="st-sec-sub">满 10 场入榜 · 点人看主页</span></div>
 
-    <div id="personal-data-list" class="personal-data-list pdl"></div>
+    <div id="personal-data-list" class="personal-data-list"></div>
 
   </div>
 

@@ -626,8 +626,8 @@
     });
   }
 
-  function showPicker(list) {
-    if (entered) return;
+  function showPicker(list, opts) {
+    opts = opts || {};
     injectStyle();
     document.documentElement.setAttribute('data-ro', '1');
     if (!pickEl) {
@@ -637,17 +637,20 @@
       document.body.appendChild(pickEl);
     }
     pickList = (list || []).slice();
+    var cnt = pickList.length;
     pickEl.innerHTML = ''
       + '<div class="pk-in">'
-      +   '<div class="pk-h"><span class="t">正在进行的对局</span><span class="c" id="pk-count">' + pickList.length + ' 桌</span></div>'
-      +   '<div class="pk-sub">点一桌进去看：只读，不会影响他们打牌。同时有两桌以上才会出现这一页。</div>'
+      +   '<div class="pk-h"><span class="t">同桌有 ' + cnt + ' 桌在打</span></div>'
+      +   '<div class="pk-sub">点一桌进去看：只读，不影响他们打牌。'
+      +     (cnt > 1 ? '两桌以上，挑你要跟的那桌；也可以自己新开一局。' : '不想看的话，就自己新开一局。') + '</div>'
       +   '<div id="pk-list"></div>'
-      +   '<div class="pk-foot"><a href="javascript:void 0" id="pk-self">这台设备要自己开局</a></div>'
+      +   '<div class="pk-foot"><a href="javascript:void 0" id="pk-self">' + esc(opts.newLabel || '不看他们，新开一局') + '</a></div>'
       + '</div>';
     var self = document.getElementById('pk-self');
     if (self) self.onclick = function (ev) {
       if (ev) ev.preventDefault();
       closePicker();
+      if (typeof opts.onNew === 'function') { opts.onNew(); return; }
       if (typeof global.showPage === 'function') global.showPage('setup');
     };
     renderPickCards();
@@ -683,59 +686,52 @@
   function tryFollow(cb) {
     cb = cb || function () {};
     if (!followAllowed()) { cb('off'); return; }
+    /* v337：已经在这间只读里了，再点「游戏」就留在原地，不弹选择页把自己盖住 */
+    if (entered && ROOM && FOLLOW) { cb('ok'); return; }
     var answered = false;
     function done(r, extra) { if (answered) return; answered = true; cb(r, extra); }
 
     var raw = readBoardCacheRaw();
     if (raw && (Date.now() - raw.ts) <= 300000) {
-      /* v326：缓存里就有两桌以上 → 直接摆出来让他挑，不再替他把第一桌定下来 */
-      if (raw.list && raw.list.length >= 2) {
+      /* v337：缓存里只要有一桌在打，就先摆出来让他选「跟这桌」还是「自己开」，
+         不再替他把第一桌定下来（v326 只对两桌以上这么干，一桌时直接进，用户就没得选）。 */
+      if (raw.list && raw.list.length >= 1) {
         showPicker(raw.list);
-        done('ok', 'stale');
+        done('ok');
         setTimeout(refreshPick, 1200);
         return;
       }
-      enterFollow(raw.list[0]);
-      done('ok', 'stale');
-      freshTables(function () {});
-      return;
     }
 
     var lastRoom = null;
     try { lastRoom = global.localStorage.getItem('avalon-room'); } catch (e) {}
     if (lastRoom && !/^[a-z0-9]{4,12}$/.test(String(lastRoom))) lastRoom = null;
 
-    /* v322：先按「上次那桌」兜底进去之后，别就此停住——
-       6 秒后再问一次看板，如果真有一桌在打，并且不是现在这间，就切过去。 */
-    function watchRealTable() {
-      setTimeout(function () {
-        if (pickEl) return;               /* 正在让他挑桌，别替他把页面换掉 */
-        freshTables(function (list, failed) {
-          if (failed || !list.length) return;
-          var real = String(list[0].room || '').toLowerCase();
-          if (real && real !== String(ROOM || '').toLowerCase()) enterFollow(list[0]);
-        });
-      }, 6000);
+    /* v337：连不上看板时不再"按上次那桌悄悄进去"——那样用户什么都不知道就进了只读。
+       有本机缓存就摆出来让他选，没有就说清是网络问题。 */
+    function useStale() {
+      var c = readBoardCache();
+      if (c && c.length) { showPicker(c); return true; }
+      return false;
     }
 
     var fallback = setTimeout(function () {
-      if (answered || !lastRoom) return;
-      enterFollow({ room: String(lastRoom), n: 0 });
-      done('ok', 'stale');
-      watchRealTable();
-    }, 4200);
+      if (answered) return;
+      if (useStale()) { done('ok'); return; }
+      done('err');
+    }, 6500);
 
     freshTables(function (list, failed, stale) {
       clearTimeout(fallback);
       if (failed) {
-        if (lastRoom) { enterFollow({ room: String(lastRoom), n: 0 }); done('ok', 'stale'); watchRealTable(); return; }
+        if (useStale()) { done('ok'); return; }
         done('err');
         return;
       }
       if (!list.length) { done('none'); return; }
-      if (list.length >= 2) { showPicker(list); done('ok'); return; }
-      enterFollow(list[0]);
-      done('ok', stale ? 'stale' : '');
+      /* v337：一桌也要问——跟这桌只读，还是自己新开一局 */
+      showPicker(list);
+      done('ok');
     });
   }
 
@@ -1293,6 +1289,8 @@
     status: function () { return { room: ROOM, boot: !!BOOT_SNAP, entered: entered, follow: FOLLOW, snap: !!snap }; },
     _fresh: freshTables,
     _showPicker: showPicker,
+    choose: showPicker,
+    cached: function () { return readBoardCache() || []; },
     _pick: function () { return pickList; },
     _unpackRec: unpackRec,
     _grabRec: grabRec,

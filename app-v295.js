@@ -2034,7 +2034,40 @@ function startGame() {
   for (var pn = 0; pn < state.playerCount; pn++) {
     if (!state.playerNames[pn]) state.playerNames[pn] = '玩家' + (pn + 1);
   }
+  // v337：同桌已经有局在打 → 先问「新开一局 / 加入只读」，别闷头又开一桌
+  if (window.AvalonReplay && typeof window.AvalonReplay.choose === 'function') {
+    askNewOrJoin(doStartGame);
+    return;
+  }
   doStartGame();
+}
+
+/* v337：本机缓存里有正在进行的局就立刻问（0 延迟）；缓存没有就快速探一次看板，
+   1.6 秒内没结果就直接开局，不让人干等。 */
+function askNewOrJoin(onNew) {
+  var R = window.AvalonReplay;
+  var settled = false;
+  function go() { if (settled) return; settled = true; try { onNew(); } catch (e) {} }
+  var cached = [];
+  try { cached = R.cached ? (R.cached() || []) : []; } catch (e) { cached = []; }
+  if (cached.length) {
+    settled = true;
+    R.choose(cached, { onNew: function () { try { onNew(); } catch (e) {} }, newLabel: '新开一局（我自己当主持）' });
+    return;
+  }
+  var tm = setTimeout(go, 1600);
+  try {
+    R._fresh(function (list) {
+      if (settled) return;
+      clearTimeout(tm);
+      if (list && list.length) {
+        settled = true;
+        R.choose(list, { onNew: function () { try { onNew(); } catch (e) {} }, newLabel: '新开一局（我自己当主持）' });
+        return;
+      }
+      go();
+    });
+  } catch (e) { go(); }
 }
 
 function doStartGame() {
@@ -3427,13 +3460,6 @@ function renderPredictDropdownsTo(elId) {
       h += '<option value="' + r + '"' + (curPred === r ? ' selected' : '') + (disabled ? ' disabled' : '') + '>' + r + (disabled ? ' (已选)' : '') + '</option>';
     }
     h += '</select>';
-    // Show computed probability
-    var prob = computePredictProbability(i);
-    if (prob !== null) {
-      var pct = prob.good;
-      var pcolor = pct >= 60 ? 'var(--green-bright)' : pct >= 40 ? 'var(--gold-light)' : 'var(--red-bright)';
-      h += '<span style="font-size:12px;min-width:90px;text-align:right">好人<span style="color:' + pcolor + ';font-weight:700">' + pct + '%</span> / 反方' + prob.evil + '%</span>';
-    }
     h += '</div>';
   }
   el.innerHTML = h;
@@ -8881,6 +8907,18 @@ function pdToggleAll() {
   renderPersonalDataList();
 }
 
+// v336：个人数据表头短名（手机列窄，两字更好排）
+var PT_SHORT = {
+  name: '玩家', total: '场次', winRate: '胜率', blue: '好人', red: '反方',
+  shield: '挡刀', merlin: '被刺', keyVote: '关键', captain: '队长', firstTrain: '首轮'
+};
+
+// v336：个人数据表格「更多指标」——手机上默认只显示 6 列，其余收起
+function ptToggleWide() {
+  state._ptWide = !state._ptWide;
+  renderPersonalDataList();
+}
+
 function renderPersonalDataList() {
   var el = document.getElementById('personal-data-list');
   if (!el) return;
@@ -8918,36 +8956,43 @@ function renderPersonalDataList() {
   var showAll = !!state._pdShowAll;
   var shown = showAll ? rows : rows.slice(0, PD_DEFAULT_LIMIT);
 
-  // v334：个人数据改排行榜行——名次 + 昵称/场次 + 胜率条 + 好人/反方/被刺，不再横向滚动九列表格
-  var h = '<div class="pdl-sorts">';
-  var _sorts = [{ k: 'total', t: '\u573a\u6b21' }, { k: 'winRate', t: '\u80dc\u7387' }, { k: 'merlin', t: '\u88ab\u523a\u7387' }, { k: 'shield', t: '\u6321\u5200' }];
-  for (var _si2 = 0; _si2 < _sorts.length; _si2++) {
-    var _so = _sorts[_si2];
-    var _on = (_so.k === sortKey);
-    h += '<span class="pdl-sort' + (_on ? ' on' : '') + '" role="button" tabindex="0" onclick="pdSortBy(\'' + _so.k + '\')">'
-      + _so.t + (_on ? (dir === 1 ? ' \u25B2' : ' \u25BC') : '') + '</span>';
-  }
+  /* v336：个人数据回到清单表格，但重做视觉——冻结玩家列、数字对齐、行间虚线、胜率上色 */
+  var _wide = !!state._ptWide;
+  var h = '<div class="pt-bar">';
+  h += '<span class="pt-cnt">' + rows.length + ' \u4eba\u5165\u699c</span>';
+  h += '<span class="pt-wide' + (_wide ? ' on' : '') + '" role="button" tabindex="0" onclick="ptToggleWide()">' + (_wide ? '\u6536\u8d77\u6307\u6807' : '\u66f4\u591a\u6307\u6807') + '</span>';
   h += '</div>';
+  h += '<div class="pt-wrap' + (_wide ? ' pt-All' : '') + '"><table class="pt"><thead><tr>';
+  for (var ci = 0; ci < PD_COLUMNS.length; ci++) {
+    var col = PD_COLUMNS[ci];
+    var act = (col.key === sortKey);
+    h += '<th class="pt-c pt-c-' + col.key + (col.key === 'name' ? ' pt-c-name' : '') + (act ? ' on' : '') + '"'
+      + ' role="button" tabindex="0" onclick="pdSortBy(\'' + col.key + '\')">'
+      + '<span class="pt-lb">' + escAttr(PT_SHORT[col.key] || col.label.join('')) + '</span>'
+      + '<span class="pt-ar">' + (act ? (dir === 1 ? '\u25b2' : '\u25bc') : '') + '</span></th>';
+  }
+  h += '</tr></thead><tbody>';
 
   for (var r = 0; r < shown.length; r++) {
     var row = shown[r], mm = row.m;
-    var _wrRaw = mm.total > 0 ? Math.round(mm.wins * 100 / mm.total) : 0;
-    var _cls = _wrRaw >= 60 ? 'hi' : (_wrRaw >= 40 ? 'mid' : 'low');
-    var _blueT = mm.blue.games > 0 ? Math.round(mm.blue.wins * 100 / mm.blue.games) + '%' : '\u2014';
-    var _redT = mm.red.games > 0 ? Math.round(mm.red.wins * 100 / mm.red.games) + '%' : '\u2014';
-    var _merT = mm.merlinGames > 0 ? Math.round(mm.merlinHit * 100 / mm.merlinGames) + '%' : '\u2014';
-    h += '<div class="pdl-row' + (r < 3 ? ' top' : '') + '" role="button" tabindex="0" data-name="' + escAttr(row.name) + '"'
-      + ' onclick="openPlayerProfileFor(this.getAttribute(\'data-name\'))"'
-      + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPlayerProfileFor(this.getAttribute(\'data-name\'))}">';
-    h += '<div class="pdl-rk">' + (r + 1) + '</div>';
-    h += '<div class="pdl-main">';
-    h += '<div class="pdl-l1"><span class="pdl-nm">' + escAttr(row.name) + '</span><span class="pdl-g">' + mm.total + ' \u573a</span></div>';
-    h += '<div class="pdl-bar"><i class="' + _cls + '" style="width:' + _wrRaw + '%"></i></div>';
-    h += '<div class="pdl-l2"><span>\u597d\u65b9 <b>' + _blueT + '</b></span><span>\u53cd\u65b9 <b>' + _redT + '</b></span><span>\u88ab\u523a <b>' + _merT + '</b></span></div>';
-    h += '</div>';
-    h += '<div class="pdl-rate"><b>' + _wrRaw + '<em>%</em></b><span>\u80dc\u7387</span></div>';
-    h += '</div>';
+    h += '<tr class="pt-row' + (r < 3 ? ' top' : '') + '" role="button" tabindex="0" data-name="' + escAttr(row.name) + '"'
+      + ' onclick="openPlayerProfileFor(this.getAttribute(\'data-name\'))">';
+    h += '<td class="pt-c pt-c-name"><span class="pt-rk">' + (r + 1) + '</span><span class="pt-nm">' + escAttr(row.name) + '</span></td>';
+    for (var cj = 1; cj < PD_COLUMNS.length; cj++) {
+      var k = PD_COLUMNS[cj].key;
+      var cell = '<span class="pt-v">' + escAttr(pdCellText(k, mm)) + '</span>';
+      var sub = pdCellSub(k, mm);
+      if (sub) cell += '<span class="pt-s">' + escAttr(sub) + '</span>';
+      var _kcls = '';
+      if (k === 'winRate') {
+        var _wv = mm.total > 0 ? Math.round(mm.wins * 100 / mm.total) : 0;
+        _kcls = _wv >= 60 ? ' hi' : (_wv >= 40 ? ' mid' : ' low');
+      }
+      h += '<td class="pt-c pt-c-' + k + _kcls + '">' + cell + '</td>';
+    }
+    h += '</tr>';
   }
+  h += '</tbody></table></div>';
 
   if (rows.length > PD_DEFAULT_LIMIT) {
     h += '<div class="pdl-more" role="button" tabindex="0" onclick="pdToggleAll()">'

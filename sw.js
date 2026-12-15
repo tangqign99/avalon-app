@@ -275,7 +275,6 @@ var ASSETS = [
   './perf-boost.css',
   './perf-boost.js',
   './ui-polish.css',
-  './merlin-probability.js',
   './offline-banner.js',
   './live.js',
   './spectator.html',
