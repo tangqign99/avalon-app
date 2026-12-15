@@ -8052,22 +8052,22 @@ function renderStats() {
   var lh = '';
   for (var r = 0; r < maxShow; r++) {
     var p = lb[r];
-    var topClass = '';
-    if (r === 0) topClass = ' top1';
-    else if (r === 1) topClass = ' top2';
-    else if (r === 2) topClass = ' top3';
-    lh += '<div class="win-rate-card win-rate-tap' + topClass + '" role="button" tabindex="0" onclick="openTodayPlayerRecords(' + r + ')">';
-    var rateColor = p.rate >= 0.6 ? '#4caf50' : p.rate >= 0.4 ? '#ff9800' : '#f44336';
-    lh += '<span class="wc-rank">' + (r + 1) + '</span>';
-    lh += '<span class="wc-name">' + p.name + '</span>';
-    lh += '<div><div class="wc-rate" style="font-size:24px;color:' + rateColor + ';font-weight:bold;">' + Math.round(p.rate * 100) + '%</div>';
-    lh += '<div class="wc-sub">好人' + p.goodWins + ' / 反方' + p.evilWins + ' / 共' + p.total + '场</div></div>';
+    // v335：今日胜率改用与个人数据一致的排行榜行
+    var _pr = Math.round(p.rate * 100);
+    var _pcls = _pr >= 60 ? 'hi' : (_pr >= 40 ? 'mid' : 'low');
+    lh += '<div class="pdl-row' + (r < 3 ? ' top' : '') + '" role="button" tabindex="0" onclick="openTodayPlayerRecords(' + r + ')">';
+    lh += '<div class="pdl-rk">' + (r + 1) + '</div>';
+    lh += '<div class="pdl-main">';
+    lh += '<div class="pdl-l1"><span class="pdl-nm">' + escAttr(p.name) + '</span><span class="pdl-g">' + p.total + ' 场</span></div>';
+    lh += '<div class="pdl-bar"><i class="' + _pcls + '" style="width:' + _pr + '%"></i></div>';
+    lh += '<div class="pdl-l2"><span>好人 <b>' + p.goodWins + '</b> 场</span><span>反方 <b>' + p.evilWins + '</b> 场</span></div>';
+    lh += '</div>';
+    lh += '<div class="pdl-rate"><b>' + _pr + '<em>%</em></b><span>胜率</span></div>';
     lh += '</div>';
   }
   if (lb.length > 10) {
-    lh += '<div style="text-align:center;margin-top:8px">';
-    lh += '<button class="btn small" onclick="toggleLeaderboard()">' + (showAll ? '收起' : '展开全部（共' + lb.length + '名）') + '</button>';
-    lh += '</div>';
+    lh += '<div class="pdl-more" role="button" tabindex="0" onclick="toggleLeaderboard()">'
+      + (showAll ? '收起' : '共 ' + lb.length + ' 人 · 展开全部') + '</div>';
   }
   if (lb.length === 0) {
     // 今日无对局，隐藏整个排行榜区域
